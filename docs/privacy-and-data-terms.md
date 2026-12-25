@@ -8,7 +8,8 @@
 > code is right and both texts change. Nothing here has been checked against the law of any
 > country: the questions for the lawyer are at the end.
 >
-> Last updated 18 December 2026 (a line on what a restore of our backups does again: what you deleted
+> Last updated 24 December 2026 (sample numbers: where one waits for its record,
+> `veilcore.outbox-sample-numbers.v1`, and that it goes inside the record's locked copy). Before that, 18 December 2026 (a line on what a restore of our backups does again: what you deleted
 > or stopped sharing after the backup was made; the IDs of deleted things are kept 30 days). Before that, 11 December 2026 (deleting: a document's page now has "Delete this record" too; a
 > document's check link carries the record's fields itself, so one already sent goes on showing
 > them after the record is deleted; a record kept on the device only has "Delete from this

@@ -14,6 +14,7 @@ import { STRAIN_PROFILE } from './strain-profile';
 import { originNotes } from './origin-notes';
 import { hasPermitOrAgreement } from './origin-travels';
 import {
+  asSentNumber,
   isNumberOnly,
   isSampleNumber,
   newSampleNumber,
@@ -23,6 +24,12 @@ import {
 } from './sample-number';
 import { offerFieldsOf, shareableRecord } from './records';
 import { offerPlaintext } from './transfers';
+import { custodyDifferences, isUnconfirmed } from './custody';
+import { lab as enLab } from '../i18n/app/en/lab';
+import { lab as deLab } from '../i18n/app/de/lab';
+import { lab as esLab } from '../i18n/app/es/lab';
+import { lab as frLab } from '../i18n/app/fr/lab';
+import { lab as jaLab } from '../i18n/app/ja/lab';
 import { matchesQuery } from '../components/RecordFinder';
 import { labCardLine } from '../components/flow/LabResults';
 import { arrivalStart, receiptWords } from '../components/ClaimTransfer';
@@ -98,6 +105,92 @@ describe('a sample number', () => {
     ]);
     expect(sampleNumbersOf({ sampleNumbers: 'x' })).toEqual([]);
     expect(sampleNumbersOf({})).toEqual([]);
+  });
+});
+
+describe('the sent number, as a lab may type it', () => {
+  const SENT = '60916-61196';
+  it.each([
+    '60916-61196',
+    '6091661196',
+    '60916 61196',
+    ' 60916 - 61196 ',
+    '60916–61196',
+    '60916 — 61196',
+    '60916−61196',
+    '60916\u201161196',
+    '60916ー61196',
+    '60916－61196',
+    '６０９１６－６１１９６',
+    '６０９１６　６１１９６',
+    'Sample 60916-61196',
+    'SAMPLE: 6091661196',
+    'Sample number 60916 61196',
+    'Sample no. 60916-61196',
+    'Sample ID 60916-61196',
+    'Probe 60916-61196',
+    'Probennummer 60916-61196',
+    'Proben-ID: 60916-61196',
+    'Probe Nr. 60916-61196',
+    'Muestra 60916-61196',
+    'Número de muestra 60916-61196',
+    'Muestra n.º 60916-61196',
+    'ID de muestra 60916-61196',
+    'Échantillon 60916-61196',
+    'Echantillon n° 60916-61196',
+    'Numéro d’échantillon 60916-61196',
+    "Identifiant d'échantillon : 60916-61196",
+    'サンプル 60916-61196',
+    'サンプル番号　６０９１６ー６１１９６',
+    'サンプルID：60916-61196',
+    'ｻﾝﾌﾟﾙ60916-61196',
+  ])('%s is that number, with no difference to sign', (typed) => {
+    expect(asSentNumber(typed, SENT)).toBe(SENT);
+    expect(custodyDifferences({ sampleId: SENT }, { sampleId: asSentNumber(typed, SENT) })).toEqual([]);
+  });
+
+  it('every way the app itself writes it is among them, in all five languages', () => {
+    for (const lab of [enLab, deLab, esLab, frLab, jaLab]) {
+      for (const k of ['app.lab.custody.sample', 'app.lab.send.number'] as const) {
+        const shown = lab[k].replace(/<\/?b>/g, '').replace(/\{(v|number)\}/, SENT);
+        expect(asSentNumber(shown, SENT), shown).toBe(SENT);
+      }
+      expect(asSentNumber(`${lab['app.lab.field.sampleId']} ${SENT}`, SENT)).toBe(SENT);
+    }
+  });
+
+  it.each([
+    '60916-61197',
+    '6091661197',
+    'Sample 60916 61197',
+    '61196-60916',
+    '60916-6119',
+    '60916-611960',
+    '160916-61196',
+    '60916-61196-B',
+    'BLU 60916-61196',
+    '60916/61196 2',
+    'Sample',
+    '-',
+  ])('%s is something else: kept as typed, and it differs', (typed) => {
+    expect(asSentNumber(typed, SENT)).toBe(typed);
+    expect(custodyDifferences({ sampleId: SENT }, { sampleId: typed })).toEqual([
+      `Sample ID differs: sent ${SENT}, received ${typed}`,
+    ]);
+  });
+
+  it('a label a person typed is compared as before', () => {
+    expect(asSentNumber('BLU07', 'BLU-07')).toBe('BLU07');
+    expect(asSentNumber('Sample BLU-07', 'BLU-07')).toBe('Sample BLU-07');
+    expect(asSentNumber('1234 5678', '1234-5678')).toBe('1234 5678');
+    expect(asSentNumber('6091661196', undefined)).toBe('6091661196');
+  });
+
+  it('an empty box is not confirmed, which is not a difference', () => {
+    expect(custodyDifferences({ sampleId: SENT, sealNumber: '1' }, { sealNumber: '2' }).map(isUnconfirmed)).toEqual([
+      true,
+      false,
+    ]);
   });
 });
 

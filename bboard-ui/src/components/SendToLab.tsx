@@ -49,9 +49,9 @@ import { LAB_RESULTS_ENABLED } from '../config/network';
 import { labChanged } from '../veilcore/lab-results';
 import { resultRecipientFor } from '../veilcore/lab-results';
 import { integrityOf, recordSecretSaved, sampleNumbersUsed, type StrainRecord } from '../veilcore/records';
-import { breederWords, newSampleNumber } from '../veilcore/sample-number';
+import { breederWords, newSampleNumber, sampleNumberName } from '../veilcore/sample-number';
 import { labelOf, loadGrant, sealedGrantOf, type DisclosureKey } from '../veilcore/disclosure';
-import { rich, useRecordT, useT } from '../i18n/app';
+import { rich, useRecordT, useT, type Translator } from '../i18n/app';
 import { isAnimal, recordTitle } from '../veilcore/animal-profile';
 import { isStrain } from '../veilcore/strain-profile';
 import {
@@ -63,6 +63,7 @@ import {
 import { OriginLines } from './flow/OriginStep';
 import { sexWords } from './flow/AnimalForm';
 import { strainGroupWords } from './flow/StrainForm';
+import { errorReason } from '../i18n/error-words';
 import { SupportDetails } from './SupportDetails';
 import { CODE_FONT } from '../config/theme';
 import { color, mix } from '../config/tokens';
@@ -116,6 +117,16 @@ export const SendToLab: React.FC<{
     if (busy || !to || !handle.trim() || problems.length || mismatch || (askTerms && !termsAnswered)) return;
     setBusy(true);
     setError(null);
+    try {
+      await makeCode();
+    } catch (e) {
+      // Nothing left locked behind a failure nobody expected.
+      setError(errorReason(e, tr));
+    }
+    setBusy(false);
+  };
+
+  const makeCode = async () => {
     // The record secret that lab reports are locked to must be in the record's sealed copy on
     // VeilCore before a lab code is made (round 4, F5): otherwise a wiped browser, restored
     // from a backup made before this plant, could never open its lab reports.
@@ -124,7 +135,6 @@ export const SendToLab: React.FC<{
       const saved = await recordSecretSaved(record.id);
       if ('error' in saved) {
         setError(t('app.lab.send.secretNotSaved', { error: saved.error }));
-        setBusy(false);
         return;
       }
       recordSecret = saved.recordSecret;
@@ -163,7 +173,9 @@ export const SendToLab: React.FC<{
       setMade({
         code,
         handle: who,
-        names,
+        // Read from what was sealed and sent, never from the form.
+        details:
+          res.offered.strainName === sampleNumberName(sampleNumber) ? undefined : detailsIn(res.offered as Sayable, tr),
         number: sampleNumber,
         labelled: !!typedId,
         line: sampleLine(sampleDetailsOf(label), tr),
@@ -171,7 +183,6 @@ export const SendToLab: React.FC<{
       setSampleError(res.sampleError ?? null);
       labChanged();
     }
-    setBusy(false);
   };
 
   const pick = (who: Recipient) => {
@@ -207,6 +218,7 @@ export const SendToLab: React.FC<{
       setSample({ ...sample, [k]: e.target.value.slice(0, CUSTODY_LIMITS.sample[k]) }),
     fullWidth: true,
     size: 'small' as const,
+    disabled: busy,
   });
 
   // The same, for a box with a Scan button (scan/ScanTextField.tsx).
@@ -215,6 +227,7 @@ export const SendToLab: React.FC<{
     onValue: (v: string) => setSample({ ...sample, [k]: v.slice(0, CUSTODY_LIMITS.sample[k]) }),
     fullWidth: true,
     size: 'small' as const,
+    disabled: busy,
   });
 
   const copyCode = async () => {
@@ -234,6 +247,16 @@ export const SendToLab: React.FC<{
         <Button variant="outlined" startIcon={<SendIcon />} onClick={() => setOpen(true)}>
           {t('app.plant.next.sample.action')}
         </Button>
+      )}
+      {/* It failed after the form was closed: said here, or nobody would know there is no code. */}
+      {error && !open && (
+        <Alert severity="warning" variant="outlined" sx={{ m: 1.5 }} data-send-failed="">
+          {t('app.lab.send.failedClosed', { handle: handle.trim() })}
+          <Box sx={{ mt: 0.5 }}>{error}</Box>
+          <Button color="inherit" variant="outlined" onClick={() => setOpen(true)} sx={{ mt: 1, minHeight: 44 }}>
+            {t('app.lab.send.openAgain')}
+          </Button>
+        </Alert>
       )}
 
       <Dialog open={open} onClose={close} maxWidth="sm" fullWidth>
@@ -290,13 +313,13 @@ export const SendToLab: React.FC<{
                 </Alert>
               )}
               {/* Its own label was typed: that is on the tube already, and the number is only its name. */}
-              {(!made.names || !made.labelled) && (
+              {(!made.details || !made.labelled) && (
                 <Typography variant="body1" data-write-number="">
                   {rich(
                     t(
                       made.labelled
                         ? 'app.lab.send.number'
-                        : made.names
+                        : made.details
                           ? 'app.lab.send.writeNumberNamed'
                           : 'app.lab.send.writeNumber',
                     ),
@@ -305,6 +328,9 @@ export const SendToLab: React.FC<{
                   )}
                 </Typography>
               )}
+              <Typography variant="body2" data-went={made.details ? 'names' : 'number'}>
+                {made.details ? t('app.lab.send.namesGo', { details: made.details }) : t('app.lab.send.wentNumber')}
+              </Typography>
               {!sampleError && made.line && (
                 <Typography variant="body2" data-sample-sent="">
                   {rich(t('app.lab.send.labWillCheck'), { b: (c) => <b>{c}</b> }, { line: made.line })}
@@ -333,17 +359,26 @@ export const SendToLab: React.FC<{
                   ['other', t('app.lab.send.forOther')],
                 ]}
                 onPick={pick}
+                disabled={busy}
               />
             </Stack>
           )}
           {!made && to && (
             <Stack spacing={2} sx={{ pt: 2 }}>
-              <WhatTheySee record={record} names={names} setNames={setNames} from={from} setFrom={setFrom} />
+              <WhatTheySee
+                record={record}
+                names={names}
+                setNames={setNames}
+                from={from}
+                setFrom={setFrom}
+                disabled={busy}
+              />
               <TextField
                 label={t('app.lab.send.who')}
                 helperText={t('app.lab.send.whoHelp')}
                 value={handle}
                 onChange={(e) => setHandle(e.target.value)}
+                disabled={busy}
                 fullWidth
               />
               <TextField
@@ -351,6 +386,7 @@ export const SendToLab: React.FC<{
                 placeholder={t('app.lab.send.quantityPlaceholder')}
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value.slice(0, OFFER_QUANTITY_MAX))}
+                disabled={busy}
                 helperText={
                   quantity.length >= OFFER_QUANTITY_MAX * 0.8
                     ? t('app.lab.send.count', { n: quantity.length, max: OFFER_QUANTITY_MAX })
@@ -370,6 +406,7 @@ export const SendToLab: React.FC<{
                 }
                 value={note}
                 onChange={(e) => setNote(e.target.value.slice(0, OFFER_NOTE_MAX))}
+                disabled={busy}
                 slotProps={{ htmlInput: { maxLength: OFFER_NOTE_MAX } }}
                 fullWidth
               />
@@ -395,6 +432,7 @@ export const SendToLab: React.FC<{
                           setTermsAnswered(true);
                           setOriginChoice({ ...originChoice, agreements: v === 'yes' });
                         }}
+                        disabled={busy}
                       />
                       {termsAnswered && !originChoice.agreements ? (
                         <LeftOut lines={groups.agreements} />
@@ -414,6 +452,7 @@ export const SendToLab: React.FC<{
                         lines={groups.agreements}
                         on={originChoice.agreements}
                         setOn={(agreements) => setOriginChoice({ ...originChoice, agreements })}
+                        disabled={busy}
                         title={t('app.origin.travel.agreements')}
                         help={t('app.origin.travel.agreementsHelp')}
                         note={t('app.origin.travel.agreementsTyped')}
@@ -427,6 +466,7 @@ export const SendToLab: React.FC<{
                       lines={groups.community}
                       on={originChoice.community}
                       setOn={(community) => setOriginChoice({ ...originChoice, community })}
+                      disabled={busy}
                       title={t('app.origin.travel.community')}
                       help={t('app.origin.travel.communityHelp')}
                       tick={t('app.origin.travel.sendCommunity')}
@@ -464,7 +504,12 @@ export const SendToLab: React.FC<{
                   />
                 </Stack>
               ) : (
-                <Button size="small" onClick={() => setShowSample(true)} sx={{ alignSelf: 'flex-start' }}>
+                <Button
+                  size="small"
+                  onClick={() => setShowSample(true)}
+                  disabled={busy}
+                  sx={{ alignSelf: 'flex-start' }}
+                >
                   {t('app.lab.send.addSample')}
                 </Button>
               )}
@@ -525,7 +570,8 @@ type Recipient = 'lab' | 'other';
 type Made = {
   code: string;
   handle: string;
-  names: boolean;
+  /** The names and details they get; undefined when only the number went. */
+  details?: string;
   number: string;
   /** The sender typed the tube's own label, so the number isn't on it. */
   labelled: boolean;
@@ -540,12 +586,14 @@ const Choice = <V extends string>({
   value,
   options,
   onPick,
+  disabled,
 }: {
   name: string;
   label: string;
   value: V | undefined;
   options: readonly (readonly [V, string])[];
   onPick: (v: V) => void;
+  disabled: boolean;
 }) => (
   <Box data-choice={name} data-picked={value ?? 'none'}>
     <Typography variant="subtitle2" id={`choice-${name}`}>
@@ -558,7 +606,7 @@ const Choice = <V extends string>({
       onChange={(e) => onPick(e.target.value as V)}
     >
       {options.map(([v, words]) => (
-        <FormControlLabel key={v} value={v} control={<Radio />} label={words} />
+        <FormControlLabel key={v} value={v} control={<Radio />} label={words} disabled={disabled} />
       ))}
     </RadioGroup>
   </Box>
@@ -586,6 +634,30 @@ const usePublicNames = (record: StrainRecord): DisclosureKey[] => {
   return NAMING.filter((k) => on.has(k));
 };
 
+type Sayable = Pick<
+  StrainRecord,
+  'strainName' | 'bredBy' | 'dateCreated' | 'profile' | 'refId' | 'animal' | 'strain'
+> & {
+  /** Who it is from, in an offer. */
+  readonly from?: string;
+};
+
+/** The names and details in a record, or in an offer already sent, in one line. */
+const detailsIn = (r: Sayable, tr: Translator): string => {
+  const animal = isAnimal(r) ? r.animal : undefined;
+  const strain = isStrain(r) ? r.strain : undefined;
+  return [
+    r.strainName,
+    breederWords(r, tr),
+    r.dateCreated,
+    ...(animal ? [r.refId, animal.idScheme, animal.breed, sexWords(animal.sex, tr)] : []),
+    ...(strain ? [r.refId, ...(strain.deposits ?? []), strain.generation] : []),
+    r.from,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+};
+
 /**
  * What the receiver is told about the material, each thing shown before it is sent: a sample number
  * and no names (a lab), or the names and details (a breeder or buyer). One button switches it.
@@ -596,19 +668,13 @@ const WhatTheySee: React.FC<{
   setNames: (on: boolean) => void;
   from: string;
   setFrom: (v: string) => void;
-}> = ({ record, names, setNames, from, setFrom }) => {
+  /** While the code is being made: what is shown is what is going, so none of it can change. */
+  disabled: boolean;
+}> = ({ record, names, setNames, from, setFrom, disabled }) => {
   const tr = useRecordT(record);
   const { t } = tr;
   const isPublic = usePublicNames(record);
-  const animal = isAnimal(record) ? record.animal : undefined;
   const strain = isStrain(record) ? record.strain : undefined;
-  const details = [
-    record.strainName,
-    breederWords(record, tr),
-    record.dateCreated,
-    ...(animal ? [record.refId, animal.idScheme, animal.breed, sexWords(animal.sex, tr)] : []),
-    ...(strain ? [record.refId, ...(strain.deposits ?? []), strain.generation] : []),
-  ].filter(Boolean);
   // Goes with a number and with the names alike: a lab needs it to test.
   const kind = [strain ? strainGroupWords(strain.group ?? 'other', tr) : undefined, record.taxon].filter(Boolean);
   return (
@@ -617,12 +683,13 @@ const WhatTheySee: React.FC<{
       data-they-see={names ? 'names' : 'number'}
     >
       <Typography variant="body2">
-        {names ? t('app.lab.send.namesGo', { details: details.join(' · ') }) : t('app.lab.send.numberHelp')}
+        {names ? t('app.lab.send.namesGo', { details: detailsIn(record, tr) }) : t('app.lab.send.numberHelp')}
         {kind.length > 0 && t('app.common.sentenceSep') + t('app.lab.send.speciesGoes', { species: kind.join(' · ') })}
       </Typography>
       <Button
         size="small"
         variant="outlined"
+        disabled={disabled}
         onClick={() => {
           setNames(!names);
           setFrom('');
@@ -637,6 +704,7 @@ const WhatTheySee: React.FC<{
           helperText={t('app.lab.send.fromHelp')}
           value={from}
           onChange={(e) => setFrom(e.target.value.slice(0, OFFER_FROM_MAX))}
+          disabled={disabled}
           slotProps={{ htmlInput: { maxLength: OFFER_FROM_MAX } }}
           fullWidth
           sx={{ mt: 2 }}
@@ -769,7 +837,8 @@ const OriginGroup: React.FC<{
   /** A second plain line under the lines, when there is one. */
   note?: string;
   tick: string;
-}> = ({ kind, lines, on, setOn, title, help, note, tick }) => (
+  disabled: boolean;
+}> = ({ kind, lines, on, setOn, title, help, note, tick, disabled }) => (
   <Box data-origin-group={kind} data-send={on ? 'yes' : 'no'} sx={{ mt: 1.5 }}>
     <Typography variant="body2" sx={{ fontWeight: 700 }}>
       {title}
@@ -792,6 +861,7 @@ const OriginGroup: React.FC<{
     <FormControlLabel
       sx={{ mt: 0.5 }}
       control={<Checkbox checked={on} onChange={(e) => setOn(e.target.checked)} />}
+      disabled={disabled}
       label={tick}
     />
   </Box>

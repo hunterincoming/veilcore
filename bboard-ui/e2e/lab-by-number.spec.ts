@@ -19,6 +19,7 @@ import { expect, test, devices, type Page } from '@playwright/test';
 import { canonicalise } from 'veilcore-records';
 import {
   REAL_REGISTRY,
+  openRecordRows,
   type Handler,
   backupAfterLogging,
   expectNoErrors,
@@ -309,6 +310,8 @@ for (const { lang, locale, o, p, l, cancel } of LANGS) {
       const number = NUMBER.exec(await write.innerText())?.[0] ?? '';
       expect(number).toMatch(NUMBER);
       await expect(write).toHaveText(words(l['app.lab.send.writeNumber'], number));
+      const went = page.locator('[data-went]');
+      await expect(went).toHaveText(l['app.lab.send.wentNumber']);
       expect(sent).toMatchObject({
         strainName: `Sample ${number}`,
         bredBy: '',
@@ -343,6 +346,9 @@ for (const { lang, locale, o, p, l, cancel } of LANGS) {
       const named = await make(plain);
       expect(named).toMatchObject({ strainName: 'Harbour Mist', bredBy: 'Hollis Farm', taxon, from: 'Hilltop Seeds' });
       expect(named).not.toHaveProperty('agreementsLeftOut');
+      await expect(went).toHaveText(
+        l['app.lab.send.namesGo'].replace('{details}', 'Harbour Mist · Hollis Farm · Hilltop Seeds'),
+      );
       // They got the names, so they aren't told to write only a number.
       await expect(write).toHaveText(
         words(l['app.lab.send.writeNumberNamed'], NUMBER.exec(await write.innerText())![0]),
@@ -474,6 +480,169 @@ for (const { lang, locale, o, p, l, cancel } of LANGS) {
       expectNoErrors(errors);
     });
 
+    test(`nothing in the form can change while its code is being made (${lang})`, async ({ page }) => {
+      const errors = watch(page);
+      const vault = await standIn(page, 'breeder');
+      const rec = row(vault, {
+        strainName: 'Harbour Mist',
+        bredBy: 'Hollis Farm',
+        dateCreated: '2024-05-06',
+        notes: 'SMTA: 00AB12\nCollection or community: Banco Comunitario\n\nmy notes',
+      });
+      const handlers = recordsHandlers([rec.sealed]);
+      let answer: () => void = () => undefined;
+      let box: { iv: string; ct: string } | undefined;
+      handlers['POST /transfers'] = async (route, _url, body) => {
+        box = (body as { sealedOffer: { iv: string; ct: string } }).sealedOffer;
+        await new Promise<void>((done) => (answer = done));
+        return json(route, 200, { transferId: 'TR-0A1B2C31', claimCode: 'ab'.repeat(16) });
+      };
+      handlers['POST /transfers/TR-0A1B2C31/custody'] = (route, _url, body) =>
+        json(route, 200, { transferId: 'TR-0A1B2C31', sample: (body as { sample: unknown }).sample });
+      await isolate(page, handlers);
+      await page.goto(`/record/${rec.id}`);
+      const dialog = page.getByRole('dialog');
+      const start = page.getByText(p['app.plant.action.sendToLab'], { exact: true });
+      await start.click();
+      const lab = page.getByRole('radio', { name: l['app.lab.send.forLab'], exact: true });
+      await page.getByRole('radio', { name: l['app.lab.send.forOther'], exact: true }).check();
+      await page.getByLabel(l['app.lab.send.from']).fill('Hilltop Seeds');
+      await page.getByLabel(l['app.lab.send.who']).fill('buyer@e2e');
+      await page
+        .locator('[data-origin-group="agreements"]')
+        .getByRole('radio', { name: l['app.lab.recv.yes'], exact: true })
+        .check();
+      await page.getByRole('button', { name: l['app.lab.send.addSample'] }).click();
+      await page.getByRole('button', { name: l['app.lab.send.make'], exact: true }).click();
+      await expect.poll(() => !!box).toBe(true);
+
+      // Every control is off but the way out; closed and opened again, still off.
+      const allLocked = async () => {
+        await expect(lab).toBeDisabled();
+        for (const kind of ['radio', 'checkbox', 'textbox', 'button'] as const)
+          for (const c of await dialog.getByRole(kind).all())
+            if ((await c.innerText()) !== l['app.lab.send.hide']) await expect(c).toBeDisabled();
+        // A date box is none of these roles.
+        for (const c of await dialog.locator('input, textarea').all()) await expect(c).toBeDisabled();
+      };
+      await allLocked();
+      await shot(page, `sending-${lang}`);
+      await dialog.getByRole('button', { name: l['app.lab.send.hide'], exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+      await start.click();
+      await allLocked();
+      await expect(page.locator('[data-they-see]')).toHaveAttribute('data-they-see', 'names');
+
+      // The code screen says what the sealed offer holds.
+      answer();
+      const went = page.locator('[data-went]');
+      await expect(went).toHaveText(
+        l['app.lab.send.namesGo'].replace('{details}', 'Harbour Mist · Hollis Farm · 2024-05-06 · Hilltop Seeds'),
+      );
+      const code = (await page.getByText(/^TR-[0-9A-F]{8}\./).innerText()).trim();
+      expect(openOffer(code, rec.id, rec.recordFingerprint, box!)).toMatchObject({
+        strainName: 'Harbour Mist',
+        bredBy: 'Hollis Farm',
+        dateCreated: '2024-05-06',
+        from: 'Hilltop Seeds',
+        origin: { smta: '00AB12' },
+      });
+      expectNoErrors(errors);
+    });
+
+    test(`a code that couldn't be made after the form was closed is said on the page (${lang})`, async ({ page }) => {
+      const vault = await standIn(page, 'breeder');
+      const plain = row(vault, { strainName: 'Harbour Mist', bredBy: 'Hollis Farm' });
+      const handlers = recordsHandlers([plain.sealed]);
+      let fail: (() => void) | undefined;
+      handlers['POST /transfers'] = async (route) => {
+        await new Promise<void>((done) => (fail = done));
+        return route.abort('internetdisconnected');
+      };
+      await isolate(page, handlers);
+      await page.goto(`/record/${plain.id}`);
+      const dialog = page.getByRole('dialog');
+      const start = page.getByText(p['app.plant.action.sendToLab'], { exact: true });
+      const failed = page.locator('[data-send-failed]');
+      await start.click();
+      await page.getByRole('radio', { name: l['app.lab.send.forLab'], exact: true }).check();
+      await page.getByLabel(l['app.lab.send.who']).fill('lab@e2e');
+      await page.getByRole('button', { name: l['app.lab.send.make'], exact: true }).click();
+      await expect.poll(() => !!fail).toBe(true);
+      await dialog.getByRole('button', { name: l['app.lab.send.hide'], exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(failed).toHaveCount(0);
+      fail!();
+      await expect(failed).toContainText(l['app.lab.send.failedClosed'].replace('{handle}', 'lab@e2e'));
+      await failed.scrollIntoViewIfNeeded();
+      await shot(page, `failed-${lang}`);
+      // Back into the form, as it was, free to change and to try again; said once, there.
+      await failed.getByRole('button', { name: l['app.lab.send.openAgain'] }).click();
+      await expect(page.getByLabel(l['app.lab.send.who'])).toHaveValue('lab@e2e');
+      await expect(page.getByLabel(l['app.lab.send.who'])).toBeEnabled();
+      await expect(page.getByRole('button', { name: l['app.lab.send.make'], exact: true })).toBeEnabled();
+      await expect(dialog.getByRole('alert')).toHaveCount(1);
+      await expect(failed).toHaveCount(0);
+      await dialog.getByRole('button', { name: cancel, exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(failed).toHaveCount(0);
+    });
+
+    test(`"Fix a mistake" on a strain received by number leaves its unnamed maker alone (${lang})`, async ({
+      page,
+    }) => {
+      const errors = watch(page);
+      const vault = await standIn(page, 'breeder');
+      const strain = strainRow(
+        vault,
+        { strainName: 'Sample 48271-95306', bredBy: NOT_GIVEN, refId: '' },
+        {
+          receivedFrom: `VEIL-${randomBytes(16).toString('hex').toUpperCase()}`,
+          receivedAt: Date.UTC(2026, 11, 2, 10),
+        },
+      );
+      const handlers = recordsHandlers([strain.sealed]);
+      const keep = handlers['PUT /api/records'];
+      const saved: { id: string }[] = [];
+      handlers['PUT /api/records'] = (route, url, body) => {
+        saved.push(...(body as { id: string }[]));
+        return keep(route, url, body);
+      };
+      await isolate(page, handlers);
+      await page.goto(`/record/${strain.id}`);
+      await page.getByText(p['app.plant.action.fix'], { exact: true }).click();
+      const dialog = page.getByRole('dialog');
+      const maker = dialog.getByPlaceholder(l['app.lab.facts.notGivenBy'], { exact: true });
+      const check = dialog.getByRole('button', { name: p['app.plant.fix.check'] });
+      await expect(maker).toHaveValue('');
+      if (lang !== 'en') await expect(dialog).not.toContainText(NOT_GIVEN);
+      await shot(page, `fix-${lang}`);
+      // Nothing touched, or typed and taken back: nothing to correct.
+      await expect(check).toBeDisabled();
+      await maker.fill('Hollis Farm');
+      await expect(check).toBeEnabled();
+      await check.click();
+      await expect(dialog.locator('.MuiChip-root')).toHaveCount(1);
+      await maker.fill('');
+      await expect(check).toBeDisabled();
+      await maker.fill('  ');
+      await expect(check).toBeDisabled();
+      expect(saved).toHaveLength(0);
+      // Something else corrected: that alone is the change, and the stored value stays as it was.
+      await maker.fill('');
+      await dialog.getByLabel(p['app.plant.fix.notes']).fill('cold on arrival');
+      await check.click();
+      await expect(dialog.locator('.MuiChip-root')).toHaveCount(1);
+      await expect(dialog.locator('.MuiChip-root')).toHaveText(p['app.plant.fix.field.notes']);
+      await dialog.getByLabel(p['app.plant.fix.why']).fill('forgot it');
+      await dialog.getByRole('button', { name: p['app.plant.fix.issue'] }).click();
+      await expect(page).not.toHaveURL(new RegExp(`${strain.id}$`));
+      await expect.poll(() => saved.filter((r) => r.id !== strain.id).length).toBeGreaterThan(0);
+      const fixed = openRecordRows(saved, vault).find((r) => r.id !== strain.id) as unknown as Record<string, unknown>;
+      expect(fixed).toMatchObject({ bredBy: NOT_GIVEN, notes: 'cold on arrival', strainName: 'Sample 48271-95306' });
+      expectNoErrors(errors);
+    });
+
     test(`a lab's record of a number-only sample (${lang})`, async ({ page }) => {
       const errors = watch(page);
       const vault = await standIn(page, 'lab');
@@ -568,10 +737,22 @@ test('the whole trip to a lab, by number: send, receive, sign, report, show a bu
   const onArrival = lab.getByLabel('Sample ID on arrival');
   await expect(onArrival).toHaveValue('');
   await expect(lab.locator('[data-arrival-form]')).toContainText(`The sender’s record says ${number}.`);
-  await expect(lab.locator('[data-arrival-differs]')).toContainText('Sample ID not confirmed on arrival');
+  // Empty is not "different": nothing was read yet.
+  const differs = lab.locator('[data-arrival-differs]');
+  const empty = lab.locator('[data-arrival-empty]');
+  await expect(empty).toContainText(enL['app.lab.recv.notFilledIn']);
+  await expect(empty).toContainText('Sample ID not confirmed on arrival');
+  await expect(differs).toHaveCount(0);
   await shot(lab, 'arrival-en');
-  await onArrival.fill(number);
-  await expect(lab.locator('[data-arrival-differs]')).toHaveCount(0);
+  // Another number differs, however it is written.
+  const other = `${number.slice(0, -1)}${(Number(number.slice(-1)) + 1) % 10}`.replace('-', ' ');
+  await onArrival.fill(other);
+  await expect(differs).toContainText(`Sample ID differs: sent ${number}, received ${other}`);
+  await expect(empty).toHaveCount(0);
+  // The same digits spaced another way are the sent number, and that is what is signed.
+  await onArrival.fill(`Sample ${number.replace('-', ' ')}`);
+  await expect(differs).toHaveCount(0);
+  await expect(lab.locator('[data-receipt-statement]')).toContainText(`On arrival: Sample ${number} · seal 4471`);
   await noNames();
   // The seal check, against what the breeder wrote: the lab found another number.
   await lab.getByLabel('Seal number on arrival').fill('4472');
@@ -582,6 +763,8 @@ test('the whole trip to a lab, by number: send, receive, sign, report, show a bu
   await expect(lab).toHaveURL(/\/record\//);
   await untilSaved(lab, new URL(lab.url()).pathname.split('/').pop() ?? '');
   await expect(lab.getByText(`Sent as “Sample ${number}”: the sender gave no name or breeder`)).toBeVisible();
+  await expect(lab.locator('[data-arrival-details]')).toContainText(`Sample ${number} · seal 4472`);
+  await expect(lab.locator('[data-custody-line]')).toHaveCount(1);
   await noNames();
 
   // Sign and attach: the report, locked to the breeder.

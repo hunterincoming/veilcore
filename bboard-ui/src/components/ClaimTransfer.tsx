@@ -83,7 +83,14 @@ import {
   reportLockFor,
   type LabDelivery,
 } from '../veilcore/lab-results';
-import { arrivalLine, custodyDifferences, differenceWords, sampleLine, type LabReceipt } from '../veilcore/custody';
+import {
+  arrivalLine,
+  custodyDifferences,
+  differenceWords,
+  isUnconfirmed,
+  sampleLine,
+  type LabReceipt,
+} from '../veilcore/custody';
 import { LAB_RESULTS_ENABLED } from '../config/network';
 import { BackupStep } from './flow/BackupStep';
 import { SealConsent } from './flow/SealConsent';
@@ -92,7 +99,7 @@ import { enT, type Translator } from '../i18n/translate';
 import { SupportDetails } from './SupportDetails';
 import { OPEN_SIGNING_KEY_EVENT } from './AttesterSetup';
 import { errorReason } from '../i18n/error-words';
-import { isSampleNumber, isSampleNumberName } from '../veilcore/sample-number';
+import { asSentNumber, isSampleNumber, isSampleNumberName } from '../veilcore/sample-number';
 import { CODE_FONT } from '../config/theme';
 import { color, mix } from '../config/tokens';
 import { useWayBack } from './flow/useWayBack';
@@ -306,11 +313,18 @@ const ReceiptChoice: React.FC<{
   const [input, setInput] = useState<ArrivalInput>(() =>
     arrivalStart(custody?.sample ?? {}, custody?.arrival ?? {}, dateToday ? new Date() : undefined),
   );
-  const arrival = custody ? arrivalDetailsOf(input) : undefined;
+  // The sent number, however the lab spaced it, is that number: shown below as it will be signed.
+  const arrival = custody
+    ? arrivalDetailsOf({ ...input, sampleId: asSentNumber(input.sampleId, custody.sample.sampleId) })
+    : undefined;
   // A value the registry would refuse (a tab, a hidden character, 31 February) is said here,
   // and nothing is signed until it is fixed: arrivalDetailsOf would otherwise drop it.
   const problems = custody ? custodyProblems('arrival', input, tr) : [];
-  const differs = custody && arrival ? custodyDifferences(custody.sample, arrival) : [];
+  const lines = custody && arrival ? custodyDifferences(custody.sample, arrival) : [];
+  const groups = [
+    ['differs', 'app.lab.recv.differs', lines.filter((d) => !isUnconfirmed(d))],
+    ['empty', 'app.lab.recv.notFilledIn', lines.filter(isUnconfirmed)],
+  ] as const;
   return (
     <Stack spacing={1.5}>
       {custody && <ArrivalForm value={input} onChange={setInput} disabled={busy} sentId={custody.sample.sampleId} />}
@@ -323,15 +337,18 @@ const ReceiptChoice: React.FC<{
           ))}
         </Alert>
       )}
-      {differs.length > 0 && (
-        <Alert severity="info" variant="outlined" data-arrival-differs="">
-          {t('app.lab.recv.differs')}
-          {differs.map((d) => (
-            <Box key={d} component="span" sx={{ display: 'block' }}>
-              {t('app.lab.custody.line', { v: differenceWords(d, tr) })}
-            </Box>
-          ))}
-        </Alert>
+      {groups.map(
+        ([kind, heading, said]) =>
+          said.length > 0 && (
+            <Alert key={kind} severity="info" variant="outlined" {...{ [`data-arrival-${kind}`]: '' }}>
+              {t(heading)}
+              {said.map((d) => (
+                <Box key={d} component="span" sx={{ display: 'block' }}>
+                  {t('app.lab.custody.line', { v: differenceWords(d, tr) })}
+                </Box>
+              ))}
+            </Alert>
+          ),
       )}
       <Typography variant="body2" color="text.secondary">
         {t('app.lab.recv.exactly')}

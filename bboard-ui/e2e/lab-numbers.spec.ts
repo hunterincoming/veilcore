@@ -42,6 +42,7 @@ test('a lab signs numbers with its report; the breeder adds them; the record nam
   await breeder.getByLabel('Their name or business').fill('lab@e2e');
   await breeder.getByRole('button', { name: /^Make a code$/ }).click();
   const code = (await breeder.getByText(/^TR-[0-9A-F]{8}\./).innerText()).trim();
+  const number = /\d{5}-\d{5}/.exec(await breeder.locator('[data-write-number]').innerText())![0];
   await breeder.getByRole('button', { name: /^Done$/ }).click();
 
   // The lab: its key, the delivery, then the report with numbers.
@@ -69,7 +70,9 @@ test('a lab signs numbers with its report; the breeder adds them; the record nam
   await expect(box).toContainText('A signed result with this report');
   // A lab result v2 (lab-result.ts): bound to the delivery's record, with the sample and the method.
   await box.locator('[data-with-result] input').check();
-  await box.getByLabel(/Sample ID/).fill('S-0412');
+  // Not filled in for the lab (its receipt left it empty), and signed as sent however it is spaced.
+  await expect(box.getByLabel(/Sample ID/)).toHaveValue('');
+  await box.getByLabel(/Sample ID/).fill(`Sample ${number.replace('-', ' – ')}`);
   await box.getByLabel(/Your accession number/).fill('GT-2026-0412');
   await box.getByLabel('Method or SOP').fill('ISTA germination');
   await box.getByLabel('Method version').fill('2026');
@@ -102,7 +105,8 @@ test('a lab signs numbers with its report; the breeder adds them; the record nam
   await expect(nums).toContainText('The lab’s signed result with this report (Numbers under a published form)');
   await expect(nums).toContainText('Germination: 96.00');
   await expect(nums.locator('[data-lab-result-facts]')).toContainText('ISTA germination, version 2026');
-  await expect(nums.locator('[data-lab-result-facts]')).toContainText('S-0412');
+  await expect(nums.locator('[data-lab-result-facts]')).toContainText(number);
+  await expect(nums.locator('[data-lab-result-facts]')).not.toContainText('–');
   await nums.locator('[data-lab-numbers-add]').click();
   await nums.getByRole('link', { name: 'Open the record with these numbers' }).click();
 

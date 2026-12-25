@@ -267,7 +267,7 @@ export const NextStep: React.FC<{
             <Typography variant="body2" color="text.secondary" sx={{ mb: LAB_RESULTS_ENABLED ? 1 : 0 }}>
               {LAB_RESULTS_ENABLED ? t('app.plant.next.dna.labText') : t('app.plant.next.dna.labSoon')}
             </Typography>
-            {LAB_RESULTS_ENABLED && <SendToLab record={record} />}
+            {LAB_RESULTS_ENABLED && <SendToLab key={record.id} record={record} />}
           </Box>
           <Box>
             <Typography variant="subtitle2" component="h3">
@@ -323,7 +323,7 @@ export const NextStep: React.FC<{
       why: t('app.plant.next.sample.whySaved'),
       action: t('app.plant.next.sample.action'),
       icon: <ScienceIcon />,
-      custom: <SendToLab record={record} />,
+      custom: <SendToLab key={record.id} record={record} />,
     };
   } else {
     step = {

@@ -57,6 +57,35 @@ const NUMBER_NAME = /^Sample \d{5}-\d{5}$/;
  */
 export const isSampleNumber = (v: unknown): v is string => typeof v === 'string' && NUMBER.test(v);
 
+/** Letter case, accents, full-width and half-width forms aside. */
+const folded = (s: string): string => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** "Sample", "sample number", "sample ID" as a person may copy them off a screen or a label, in the app's five languages. */
+const NO = '(numero|number|nummer|identifiant|no|nr|n\\.?[o°]?|id)';
+const NUMBER_WORDS = [
+  `sample( ?${NO})?`,
+  `proben?[ -]?${NO}?`,
+  `(${NO} de (la )?)?muestra( ?${NO})?`,
+  `(${NO} d(e l)?['’] ?)?echantillon( ?${NO})?`,
+  `サンプル ?(番号|${NO})?`,
+].map(folded);
+const NUMBER_WORD = new RegExp(`^(${NUMBER_WORDS.join('|')})[ .:#°]*(?=\\d)`, 'u');
+
+/**
+ * What a lab typed for a sample that was sent under a number made here: the number itself when those are
+ * its ten digits, however they were spaced ("6091661196", "60916 - 61196", "Sample 60916–61196", full-width
+ * digits). Anything else, another number too, stays exactly as typed, and so does whatever was typed for a
+ * label a person wrote. Used before it is compared, signed or sent, so the registry's copy of that
+ * comparison (custody.ts same) sees the same value.
+ */
+export const asSentNumber = (typed: string, sent: string | undefined): string => {
+  if (!isSampleNumber(sent)) return typed;
+  const rest = folded(typed).replace(/\s+/g, ' ').trim().replace(NUMBER_WORD, '');
+  // Digits, spaces and dashes only (ー is the dash a Japanese keyboard gives): "60916-61196-B" is another label.
+  if (!/^[\d\s\p{Pd}\u2212ー]+$/u.test(rest)) return typed;
+  return rest.replace(/\D/g, '') === sent.replace('-', '') ? sent : typed;
+};
+
 /** The name of a record sent by number ("Sample 48271-95306"): what it went as, not a label anyone saw. */
 export const isSampleNumberName = (v: unknown): v is string => typeof v === 'string' && NUMBER_NAME.test(v);
 

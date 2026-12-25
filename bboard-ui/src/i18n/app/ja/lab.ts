@@ -221,6 +221,9 @@ export const lab = {
   'app.lab.send.dropNames': '名前を送らない',
   'app.lab.send.namesGo': '相手に届くもの：{details}。',
   'app.lab.send.alreadyPublic': 'この記録ですでに公開されているもの：{list}。調べた人は誰でも見ることができます。',
+  'app.lab.send.wentNumber': '相手に届くのはサンプル番号で、あなたの名前や記録の名前は届きません。',
+  'app.lab.send.failedClosed': '{handle}へのコードはまだありません。入力した内容はフォームに残っています。',
+  'app.lab.send.openAgain': 'フォームをもう一度開く',
   'app.lab.send.numbersSent': '送ったときのサンプル番号',
   'app.lab.send.numbersSentHelp':
     'どの番号がどの記録だったかを見られるのは、あなただけです。番号はこの記録といっしょに鍵をかけて保存され、バックアップを復元すると戻ります。',
@@ -278,6 +281,7 @@ export const lab = {
   'app.lab.recv.accession': 'あなたの受付番号',
   'app.lab.recv.accessionHelp': '受領書に載るので、育成者に見えます。',
   'app.lab.recv.differs': '育成者の記載と違います。育成者は受領書でこれを見ます：',
+  'app.lab.recv.notFilledIn': '未入力です。このまま署名すると、育成者は受領書で次の内容を見ます：',
   'app.lab.recv.exactly': 'あなたの鍵で、この送付の受領書に署名できます。受領書の内容は正確に次のとおりです：',
   'app.lab.recv.fingerprintFrom':
     'この証明コードはレジストリから取得したもので、{id}の公開ページの報告と一致します。育成者から証明コードを受け取っている場合は、署名の前に照合してください。',

@@ -237,6 +237,11 @@ export const lab = {
   'app.lab.send.namesGo': 'Le destinataire reçoit : {details}.',
   'app.lab.send.alreadyPublic':
     'Déjà public pour cet enregistrement : {list}. Toute personne qui le consulte peut le voir.',
+  'app.lab.send.wentNumber':
+    'Le destinataire reçoit le numéro d’échantillon, pas votre nom ni celui de l’enregistrement.',
+  'app.lab.send.failedClosed':
+    'Pas encore de code pour {handle}. Ce que vous avez saisi est toujours dans le formulaire.',
+  'app.lab.send.openAgain': 'Rouvrir le formulaire',
   'app.lab.send.numbersSent': 'Numéros d’échantillon utilisés pour l’envoi',
   'app.lab.send.numbersSentHelp':
     'Vous seul pouvez voir à quel enregistrement correspond chaque numéro. Ils sont verrouillés avec cet enregistrement : restaurer votre sauvegarde les ramène.',
@@ -297,6 +302,7 @@ export const lab = {
   'app.lab.recv.accessionHelp': 'Figure sur votre accusé de réception, l’obtenteur le voit donc.',
   'app.lab.recv.differs':
     'Différent de ce que l’obtenteur a écrit. L’obtenteur voit ceci sur votre accusé de réception :',
+  'app.lab.recv.notFilledIn': 'Non rempli. Si vous signez ainsi, l’obtenteur verra sur votre accusé de réception :',
   'app.lab.recv.exactly':
     'Votre clé peut signer un accusé de réception pour cette livraison. Voici exactement ce que dit l’accusé :',
   'app.lab.recv.fingerprintFrom':

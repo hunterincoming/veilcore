@@ -583,6 +583,7 @@ export const RecordDetail: React.FC = () => {
               )}
               {!labOnly && (
                 <SendToLab
+                  key={record.id}
                   record={record}
                   trigger={(open) => (
                     <ActionRow section="send" label={t('app.plant.action.sendToLab')} onClick={open} />

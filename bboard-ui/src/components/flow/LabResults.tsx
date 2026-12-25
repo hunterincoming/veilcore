@@ -69,7 +69,7 @@ import {
   type ReportSigner,
 } from '../../veilcore/custody';
 import { LAB_RESULTS_ENABLED, LAB_SIGNING_ENABLED, viabilityNotRead } from '../../config/network';
-import { breederWords, isNumberOnly, isSampleNumber } from '../../veilcore/sample-number';
+import { asSentNumber, breederWords, isNumberOnly, isSampleNumber } from '../../veilcore/sample-number';
 import { ResultForm } from '../lab/ResultForm';
 import { ResultFacts, ViabilityNotRead, kindWords } from '../lab/ResultFacts';
 import { emptyDraft, tryDraft, type ResultDraft } from '../../veilcore/lab-result-draft';
@@ -969,6 +969,7 @@ export const SendResultsPanel: React.FC<{
   const [res, setRes] = useState<ResultDraft>(() => emptyDraft('numbers'));
   const [resProblem, setResProblem] = useState<ProblemCode>();
   const [sampleId, setSampleId] = useState('');
+  const [sentId, setSentId] = useState<string>();
   const [busy, setBusy] = useState<string>();
   const [problem, setProblem] = useState<string>();
   const [note, setNote] = useState<string>();
@@ -993,6 +994,7 @@ export const SendResultsPanel: React.FC<{
     let live = true;
     void custodyOf(transferId).then((c) => {
       if (!live || 'error' in c) return;
+      setSentId(c.sample.sampleId);
       // What this lab read on the tube, or the label the breeder typed. Never a number VeilCore filled
       // in that nobody has read on anything: the lab types it (ClaimTransfer.tsx arrivalStart).
       const id = c.arrival.sampleId || (isSampleNumber(c.sample.sampleId) ? undefined : c.sample.sampleId);
@@ -1155,7 +1157,13 @@ export const SendResultsPanel: React.FC<{
               ? resultCodeFor(transferId, replacing.attestationId)
               : undefined;
           const d = tryDraft(
-            { ...res, subject, ...(earlier ? { replaces: earlier, reason: 'correction' as const } : {}) },
+            {
+              ...res,
+              subject,
+              // The sent number, however the lab spaced it, is that number.
+              sampleId: asSentNumber(res.sampleId, sentId),
+              ...(earlier ? { replaces: earlier, reason: 'correction' as const } : {}),
+            },
             attester.displayName ?? '',
             undefined,
             tr.lang,

@@ -234,6 +234,9 @@ export const lab = {
   'app.lab.send.dropNames': 'Namen weglassen',
   'app.lab.send.namesGo': 'Der Empfänger erhält: {details}.',
   'app.lab.send.alreadyPublic': 'Bei diesem Datensatz schon öffentlich: {list}. Wer nachsieht, kann das sehen.',
+  'app.lab.send.wentNumber': 'Der Empfänger erhält die Probennummer, nicht Ihren Namen oder den Namen des Datensatzes.',
+  'app.lab.send.failedClosed': 'Noch kein Code für {handle}. Ihre Eingaben stehen noch im Formular.',
+  'app.lab.send.openAgain': 'Formular wieder öffnen',
   'app.lab.send.numbersSent': 'Probennummern, unter denen es gesendet wurde',
   'app.lab.send.numbersSentHelp':
     'Nur Sie können sehen, zu welchem Datensatz jede Nummer gehört. Die Nummern liegen verschlossen bei diesem Datensatz und kommen mit Ihrem Backup zurück.',
@@ -294,6 +297,8 @@ export const lab = {
   'app.lab.recv.accessionHelp': 'Steht auf Ihrer Empfangsbestätigung, sodass der Züchter sie sieht.',
   'app.lab.recv.differs':
     'Abweichend von dem, was der Züchter geschrieben hat. Der Züchter sieht das auf Ihrer Empfangsbestätigung:',
+  'app.lab.recv.notFilledIn':
+    'Nicht ausgefüllt. Wenn Sie so signieren, sieht der Züchter auf Ihrer Empfangsbestätigung:',
   'app.lab.recv.exactly':
     'Ihr Schlüssel kann eine Empfangsbestätigung für diese Lieferung signieren. Genau das steht in der Empfangsbestätigung:',
   'app.lab.recv.fingerprintFrom':

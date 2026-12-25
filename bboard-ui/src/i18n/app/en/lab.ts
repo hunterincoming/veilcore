@@ -227,6 +227,9 @@ export const lab = {
   'app.lab.send.dropNames': 'Leave names out',
   'app.lab.send.namesGo': 'They get these: {details}.',
   'app.lab.send.alreadyPublic': 'Already public for this record: {list}. Anyone who looks it up can see that.',
+  'app.lab.send.wentNumber': 'They get the sample number, not your name or the record’s name.',
+  'app.lab.send.failedClosed': 'No code for {handle} yet. What you typed is still in the form.',
+  'app.lab.send.openAgain': 'Open the form again',
   'app.lab.send.numbersSent': 'Sample numbers it was sent under',
   'app.lab.send.numbersSentHelp':
     'Only you can see which record each number was. They are kept locked with this record, so restoring your backup brings them back.',
@@ -285,6 +288,7 @@ export const lab = {
   'app.lab.recv.accession': 'Your accession no.',
   'app.lab.recv.accessionHelp': 'Goes on your receipt, so the breeder sees it.',
   'app.lab.recv.differs': 'Different from what the breeder wrote. The breeder sees this on your receipt:',
+  'app.lab.recv.notFilledIn': 'Not filled in. If you sign like this, the breeder sees on your receipt:',
   'app.lab.recv.exactly': 'Your key can sign a receipt for this delivery. This is exactly what the receipt says:',
   'app.lab.recv.fingerprintFrom':
     'The proof code came from the registry and matches what its public page reports for {id}. If the breeder gave you a proof code, compare it before signing.',

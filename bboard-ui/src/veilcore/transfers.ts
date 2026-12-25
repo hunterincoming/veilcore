@@ -682,7 +682,15 @@ export const offerTransfer = async (
     sampleNumber?: string;
   } = {},
 ): Promise<
-  | { transferId: string; claimCode?: string; offerKey: string; sampleNumber: string; sampleError?: string }
+  | {
+      transferId: string;
+      claimCode?: string;
+      offerKey: string;
+      sampleNumber: string;
+      /** What went in the sealed offer, for the sender's own screen. */
+      offered: Record<string, unknown>;
+      sampleError?: string;
+    }
   | { error: string }
 > => {
   const { sample, quantity, note, resultLock, origin, names } = opts;
@@ -712,12 +720,8 @@ export const offerTransfer = async (
     return { error: enT.t('app.sealed.refuse.noKey') };
   }
   try {
-    const sealedOffer: OfferBox = await sealOffer(
-      offerKey,
-      record.id,
-      record.recordFingerprint ?? '',
-      offerPlaintext(record, { quantity, note, resultLock, from, origin, names, sampleNumber }),
-    );
+    const offered = offerPlaintext(record, { quantity, note, resultLock, from, origin, names, sampleNumber });
+    const sealedOffer: OfferBox = await sealOffer(offerKey, record.id, record.recordFingerprint ?? '', offered);
     if (JSON.stringify(sealedOffer).length > OFFER_MAX_BYTES) return { error: 'this record is too large to send' };
     const res = await fetch(`${BASE}/transfers`, {
       method: 'POST',
@@ -740,6 +744,7 @@ export const offerTransfer = async (
         ...(isString(body.claimCode) ? { claimCode: body.claimCode } : {}),
         offerKey,
         sampleNumber,
+        offered,
         ...('error' in saved ? { sampleError: saved.error } : {}),
       };
     }

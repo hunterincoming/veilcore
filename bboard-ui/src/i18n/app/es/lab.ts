@@ -232,6 +232,9 @@ export const lab = {
   'app.lab.send.dropNames': 'No enviar nombres',
   'app.lab.send.namesGo': 'Reciben esto: {details}.',
   'app.lab.send.alreadyPublic': 'Ya es público en este registro: {list}. Cualquiera que lo busque puede verlo.',
+  'app.lab.send.wentNumber': 'Reciben el número de muestra, no su nombre ni el nombre del registro.',
+  'app.lab.send.failedClosed': 'Todavía no hay código para {handle}. Lo que escribió sigue en el formulario.',
+  'app.lab.send.openAgain': 'Volver a abrir el formulario',
   'app.lab.send.numbersSent': 'Números de muestra con los que se envió',
   'app.lab.send.numbersSentHelp':
     'Solo usted puede ver qué registro era cada número. Se guardan cifrados con este registro, así que vuelven al restaurar su copia de seguridad.',
@@ -289,6 +292,7 @@ export const lab = {
   'app.lab.recv.accession': 'Su n.º de ingreso',
   'app.lab.recv.accessionHelp': 'Va en su acuse de recibo, así que el obtentor lo ve.',
   'app.lab.recv.differs': 'Distinto de lo que escribió el obtentor. El obtentor ve esto en su acuse de recibo:',
+  'app.lab.recv.notFilledIn': 'Sin completar. Si firma así, el obtentor verá en su acuse de recibo:',
   'app.lab.recv.exactly':
     'Su clave puede firmar un acuse de recibo para este envío. Esto es exactamente lo que dice el acuse:',
   'app.lab.recv.fingerprintFrom':
