@@ -5,8 +5,13 @@
 // someone and the certificate say the same. All records are practice data; VeilCore tests
 // no DNA.
 // SPDX-License-Identifier: Apache-2.0
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { plant as plantDe } from '../src/i18n/app/de/plant';
+import { plant as plantEn } from '../src/i18n/app/en/plant';
+import { plant as plantEs } from '../src/i18n/app/es/plant';
+import { plant as plantFr } from '../src/i18n/app/fr/plant';
+import { plant as plantJa } from '../src/i18n/app/ja/plant';
 import {
   REAL_REGISTRY,
   expectNoErrors,
@@ -20,6 +25,7 @@ import {
   watch,
   startPlant,
 } from './helpers';
+import { measureScreen } from './measure-screen';
 
 test.skip(REAL_REGISTRY, 'this uses the stand-in registry');
 
@@ -36,7 +42,7 @@ const shot = async (page: Page, name: string) => {
 const DNA_FILE = Buffer.from(`Practice DNA report (test data, not a real genotype) ${Date.now()}\n`);
 
 /** The registry, as far as these screens need it: the holder's set, kept in memory, sealed. */
-const standIn = async (page: Page, held: { records: Rec[] } = { records: [] }) => {
+const standIn = async (page: Page, held: { records: Rec[]; refuse?: string } = { records: [] }) => {
   await page.addInitScript((holder) => {
     localStorage.setItem('veilcore.holder.v1', holder);
     localStorage.setItem('veilcore.role.v1', 'breeder');
@@ -45,7 +51,7 @@ const standIn = async (page: Page, held: { records: Rec[] } = { records: [] }) =
   await isolate(page, {
     'GET /api/records': (route) => json(route, 200, held.records),
     'PUT /api/records': (route, _url, body) => {
-      const refusal = plainRowRefusal(body);
+      const refusal = held.refuse ?? plainRowRefusal(body);
       if (refusal) return json(route, 400, { error: refusal });
       const sent = body as Rec[];
       const ids = new Set(sent.map((r) => r.id));
@@ -195,5 +201,113 @@ test('seal, see it is not tied to the plant, save a DNA report, see it tied, dat
   ).toHaveText(
     'Tied to the plant: DNA report you saved (no lab signature matches it), being dated (waiting for a batch).',
   );
+  expectNoErrors(errors);
+});
+
+const WORDS = { en: plantEn, de: plantDe, es: plantEs, fr: plantFr, ja: plantJa };
+/** What main (f4e41f9f) showed in this state, from the list's form: things to tap, words. */
+const REFUSED_BEFORE: Record<keyof typeof WORDS, readonly [number, number]> = {
+  en: [16, 250],
+  de: [16, 251],
+  es: [16, 275],
+  fr: [16, 274],
+  ja: [16, 249],
+};
+
+test('dating says what is sealed; a refused save is said in the same place, and nothing is made twice', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors = watch(page);
+  const held: { records: Rec[]; refuse?: string } = { records: [] };
+  await standIn(page, held);
+  await page.goto('/new');
+  await startPlant(page);
+  await page.getByLabel(/Plant or line name/).fill('Refused save test (practice)');
+  await page.getByLabel(/Bred by/).fill('E2E breeder');
+  await page.getByRole('button', { name: /Next: check it/ }).click();
+  await page.getByRole('button', { name: /Seal it/ }).click();
+  await page.getByRole('button', { name: /Go on without waiting/ }).click({ timeout: 90_000 });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'Practice DNA report.txt',
+    mimeType: 'text/plain',
+    buffer: DNA_FILE,
+  });
+  await page.getByRole('button', { name: /^Save it to this plant$/ }).click();
+  const id = await page.evaluate(
+    () => Object.keys(JSON.parse(localStorage.getItem('veilcore.record-keys.v1') ?? '{}') as object)[0],
+  );
+  await expect
+    .poll(() => openRecordRows(held.records, VAULT).some((r) => r.id === id && !!r.dnaFingerprint))
+    .toBe(true);
+  await page.goto(`/record/${id}`);
+  await makeFirstLink(page);
+
+  /** The records dating a report that this browser keeps to send. */
+  const kept = () =>
+    page.evaluate(() =>
+      Object.values(JSON.parse(localStorage.getItem('veilcore.outbox.v1') ?? '{}') as Record<string, object>)
+        .flatMap((o) => Object.values(o) as { id: string; breedingMethod?: string }[])
+        .filter((r) => r.breedingMethod === 'Lab report')
+        .map((r) => r.id),
+    );
+  const next = page.locator('[data-next-step]');
+  const refused = next.locator('[data-dating-refused]');
+  const over: string[] = [];
+  const langs = Object.keys(WORDS) as (keyof typeof WORDS)[];
+  for (const lang of [...langs.slice(1), langs[0]]) {
+    const w = WORDS[lang];
+    await page.goto(`/record/${id}?lang=${lang}`);
+    // What goes in the record, by the button that seals it.
+    await expect(next.getByRole('heading', { name: w['app.plant.next.date.title'] })).toBeVisible();
+    const button = next.getByRole('button', { name: w['app.plant.dated.action'] });
+    await expect(next.getByText(w['app.plant.dated.seals'])).toBeVisible();
+    await expect(button).toHaveAccessibleDescription(new RegExp(w['app.plant.dated.seals'].slice(0, 30)));
+    await shot(page, `date-step-${lang}`);
+
+    held.refuse = 'practice refusal';
+    await button.click();
+    const said = w['app.plant.dated.refused'].replace('{reason}', 'practice refusal');
+    await expect(refused).toHaveText(said);
+    await expect(refused).toBeInViewport();
+    // True: one new record, kept here, not at the registry. So there is nothing to date again.
+    expect(await kept()).toHaveLength(1);
+    expect(held.records.filter((r) => r.id !== id)).toEqual([]);
+    await expect(next.getByRole('heading', { name: w['app.plant.next.sample.title'] })).toBeVisible();
+    await expect(page.getByRole('button', { name: w['app.plant.dated.action'] })).toHaveCount(0);
+    await page.waitForTimeout(400);
+    const m = await measureScreen(page, 'main');
+    await shot(page, `date-refused-${lang}`);
+    const [taps, words] = REFUSED_BEFORE[lang];
+    if (m.buttons > taps) over.push(`${lang}: ${m.buttons} things to tap, ${taps} before`);
+    if (m.words > words) over.push(`${lang}: ${m.words} words, ${words} before`);
+    if (lang !== 'en')
+      // The next language starts from a report not dated yet.
+      await page.evaluate(() => localStorage.removeItem('veilcore.outbox.v1'));
+  }
+  expect(over).toEqual([]);
+
+  // Sent again by itself once the registry takes it: the same record, once, and the message goes.
+  const [dating] = await kept();
+  held.refuse = undefined;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect
+    .poll(() => openRecordRows(held.records, VAULT).filter((r) => r.breedingMethod === 'Lab report').length)
+    .toBe(1);
+  await expect(refused).toHaveCount(0);
+  await page.reload();
+  await expect(next.getByRole('heading', { name: 'Send a sample to a lab' })).toBeVisible();
+  const sent = openRecordRows(held.records, VAULT).filter((r) => r.breedingMethod === 'Lab report');
+  expect(sent.map((r) => r.id)).toEqual([dating]);
+
+  // What was sealed is what the step said: the code worked out from the file, no lab name (none
+  // signed), and the plant's name, ID, breeder and species. Never the report.
+  const sha = createHash('sha256').update(DNA_FILE).digest('hex');
+  expect(sent[0]).toMatchObject({
+    notes: `Lab report SHA-256: ${sha}\nLab: no lab signature matches this file`,
+    bredBy: 'E2E breeder',
+    parents: [{ recordId: id, name: 'Refused save test (practice)' }],
+  });
+  expect(JSON.stringify([held.records, sent])).not.toContain('Practice DNA report');
   expectNoErrors(errors);
 });

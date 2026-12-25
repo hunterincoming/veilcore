@@ -346,14 +346,15 @@ export const plant = {
     'Un nouvel enregistrement avec cette plante comme parent. Scellez chaque étape au moment où elle a lieu.',
   'app.plant.action.nextOrClones': 'Génération suivante ou boutures',
   'app.plant.action.nextOrClonesHint': 'Un nouvel enregistrement avec cette plante comme parent',
-  'app.plant.dated.refused': 'Le registre ne l’a pas enregistré ({reason}). Rien n’a été daté. Réessayez.',
+  'app.plant.dated.refused':
+    'VeilCore n’a pas conservé l’enregistrement qui date ce rapport ({reason}). Il est gardé dans ce navigateur et renvoyé tout seul : inutile de dater le rapport à nouveau.',
   'app.plant.dated.line': 'Rapport ADN daté : dans <link></link> ({status})',
   'app.plant.dated.dated': 'daté {value}',
   'app.plant.dated.action': 'Dater ce rapport ADN',
   'app.plant.dated.why':
     'Pour pouvoir montrer que ce rapport existait déjà à cette date sans montrer les marqueurs à personne.',
   'app.plant.dated.seals':
-    'Scelle un petit enregistrement contenant seulement le SHA-256 du rapport, son code de rapport de laboratoire et le nom du laboratoire tel que signé. Le rapport reste chez vous. Sa date vient quand son lot est daté.',
+    'Le nouvel enregistrement contient un code calculé à partir du fichier du rapport, le nom signé du laboratoire et le code du rapport s’il en a, ainsi que le nom, l’identifiant, l’obtenteur et l’espèce de votre enregistrement. Le rapport lui-même n’est pas envoyé.',
   'app.plant.dated.nameLabel': 'Nom du nouvel enregistrement',
   'app.plant.dated.nameHelp':
     'Verrouillé comme le reste. Un lien de vérification ne le porte que si vous l’activez. Modifiez-le si vous le souhaitez.',

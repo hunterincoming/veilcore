@@ -343,14 +343,15 @@ export const plant = {
   'app.plant.action.nextStageHint': 'Un registro nuevo con esta planta como madre. Selle cada etapa cuando ocurra.',
   'app.plant.action.nextOrClones': 'Siguiente generación o esquejes',
   'app.plant.action.nextOrClonesHint': 'Registro nuevo hijo de esta planta',
-  'app.plant.dated.refused': 'El servidor de registros no lo guardó ({reason}). No se fechó nada. Inténtelo de nuevo.',
+  'app.plant.dated.refused':
+    'VeilCore no guardó el registro que fecha este informe ({reason}). Se conserva en este navegador y se vuelve a enviar solo, así que no hace falta fechar el informe otra vez.',
   'app.plant.dated.line': 'Informe de ADN fechado: en <link></link> ({status})',
   'app.plant.dated.dated': 'fechado {value}',
   'app.plant.dated.action': 'Fechar este informe de ADN',
   'app.plant.dated.why':
     'Para que pueda mostrar que este informe ya existía a esa fecha sin mostrarle a nadie los marcadores.',
   'app.plant.dated.seals':
-    'Sella un pequeño registro con solo el SHA-256 del informe, su código de informe de laboratorio y el nombre del laboratorio según su firma. El informe se queda con usted. Su fecha llega cuando se fecha su lote.',
+    'El nuevo registro contiene un código calculado a partir del archivo del informe, el nombre firmado del laboratorio y el código del informe si los tiene, y el nombre, el ID, el obtentor y la especie de su registro. El informe en sí no se envía.',
   'app.plant.dated.nameLabel': 'Nombre del nuevo registro',
   'app.plant.dated.nameHelp':
     'Bloqueado como el resto. Un enlace de comprobación lo lleva solo si usted lo activa. Cámbielo si quiere.',

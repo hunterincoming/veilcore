@@ -334,13 +334,13 @@ export const plant = {
   'app.plant.action.nextOrClones': '次の世代、またはクローン',
   'app.plant.action.nextOrClonesHint': 'この植物が親の記録',
   'app.plant.dated.refused':
-    'レジストリが保存しませんでした（{reason}）。何にも日付は付いていません。もう一度お試しください。',
+    'この報告書に日付を付ける記録を、VeilCoreが保存しませんでした（{reason}）。記録はこのブラウザに残り、自動でもう一度送られます。報告書に日付を付け直す必要はありません。',
   'app.plant.dated.line': 'DNA報告書の日付：<link></link>に記録（{status}）',
   'app.plant.dated.dated': '日付 {value}',
   'app.plant.dated.action': 'このDNA報告書に日付を付ける',
   'app.plant.dated.why': 'その日付までにこの報告書が存在したことを、マーカーを誰にも見せずに示せます。',
   'app.plant.dated.seals':
-    '報告書のSHA-256、検査報告書のコード、署名どおりのラボ名だけを入れた小さな記録を封印します。報告書はあなたの手元に残ります。日付は、そのバッチに日付が付いたときに付きます。',
+    '新しい記録に入るのは、報告書のファイルから計算したコード、署名されたラボ名と報告書のコード（ある場合）、元の記録の名前・ID・育成者・種名です。報告書そのものは送信されません。',
   'app.plant.dated.nameLabel': '新しい記録の名前',
   'app.plant.dated.nameHelp':
     'ほかと同じく鍵がかけられます。確認リンクに名前が入るのは、そうすると選んだときだけです。必要なら変更してください。',

@@ -123,7 +123,7 @@ export type DateLabReportDeps = {
   seal: (input: SealInput) => Promise<SealedRecord>;
   /**
    * Save the sealed record and wait for the registry's answer (records.ts createRecordSaved).
-   * Throws when the registry refused it: nothing was saved.
+   * Throws when the registry refused it: the record stays in this browser and is sent again.
    */
   create: (sealed: SealedRecord) => Promise<StrainRecord>;
   /** Forget the keys made for a record that was sealed but never saved (as LogFlow.tsx does). */

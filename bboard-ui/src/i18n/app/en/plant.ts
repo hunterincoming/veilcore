@@ -345,13 +345,14 @@ export const plant = {
   'app.plant.action.nextOrClones': 'Next generation or clones',
   'app.plant.action.nextOrClonesHint': 'A new record with this plant as its parent',
   // stage/DateLabReport.tsx and lab-report-date.ts
-  'app.plant.dated.refused': 'The registry didn’t save it ({reason}). Nothing was dated. Try again.',
+  'app.plant.dated.refused':
+    'VeilCore didn’t save the record that dates this report ({reason}). It’s kept in this browser and sent again by itself, so you don’t need to date the report again.',
   'app.plant.dated.line': 'DNA report dated: in <link></link> ({status})',
   'app.plant.dated.dated': 'dated {value}',
   'app.plant.dated.action': 'Date this DNA report',
   'app.plant.dated.why': 'So you can show this report existed by that date without showing anyone the markers.',
   'app.plant.dated.seals':
-    "Seals a small record with only the report's SHA-256, its lab report code and the lab's name as signed. The report stays with you. Its date comes when its batch is dated.",
+    'The new record holds a code worked out from the report file, the lab’s signed name and report code if it has them, and your record’s name, ID, breeder and species. The report itself isn’t sent.',
   'app.plant.dated.nameLabel': 'Name of the new record',
   'app.plant.dated.nameHelp':
     'Locked like the rest. A check link carries it only if you switch that on. Change it if you like.',

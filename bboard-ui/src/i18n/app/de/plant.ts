@@ -350,14 +350,14 @@ export const plant = {
   'app.plant.action.nextOrClones': 'Nächste Generation oder Stecklinge',
   'app.plant.action.nextOrClonesHint': 'Ein neuer Datensatz mit dieser Pflanze als Elternteil',
   'app.plant.dated.refused':
-    'Das Register hat ihn nicht gespeichert ({reason}). Es wurde nichts datiert. Versuchen Sie es erneut.',
+    'VeilCore hat den Datensatz, der diesen Bericht datiert, nicht gespeichert ({reason}). Er bleibt in diesem Browser und wird von selbst erneut gesendet. Sie müssen den Bericht nicht noch einmal datieren.',
   'app.plant.dated.line': 'DNA-Bericht datiert: in <link></link> ({status})',
   'app.plant.dated.dated': 'datiert {value}',
   'app.plant.dated.action': 'Diesen DNA-Bericht datieren',
   'app.plant.dated.why':
     'Damit Sie zeigen können, dass dieser Bericht spätestens zu diesem Datum existierte, ohne jemandem die Marker zu zeigen.',
   'app.plant.dated.seals':
-    'Versiegelt einen kleinen Datensatz mit nur dem SHA-256 des Berichts, seinem Laborberichtscode und dem Namen des Labors wie signiert. Der Bericht bleibt bei Ihnen. Sein Datum kommt, wenn sein Stapel datiert wird.',
+    'Der neue Datensatz enthält einen aus der Berichtsdatei berechneten Code, den signierten Namen des Labors und den Berichtscode, falls vorhanden, sowie Name, ID, Züchter und Art Ihres Datensatzes. Der Bericht selbst wird nicht gesendet.',
   'app.plant.dated.nameLabel': 'Name des neuen Datensatzes',
   'app.plant.dated.nameHelp':
     'Verschlossen wie der Rest. Ein Prüflink trägt ihn nur, wenn Sie das einschalten. Ändern Sie ihn, wenn Sie möchten.',

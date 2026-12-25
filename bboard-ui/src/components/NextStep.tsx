@@ -9,7 +9,7 @@
 // So this never hides anything — it puts one action first.
 // SPDX-License-Identifier: Apache-2.0
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import SaveIcon from '@mui/icons-material/SaveOutlined';
 import type { RecordKeys } from '../veilcore/record-keys';
 import { useKeysCovered } from './flow/useSealedCopyHolds';
@@ -105,6 +105,14 @@ export const NextStep: React.FC<{
   const covered = useKeysCovered(record, keys);
   // Dating the saved DNA report: the step after saving one (components/stage/DateLabReport.tsx).
   const dateReport = useDateReport(record, saved);
+  // The registry refused the save: the record dating the report is kept here and goes again by
+  // itself, so the step moves on, and what happened is said here. The card got shorter under the
+  // tapped button, so on a phone the message is scrolled to.
+  const refused = dateReport.dating ? dateReport.error : undefined;
+  const refusedRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (refused) refusedRef.current?.scrollIntoView({ block: 'center' });
+  }, [refused]);
   // A record that dates a lab report (components/stage/lab-report-date.ts) is not a plant:
   // no lab, agreement or key date stamp for it. Its batch is what dates the report.
   const datesReport = isLabReportRecord(record);
@@ -309,11 +317,14 @@ export const NextStep: React.FC<{
       custom: (
         <Stack spacing={1} sx={{ alignItems: { sm: 'flex-end' } }}>
           <DatingNameField name={dateReport.name} setName={dateReport.setName} busy={dateReport.busy} />
+          <Typography variant="body2" color="text.secondary" id="date-report-holds">
+            {t('app.plant.dated.seals')}
+          </Typography>
           <Button
             variant="contained"
             startIcon={dateReport.busy ? <CircularProgress size={16} color="inherit" /> : <EventIcon />}
             onClick={() => void dateReport.date()}
-            aria-describedby="seal-consent-date-report"
+            aria-describedby="date-report-holds seal-consent-date-report"
             {...(dateReport.busy ? { 'aria-disabled': true as const, className: 'Mui-disabled' } : {})}
             sx={{ minHeight: 44 }}
           >
@@ -358,6 +369,11 @@ export const NextStep: React.FC<{
   return (
     // The one filled sheet on the plant page: Wash, no outline. It is the next thing to do.
     <Paper sx={{ p: { xs: 2.5, md: 3 }, bgcolor: color.surfaceQuiet }} data-next-step="">
+      {refused && (
+        <Alert ref={refusedRef} severity="warning" variant="outlined" sx={{ mb: 2 }} data-dating-refused="">
+          {dateErrorWords(refused, t)}
+        </Alert>
+      )}
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="overline" sx={{ display: 'block' }}>

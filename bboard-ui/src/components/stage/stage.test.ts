@@ -49,6 +49,11 @@ import {
   upstreamOwnRoyaltyNote,
 } from './self-chain';
 import { withEnglish } from '../../i18n/source-words';
+import { appDe } from '../../i18n/app/de';
+import { appEn } from '../../i18n/app/en';
+import { appEs } from '../../i18n/app/es';
+import { appFr } from '../../i18n/app/fr';
+import { appJa } from '../../i18n/app/ja';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // Each t('app.…') read as the English it shows (i18n/source-words.ts).
@@ -272,6 +277,34 @@ describe('Date this lab report: what is sealed', () => {
     expect(await checkIntegrity({ ...sealed, id: sealed.id })).toBe('match');
     expect(keysFor(sealed.id)).toBeDefined();
     expect(JSON.stringify(sealed)).not.toMatch(/marker|allele/i);
+  });
+});
+
+describe('Date this lab report: what the page says about it, in five languages (review of #431)', () => {
+  const words = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa };
+  const banned = (
+    JSON.parse(fs.readFileSync(path.join(HERE, '..', '..', '..', 'complexity-budget.json'), 'utf8')) as {
+      jargon: { terms: Record<string, string[]> };
+    }
+  ).jargon.terms;
+
+  it.each(Object.entries(words))('no jargon by the button, before or after a refused save (%s)', (lang, w) => {
+    for (const text of [w['app.plant.dated.seals'], w['app.plant.dated.refused']])
+      for (const term of banned[lang]) {
+        const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        expect(text, term).not.toMatch(new RegExp(lang === 'ja' ? escaped : `(?<![\\p{L}\\p{N}])${escaped}`, 'iu'));
+      }
+  });
+
+  it('a refused save: kept and sent again, never "nothing was dated" (its proof code goes on its own)', () => {
+    expect(appEn['app.plant.dated.refused']).toMatch(/kept in this browser and sent again by itself/);
+    expect(appEn['app.plant.dated.refused']).not.toMatch(/nothing was dated|try again/i);
+  });
+
+  it('says what is sealed, and never "only": the plant’s own details are in it too', () => {
+    expect(appEn['app.plant.dated.seals']).toMatch(/name, ID, breeder and species/);
+    expect(appEn['app.plant.dated.seals']).not.toMatch(/\bonly\b/);
+    expect(source('NextStep.tsx')).toContain(appEn['app.plant.dated.seals']);
   });
 });
 
