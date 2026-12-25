@@ -240,7 +240,7 @@ export const lab = {
   'app.lab.send.openAgain': 'Formular wieder öffnen',
   'app.lab.send.numbersSent': 'Probennummern, unter denen es gesendet wurde',
   'app.lab.send.numbersSentHelp':
-    'Nur Sie können sehen, zu welchem Datensatz jede Nummer gehört. Die Nummern liegen verschlossen bei diesem Datensatz und kommen mit Ihrem Backup zurück.',
+    'Jede Nummer ging mit der Lieferung mit, die daneben steht. Die Nummern liegen verschlossen bei diesem Datensatz und kommen mit Ihrem Backup zurück.',
   'app.lab.send.who': 'Name oder Betrieb des Empfängers',
   'app.lab.send.whoHelp': 'Nur Sie sehen diesen Namen.',
   'app.lab.send.from': 'Ihr Name oder Betrieb (sichtbar für den Empfänger)',

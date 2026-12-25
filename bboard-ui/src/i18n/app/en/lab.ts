@@ -232,7 +232,7 @@ export const lab = {
   'app.lab.send.openAgain': 'Open the form again',
   'app.lab.send.numbersSent': 'Sample numbers it was sent under',
   'app.lab.send.numbersSentHelp':
-    'Only you can see which record each number was. They are kept locked with this record, so restoring your backup brings them back.',
+    'Each number went with the delivery beside it. The numbers are kept locked with this record, so restoring your backup brings them back.',
   'app.lab.send.who': 'Their name or business',
   'app.lab.send.whoHelp': 'Only you see this name.',
   'app.lab.send.from': "Your name or business (they'll see it)",

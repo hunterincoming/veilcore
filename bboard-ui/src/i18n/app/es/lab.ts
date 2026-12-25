@@ -238,7 +238,7 @@ export const lab = {
   'app.lab.send.openAgain': 'Volver a abrir el formulario',
   'app.lab.send.numbersSent': 'Números de muestra con los que se envió',
   'app.lab.send.numbersSentHelp':
-    'Solo usted puede ver qué registro era cada número. Se guardan cifrados con este registro, así que vuelven al restaurar su copia de seguridad.',
+    'Cada número fue con la entrega que aparece a su lado. Los números se guardan cifrados con este registro, así que vuelven al restaurar su copia de seguridad.',
   'app.lab.send.who': 'Nombre o empresa del destinatario',
   'app.lab.send.whoHelp': 'Solo usted ve este nombre.',
   'app.lab.send.from': 'Su nombre o empresa (lo verán)',

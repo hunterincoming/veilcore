@@ -244,7 +244,7 @@ export const lab = {
   'app.lab.send.openAgain': 'Rouvrir le formulaire',
   'app.lab.send.numbersSent': 'Numéros d’échantillon utilisés pour l’envoi',
   'app.lab.send.numbersSentHelp':
-    'Vous seul pouvez voir à quel enregistrement correspond chaque numéro. Ils sont verrouillés avec cet enregistrement : restaurer votre sauvegarde les ramène.',
+    'Chaque numéro accompagnait la livraison indiquée à côté. Les numéros sont verrouillés avec cet enregistrement : restaurer votre sauvegarde les ramène.',
   'app.lab.send.who': 'Nom ou entreprise du destinataire',
   'app.lab.send.whoHelp': 'Vous seul voyez ce nom.',
   'app.lab.send.from': 'Votre nom ou votre entreprise (ils le verront)',

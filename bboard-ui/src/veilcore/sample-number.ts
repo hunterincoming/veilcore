@@ -67,7 +67,7 @@ const NUMBER_WORDS = [
   `proben?[ -]?${NO}?`,
   `(${NO} de (la )?)?muestra( ?${NO})?`,
   `(${NO} d(e l)?['’] ?)?echantillon( ?${NO})?`,
-  `サンプル ?(番号|${NO})?`,
+  `(サンプル|検体) ?(番号|${NO})?`,
   `番号|${NO}`,
 ].map(folded);
 const NUMBER_WORD = new RegExp(`^(${NUMBER_WORDS.join('|')})?[ .:#°\\p{Pd}]*(?=\\d)`, 'u');
