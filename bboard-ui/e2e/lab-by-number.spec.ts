@@ -16,7 +16,7 @@
 import fs from 'node:fs';
 import { createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { expect, test, devices, type Page } from '@playwright/test';
-import { canonicalise } from 'veilcore-records';
+import { canonicalise, generateKeypair } from 'veilcore-records';
 import {
   REAL_REGISTRY,
   openRecordRows,
@@ -35,6 +35,7 @@ import {
 } from './helpers';
 import { checkedStrainFields, STRAIN_PROFILE } from '../src/veilcore/strain-profile';
 import { NOT_GIVEN } from '../src/veilcore/sample-number';
+import { sealCustody } from '../src/veilcore/vault';
 import { origin as enO } from '../src/i18n/app/en/origin';
 import { origin as deO } from '../src/i18n/app/de/origin';
 import { origin as esO } from '../src/i18n/app/es/origin';
@@ -600,6 +601,9 @@ for (const { lang, locale, o, p, l, cancel } of LANGS) {
         {
           receivedFrom: `VEIL-${randomBytes(16).toString('hex').toUpperCase()}`,
           receivedAt: Date.UTC(2026, 11, 2, 10),
+          // As the app makes every record. One without it is given it, and saved, when it is first
+          // opened (records.ts withNameSalts), and then "nothing was saved" couldn't be checked.
+          nameSalt: randomBytes(32).toString('hex'),
         },
       );
       const handlers = recordsHandlers([strain.sealed]);
@@ -628,7 +632,7 @@ for (const { lang, locale, o, p, l, cancel } of LANGS) {
       await expect(check).toBeDisabled();
       await maker.fill('  ');
       await expect(check).toBeDisabled();
-      expect(saved.filter((r) => r.id !== strain.id)).toHaveLength(0);
+      expect(saved).toHaveLength(0);
       // Something else corrected: that alone is the change, and the stored value stays as it was.
       await maker.fill('');
       await dialog.getByLabel(p['app.plant.fix.notes']).fill('cold on arrival');
@@ -667,8 +671,107 @@ for (const { lang, locale, o, p, l, cancel } of LANGS) {
       await shot(page, `by-number-lab-${lang}`);
       expectNoErrors(errors);
     });
+
+    test(`the sent number is signed as sent however the lab writes it, and an empty box doesn't "differ" (${lang})`, async ({
+      page,
+    }) => {
+      const errors = watch(page);
+      const vault = await standIn(page, 'lab');
+      await page.addInitScript(
+        (k) => localStorage.setItem('veilcore.attester.v1', JSON.stringify({ keypair: k, role: 'laboratory' })),
+        await generateKeypair(),
+      );
+      const sent = '60916-61196';
+      const transferId = 'TR-0A1B2C32';
+      const offerKey = randomBytes(32).toString('base64url');
+      const receivedFrom = `VEIL-${randomBytes(16).toString('hex').toUpperCase()}`;
+      const fingerprint = randomBytes(32).toString('hex');
+      const received = row(
+        vault,
+        { strainName: `Sample ${sent}`, taxon: 'Cannabis sativa' },
+        {
+          receivedFrom,
+          receivedFromCommitment: fingerprint,
+          receivedAt: Date.UTC(2026, 11, 2, 10),
+          transferId,
+          offerKeys: { [transferId]: offerKey },
+          nameSalt: randomBytes(32).toString('hex'),
+        },
+      );
+      const sample = await sealCustody(offerKey, transferId, 'sample', {
+        sampleId: sent,
+        salt: randomBytes(32).toString('base64url'),
+      });
+      await isolate(page, {
+        ...recordsHandlers([received.sealed]),
+        [`GET /transfers/${transferId}/custody`]: (route) => json(route, 200, { transferId, sample }),
+        'GET /verify/:record': (route) => json(route, 200, { recordFingerprint: fingerprint }),
+      });
+      await page.goto(`/record/${received.id}`);
+      await page.getByText(p['app.plant.action.signReceipt'], { exact: true }).first().click();
+      const box = page.getByLabel(l['app.lab.recv.sampleIdOnArrival']);
+      const differs = page.locator('[data-arrival-differs]');
+      const empty = page.locator('[data-arrival-empty]');
+      const statement = page.locator('[data-receipt-statement]');
+      await expect(box).toHaveValue('');
+      await expect(empty).toContainText(l['app.lab.recv.notFilledIn']);
+      await expect(differs).toHaveCount(0);
+      await shot(page, `arrival-empty-${lang}`);
+
+      const label = (v: string) => l['app.lab.custody.sample'].replace('{v}', v);
+      for (const typed of [
+        '6091661196',
+        '60916 – 61196',
+        '６０９１６－６１１９６',
+        'No. 60916 61196',
+        label('60916 61196'),
+      ]) {
+        await box.fill(typed);
+        await expect(statement).toContainText(label(sent));
+        await expect(differs).toHaveCount(0);
+        await expect(empty).toHaveCount(0);
+      }
+      await shot(page, `arrival-same-${lang}`);
+      await box.fill('6091661197');
+      await expect(differs).toContainText('6091661197');
+      await expect(statement).toContainText(label('6091661197'));
+      await expect(empty).toHaveCount(0);
+      expectNoErrors(errors);
+    });
   });
 }
+
+test.describe('from one record to another', () => {
+  test.skip(REAL_REGISTRY, 'this part uses the stand-in registry');
+  test.use({ ...PHONE, locale: 'en-US' });
+
+  test('one record’s send form, and its failure, never show on the next record’s page', async ({ page }) => {
+    const vault = await standIn(page, 'breeder');
+    const [first, second] = ['Harbour Mist', 'Quiet Cove'].map((strainName) => row(vault, { strainName }));
+    const handlers = recordsHandlers([first.sealed, second.sealed]);
+    handlers['POST /transfers'] = (route) => route.abort('internetdisconnected');
+    await isolate(page, handlers);
+    await page.goto(`/record/${first.id}`);
+    await page.getByText(enP['app.plant.action.sendToLab'], { exact: true }).click();
+    await page.getByRole('radio', { name: 'A breeder or buyer', exact: true }).check();
+    await page.getByLabel(enL['app.lab.send.who']).fill('buyer@e2e');
+    await page.getByRole('button', { name: enL['app.lab.send.make'], exact: true }).click();
+    await expect(page.getByRole('dialog').getByRole('alert')).toHaveCount(1);
+    // On to the other record without a reload, as a link in the app does.
+    await page.evaluate((to) => {
+      history.pushState({}, '', to);
+      dispatchEvent(new PopStateEvent('popstate', { state: {} }));
+    }, `/record/${second.id}`);
+    await expect(page.getByRole('heading', { name: 'Quiet Cove' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('[data-send-failed]')).toHaveCount(0);
+    await page.getByText(enP['app.plant.action.sendToLab'], { exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText('Quiet Cove');
+    await expect(page.locator('[data-choice][data-picked="none"]')).toHaveCount(1);
+    await page.getByRole('radio', { name: 'A lab', exact: true }).check();
+    await expect(page.getByLabel(enL['app.lab.send.who'])).toHaveValue('');
+  });
+});
 
 const DB = process.env.E2E_REGISTRY_DB ?? '';
 
