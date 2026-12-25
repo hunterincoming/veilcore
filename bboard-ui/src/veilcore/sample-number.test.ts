@@ -144,6 +144,15 @@ describe('the sent number, as a lab may type it', () => {
     'サンプル番号　６０９１６ー６１１９６',
     'サンプルID：60916-61196',
     'ｻﾝﾌﾟﾙ60916-61196',
+    'Sample-60916-61196',
+    '#60916-61196',
+    'No. 60916-61196',
+    '№ 60916-61196',
+    'Nr. 60916 61196',
+    'N.º 60916-61196',
+    'número 60916-61196',
+    'n° 60916-61196',
+    '番号：６０９１６－６１１９６',
   ])('%s is that number, with no difference to sign', (typed) => {
     expect(asSentNumber(typed, SENT)).toBe(SENT);
     expect(custodyDifferences({ sampleId: SENT }, { sampleId: asSentNumber(typed, SENT) })).toEqual([]);
@@ -169,6 +178,8 @@ describe('the sent number, as a lab may type it', () => {
     '160916-61196',
     '60916-61196-B',
     'BLU 60916-61196',
+    'No. 60916-61197',
+    '#1 60916-61196',
     '60916/61196 2',
     'Sample',
     '-',

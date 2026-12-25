@@ -60,7 +60,7 @@ export const isSampleNumber = (v: unknown): v is string => typeof v === 'string'
 /** Letter case, accents, full-width and half-width forms aside. */
 const folded = (s: string): string => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 
-/** "Sample", "sample number", "sample ID" as a person may copy them off a screen or a label, in the app's five languages. */
+/** "Sample", "sample number", "sample ID" or only "No.", as a person may copy them off a screen or a label, in the app's five languages. */
 const NO = '(numero|number|nummer|identifiant|no|nr|n\\.?[o°]?|id)';
 const NUMBER_WORDS = [
   `sample( ?${NO})?`,
@@ -68,8 +68,9 @@ const NUMBER_WORDS = [
   `(${NO} de (la )?)?muestra( ?${NO})?`,
   `(${NO} d(e l)?['’] ?)?echantillon( ?${NO})?`,
   `サンプル ?(番号|${NO})?`,
+  `番号|${NO}`,
 ].map(folded);
-const NUMBER_WORD = new RegExp(`^(${NUMBER_WORDS.join('|')})[ .:#°]*(?=\\d)`, 'u');
+const NUMBER_WORD = new RegExp(`^(${NUMBER_WORDS.join('|')})?[ .:#°\\p{Pd}]*(?=\\d)`, 'u');
 
 /**
  * What a lab typed for a sample that was sent under a number made here: the number itself when those are
