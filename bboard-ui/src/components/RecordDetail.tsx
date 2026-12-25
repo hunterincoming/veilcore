@@ -516,6 +516,7 @@ export const RecordDetail: React.FC = () => {
 
           {/* One thing to do next, worked out from where the plant stands. */}
           <NextStep
+            key={record.id}
             record={record}
             keys={keys}
             onBackup={() => setMode('backup')}
