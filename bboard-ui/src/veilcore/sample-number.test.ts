@@ -47,15 +47,18 @@ beforeEach(() => {
   };
 });
 
-/** Every value here names the record or its holder; none may reach a lab by default. */
+/**
+ * Every value here names the record or its holder; none may reach a lab by default. The marker is
+ * long because the checks read random keys too, and "ZZ" alone turned up in one.
+ */
 const NAMES = {
-  strainName: 'ZZNAME Harbour Mist',
-  bredBy: 'ZZBREEDER Hollis Farm',
+  strainName: 'ZZMARKNAME Harbour Mist',
+  bredBy: 'ZZMARKBREEDER Hollis Farm',
   dateCreated: '2019-04-03',
-  refId: 'ZZREF 840-1',
-  breedingMethod: 'ZZMETHOD',
-  parents: [{ name: 'ZZPARENT' }],
-  notes: originNotes({ smta: 'ZZSMTA', country: 'ZZX', collection: 'ZZCOMMUNITY' }, 'ZZNOTES'),
+  refId: 'ZZMARKREF 840-1',
+  breedingMethod: 'ZZMARKMETHOD',
+  parents: [{ name: 'ZZMARKPARENT' }],
+  notes: originNotes({ smta: 'ZZMARKSMTA', country: 'ZZMARKX', collection: 'ZZMARKCOMMUNITY' }, 'ZZMARKNOTES'),
 };
 const KINDS = {
   plant: { taxon: 'Cannabis sativa' },
@@ -65,14 +68,14 @@ const KINDS = {
     notes: '',
     breedingMethod: '',
     parents: [],
-    animal: { breed: 'ZZBREED', idScheme: 'ZZSCHEME', sex: 'female', herd: 'ZZHERD' },
+    animal: { breed: 'ZZMARKBREED', idScheme: 'ZZMARKSCHEME', sex: 'female', herd: 'ZZMARKHERD' },
   },
   strain: {
     taxon: 'Pleurotus ostreatus',
     profile: STRAIN_PROFILE,
     notes: '',
     parents: [],
-    strain: { group: 'filamentous-fungus', deposits: ['ZZDEPOSIT 123'], generation: 'ZZGEN' },
+    strain: { group: 'filamentous-fungus', deposits: ['ZZMARKDEPOSIT 123'], generation: 'ZZMARKGEN' },
   },
 } as const;
 type Kind = keyof typeof KINDS;
@@ -229,8 +232,8 @@ describe('what a lab signs about a sample sent by number', () => {
 describe('what the offer says', () => {
   it.each(['plant', 'animal', 'strain'] as const)('%s: by default a number and the species, nothing else', (kind) => {
     const r = { id: 'VEIL-S', recordFingerprint: 'ab'.repeat(32), ...fieldsOf(kind) } as never;
-    const plain = offerPlaintext(r, { sampleNumber: '12345-67890', from: 'ZZFROM' });
-    expect(JSON.stringify(plain)).not.toMatch(/ZZ|2019-04-03|female/);
+    const plain = offerPlaintext(r, { sampleNumber: '12345-67890', from: 'ZZMARKFROM' });
+    expect(JSON.stringify(plain)).not.toMatch(/ZZMARK|2019-04-03|female/);
     expect(plain).toEqual({
       strainName: 'Sample 12345-67890',
       bredBy: kind === 'plant' ? '' : NOT_GIVEN,
@@ -248,23 +251,23 @@ describe('what the offer says', () => {
     const at = (kind: Kind) =>
       offerPlaintext({ id: 'VEIL-S', recordFingerprint: 'ab'.repeat(32), ...fieldsOf(kind) } as never, {
         names: true,
-        from: 'ZZFROM',
+        from: 'ZZMARKFROM',
       });
     expect(at('plant')).toEqual({
       strainName: NAMES.strainName,
       bredBy: NAMES.bredBy,
       dateCreated: NAMES.dateCreated,
       taxon: 'Cannabis sativa',
-      from: 'ZZFROM',
+      from: 'ZZMARKFROM',
       agreementsLeftOut: true,
     });
     expect(at('animal')).toMatchObject({
       refId: NAMES.refId,
-      animal: { breed: 'ZZBREED', idScheme: 'ZZSCHEME', sex: 'female' },
+      animal: { breed: 'ZZMARKBREED', idScheme: 'ZZMARKSCHEME', sex: 'female' },
     });
     expect(at('strain')).toMatchObject({
       refId: NAMES.refId,
-      strain: { group: 'filamentous-fungus', deposits: ['ZZDEPOSIT 123'], generation: 'ZZGEN' },
+      strain: { group: 'filamentous-fungus', deposits: ['ZZMARKDEPOSIT 123'], generation: 'ZZMARKGEN' },
     });
   });
 });
@@ -284,20 +287,20 @@ describe('permits and agreements', () => {
     const r = (o: Parameters<typeof originNotes>[0]) =>
       ({ id: 'VEIL-S', recordFingerprint: 'ab'.repeat(32), ...fieldsOf('plant'), ...at(o) }) as never;
     const no = { agreements: false, community: false };
-    const left = offerPlaintext(r({ smta: 'ZZSMTA', permit: 'ZZPERMIT' }), { origin: no });
+    const left = offerPlaintext(r({ smta: 'ZZMARKSMTA', permit: 'ZZMARKPERMIT' }), { origin: no });
     expect(left.agreementsLeftOut).toBe(true);
-    expect(JSON.stringify(left)).not.toMatch(/ZZ/);
-    expect(offerPlaintext(r({ smta: 'ZZSMTA' }), { origin: { ...no, agreements: true } })).not.toHaveProperty(
+    expect(JSON.stringify(left)).not.toMatch(/ZZMARK/);
+    expect(offerPlaintext(r({ smta: 'ZZMARKSMTA' }), { origin: { ...no, agreements: true } })).not.toHaveProperty(
       'agreementsLeftOut',
     );
     // A country, a DOI, a status or a registration (granted or pending) isn't asked about, but its absence is said.
     for (const k of ['country', 'doi', 'sampStat', 'registration', 'registrationPending'] as const) {
-      const o = offerPlaintext(r({ [k]: 'ZZ1' }), { origin: no });
+      const o = offerPlaintext(r({ [k]: 'ZZMARK1' }), { origin: no });
       expect(o.agreementsLeftOut, k).toBe(true);
-      expect(JSON.stringify(o), k).not.toMatch(/ZZ1/);
+      expect(JSON.stringify(o), k).not.toMatch(/ZZMARK1/);
     }
     // A community or place line left out isn't hinted at to the receiver.
-    expect(offerPlaintext(r({ collection: 'ZZBANK' }), { origin: no })).not.toHaveProperty('agreementsLeftOut');
+    expect(offerPlaintext(r({ collection: 'ZZMARKBANK' }), { origin: no })).not.toHaveProperty('agreementsLeftOut');
     // Anything but a plain true is not taken from an offer.
     expect(offerFieldsOf({ agreementsLeftOut: 'SMTA 1' })).toEqual({});
   });
@@ -355,7 +358,7 @@ describe('sent, received, kept', () => {
       expect(record.agreementsLeftOut).toBe(kind === 'plant' ? true : undefined);
       expect(shareableRecord(record)).not.toHaveProperty('agreementsLeftOut');
       // Nothing in the lab's whole browser names it.
-      expect(JSON.stringify([record, ...L.storage.values()])).not.toMatch(/ZZ/);
+      expect(JSON.stringify([record, ...L.storage.values()])).not.toMatch(/ZZMARK/);
       expect(labCardLine(record)).toMatch(/^Breeder not given/);
       // Not even the lab holder finds it by the breeder's name; the breeder finds it by the number.
       const mine = await A.run(() => A.m.records.getRecord(id)!);
@@ -416,9 +419,9 @@ describe('sent, received, kept', () => {
     reg.transfers.get(o.transferId)!.body.sealedOffer = await sealOffer(o.offerKey, id, rec.recordFingerprint, old);
     const { record } = await receive(o.code, L);
     expect(record).toMatchObject({ strainName: NAMES.strainName, bredBy: NAMES.bredBy, senderName: 'Hollis' });
-    expect(record.notes).toContain('SMTA: ZZSMTA');
+    expect(record.notes).toContain('SMTA: ZZMARKSMTA');
     expect(isNumberOnly(record)).toBe(false);
-    expect(labCardLine(record)).toMatch(/^ZZBREEDER Hollis Farm/);
+    expect(labCardLine(record)).toMatch(/^ZZMARKBREEDER Hollis Farm/);
   });
 
   it('a site from before this reads a number-only offer: the same fields, nothing it would refuse', () => {
