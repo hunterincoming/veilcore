@@ -33,10 +33,10 @@ const subscribe = (l: () => void): (() => void) => {
   return () => listeners.delete(l);
 };
 
-export const useSaveProblem = (): SaveProblem | null => useSyncExternalStore(subscribe, () => problem);
-
 /** What the last save refused, now (outside React). */
 export const saveProblemNow = (): SaveProblem | null => problem;
+
+export const useSaveProblem = (): SaveProblem | null => useSyncExternalStore(subscribe, saveProblemNow, saveProblemNow);
 
 /**
  * A readable sentence for a refusal list. A refusal the browser made itself carries its
