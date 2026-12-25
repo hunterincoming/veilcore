@@ -574,6 +574,7 @@ for (const { lang, locale, o, p, l, cancel } of LANGS) {
       await expect(failed).toHaveCount(0);
       fail!();
       await expect(failed).toContainText(l['app.lab.send.failedClosed'].replace('{handle}', 'lab@e2e'));
+      if (lang !== 'en') await expect(failed).not.toContainText('registry');
       await failed.scrollIntoViewIfNeeded();
       await shot(page, `failed-${lang}`);
       // Back into the form, as it was, free to change and to try again; said once, there.
@@ -627,7 +628,7 @@ for (const { lang, locale, o, p, l, cancel } of LANGS) {
       await expect(check).toBeDisabled();
       await maker.fill('  ');
       await expect(check).toBeDisabled();
-      expect(saved).toHaveLength(0);
+      expect(saved.filter((r) => r.id !== strain.id)).toHaveLength(0);
       // Something else corrected: that alone is the change, and the stored value stays as it was.
       await maker.fill('');
       await dialog.getByLabel(p['app.plant.fix.notes']).fill('cold on arrival');

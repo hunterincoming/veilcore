@@ -63,7 +63,7 @@ import {
 import { OriginLines } from './flow/OriginStep';
 import { sexWords } from './flow/AnimalForm';
 import { strainGroupWords } from './flow/StrainForm';
-import { errorReason } from '../i18n/error-words';
+import { errorWords } from '../i18n/error-words';
 import { SupportDetails } from './SupportDetails';
 import { CODE_FONT } from '../config/theme';
 import { color, mix } from '../config/tokens';
@@ -121,7 +121,7 @@ export const SendToLab: React.FC<{
       await makeCode();
     } catch (e) {
       // Nothing left locked behind a failure nobody expected.
-      setError(errorReason(e, tr));
+      setError(errorWords(e, tr));
     }
     setBusy(false);
   };
@@ -157,7 +157,7 @@ export const SendToLab: React.FC<{
       sample: label,
       ...(plantLock ? { resultLock: plantLock } : {}),
     });
-    if ('error' in res) setError(labErrorWords(res.error, tr));
+    if ('error' in res) setError(errorWords(labErrorWords(res.error, tr), tr));
     else {
       // This delivery's own lock goes in the code, so the lab can send lab reports back
       // that only this plant's holder can open (lab-results.ts). Not where lab reports are
@@ -252,7 +252,7 @@ export const SendToLab: React.FC<{
       {error && !open && (
         <Alert severity="warning" variant="outlined" sx={{ m: 1.5 }} data-send-failed="">
           {t('app.lab.send.failedClosed', { handle: handle.trim() })}
-          <Box sx={{ mt: 0.5 }}>{error}</Box>
+          <Box sx={{ mt: 0.5, '&::first-letter': { textTransform: 'uppercase' } }}>{error}</Box>
           <Button color="inherit" variant="outlined" onClick={() => setOpen(true)} sx={{ mt: 1, minHeight: 44 }}>
             {t('app.lab.send.openAgain')}
           </Button>
