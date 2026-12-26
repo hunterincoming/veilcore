@@ -11,12 +11,13 @@ import {
   allRecords,
   createRecordSaved,
   hydrate,
+  notSentToDate,
   unsavedReason,
   useRecords,
   type StrainRecord,
 } from '../../veilcore/records';
 import { sealRecord, type SealedRecord } from '../../veilcore/seal-record';
-import { forgetKeys, keysFor } from '../../veilcore/record-keys';
+import { forgetUnusedKeys, keysFor } from '../../veilcore/record-keys';
 import { withTabLock } from '../../veilcore/tab-lock';
 import { useSaveProblem } from '../../veilcore/save-status';
 import type { SavedReport } from '../../veilcore/saved-report';
@@ -24,7 +25,7 @@ import { useRecordDate } from '../verify/useAnchorCheck';
 import { recordDateRow } from '../flow/plant-status-words';
 import { today } from '../flow/log-flow-state';
 import { rich, useT } from '../../i18n/app';
-import { enT } from '../../i18n/translate';
+import { enT, type Translator } from '../../i18n/translate';
 import {
   LAB_REPORT_NAME_MAX,
   SEALING_ELSEWHERE,
@@ -57,7 +58,7 @@ const DEPS: DateLabReportDeps = {
   lock: withTabLock,
   seal: sealRecord,
   create: createAndSave,
-  forget: forgetKeys,
+  forget: forgetUnusedKeys,
   hasKeys: (id) => !!keysFor(id),
   marks: localMarks,
   now: Date.now,
@@ -71,8 +72,12 @@ const DEPS: DateLabReportDeps = {
 const DatedLine: React.FC<{ dating: StrainRecord }> = ({ dating }) => {
   const { proof, anchor } = useRecordDate(dating.recordFingerprint);
   const tr = useT();
-  const line = labReportDatedLine(dating.id, recordDateRow(proof, anchor));
-  const row = recordDateRow(proof, anchor, tr);
+  // Its proof code isn't at VeilCore yet: it waits for no batch.
+  const unsent = notSentToDate(dating.id);
+  const rowIn = (l: Translator) =>
+    recordDateRow(proof, anchor, l, unsent ? { value: l.t('app.plant.tie.notDated') } : undefined);
+  const line = labReportDatedLine(dating.id, rowIn(enT));
+  const row = rowIn(tr);
   const status =
     row.mark === 'done' || row.mark === 'testing' || row.mark === 'reported'
       ? tr.t('app.plant.dated.dated', { value: row.value })

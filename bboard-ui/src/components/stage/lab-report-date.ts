@@ -126,7 +126,10 @@ export type DateLabReportDeps = {
    * Throws when the registry refused it: the record stays in this browser and is sent again.
    */
   create: (sealed: SealedRecord) => Promise<StrainRecord>;
-  /** Forget the keys made for a record that was sealed but never saved (as LogFlow.tsx does). */
+  /**
+   * Undo the keys of a record that was sealed but isn't kept (record-keys.ts forgetUnusedKeys).
+   * One the registry refused is kept here and sent again: its key stays, or nobody could prove it.
+   */
   forget: (id: string) => void;
   /** Whether this browser holds keys for a record (record-keys.ts keysFor). */
   hasKeys: (id: string) => boolean;

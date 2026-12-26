@@ -629,6 +629,26 @@ export const forgetKeys = (recordId: string): void => {
   changed();
 };
 
+/**
+ * Whether a record made with these keys is kept anywhere this browser knows of (records.ts says).
+ * Until that is registered every key counts as in use: a key too many is harmless, one too few
+ * can't be made again.
+ */
+let recordKept: (recordId: string) => boolean = () => true;
+export const setRecordKept = (f: (recordId: string) => boolean): void => {
+  recordKept = f;
+};
+
+/**
+ * Undo the keys made for a record that came to nothing (sealing failed, too large, refused before
+ * it was kept). Does nothing while the record is kept: a save that failed says nothing about that,
+ * as a new record stays here and is sent again. Every undo uses this one; forgetKeys is only for
+ * the holder's own choice, or for a record already deleted (record-key-kept.test.ts checks).
+ */
+export const forgetUnusedKeys = (recordId: string): void => {
+  if (!recordKept(recordId)) forgetKeys(recordId);
+};
+
 const subscribe = (l: () => void): (() => void) => {
   listeners.add(l);
   return () => listeners.delete(l);

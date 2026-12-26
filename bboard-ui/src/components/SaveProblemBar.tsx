@@ -18,6 +18,7 @@ import {
   linksDeletedFirst,
   onLinksDeleted,
   onRemovedAsDeleted,
+  refusedStillKept,
   removedAsDeletedCount,
 } from '../veilcore/records';
 
@@ -115,6 +116,8 @@ const SaveProblem: React.FC = () => {
   // No signal: the offline line above says it already (OfflineBar, docs/offline.md). Shown
   // again if VeilCore still can't be reached once there is signal.
   if (unreachable && !online) return null;
+  // A new record VeilCore refused stays here and goes again: never said to be put back.
+  const kept = problem.what === 'records' && refusedStillKept(problem.refused);
   return (
     <Alert
       severity="warning"
@@ -125,7 +128,7 @@ const SaveProblem: React.FC = () => {
     >
       {unreachable
         ? tr.t('app.home.saveProblem.unreachable', { what })
-        : tr.t('app.home.saveProblem.text', { what, list: describeRefusals(problem.refused, tr) })}
+        : tr.t(kept ? 'app.home.saveProblem.kept' : 'app.home.saveProblem.text', { what, list: describeRefusals(problem.refused, tr) })}
       <SupportDetails
         step={problem.what === 'agreements' ? 'agreement' : 'save to VeilCore'}
         error={describeRefusals(problem.refused)}

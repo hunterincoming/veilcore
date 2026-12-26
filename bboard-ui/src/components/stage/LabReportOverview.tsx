@@ -9,7 +9,7 @@ import { Alert, Box, Button, Collapse, Divider, Link, Paper, Stack, Typography }
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { Link as RouterLink } from 'react-router-dom';
-import type { StrainRecord } from '../../veilcore/records';
+import { notSentToDate, type StrainRecord } from '../../veilcore/records';
 import type { RecordKeys } from '../../veilcore/record-keys';
 import { REAL_CHAIN } from '../../veilcore/chain/config';
 import { shortFingerprint } from '../../veilcore/commitment';
@@ -21,6 +21,7 @@ import { EvidenceBundle } from '../EvidenceBundle';
 import { SettlementStatus } from '../SettlementStatus';
 import { labReportPageLines } from './record-kinds';
 import { rich, useT } from '../../i18n/app';
+import { enT, type Translator } from '../../i18n/translate';
 import { CODE_TEXT } from '../../config/theme';
 import { useKeysCovered } from '../flow/useSealedCopyHolds';
 
@@ -48,8 +49,12 @@ export const LabReportOverview: React.FC<{
   const tr = useT();
   const { t } = tr;
   // The data attribute keeps the English (tests and support); the page says it in the visitor's language.
-  const enRow = recordDateRow(proof, anchor);
-  const row = recordDateRow(proof, anchor, tr);
+  // Its proof code isn't at VeilCore yet: it waits for no batch.
+  const unsent = notSentToDate(record.id);
+  const rowIn = (l: Translator) =>
+    recordDateRow(proof, anchor, l, unsent ? { value: l.t('app.plant.tie.notDated') } : undefined);
+  const enRow = rowIn(enT);
+  const row = rowIn(tr);
   const needsBackup = REAL_CHAIN && !!keys && !covered;
 
   return (

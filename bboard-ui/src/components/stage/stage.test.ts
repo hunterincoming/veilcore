@@ -431,7 +431,7 @@ describe('Date this lab report: never twice for the same report', () => {
     expect(page).toContain('createRecordSaved(');
   });
 
-  it('a record sealed but refused on saving forgets its key and can be tried again', async () => {
+  it('a record sealed but never kept undoes its key and can be tried again (one kept: record-key-kept.test.ts)', async () => {
     const h = harness();
     const create = h.deps.create;
     h.deps.create = () => Promise.reject(new Error('refused'));

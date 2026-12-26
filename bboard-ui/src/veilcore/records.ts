@@ -18,11 +18,13 @@ import {
   ensureKeys,
   ensureKeysFor,
   forgetKeys,
+  forgetUnusedKeys,
   keysFitRecord,
   keysFor,
   sealedSecretsOf,
   hasRecoverySecret,
   onKeysForgotten,
+  setRecordKept,
   wasForgotten,
   type SealedSecrets,
 } from './record-keys';
@@ -518,6 +520,18 @@ onKeysForgotten((id, secret) => {
   // as it was before the correction and with any change since: rewritten without them (keepUnsure).
   if (isObject(unsureStore()[holderKeyIfAny()?.toLowerCase() ?? '']?.[id]) || unsure.has(id)) keepUnsure();
 });
+// Where a record can be kept, for undoing the keys of one that came to nothing (record-keys.ts
+// forgetUnusedKeys): on this page, waiting to be sent, on this device only, a correction whose
+// answer was lost, or at VeilCore (its locked copy, or its proof code alone).
+setRecordKept(
+  (id) =>
+    records.some((r) => r.id === id) ||
+    inOutbox(id) ||
+    keptOnDeviceOnly(id) ||
+    [...unsureNow().values()].some((e) => e.correctionId === id) ||
+    rowStateOf(RECORDS_KEY, id) !== undefined ||
+    registryHasProofCode(id),
+);
 // And whatever is kept for this record afterwards: a change to it that waits to be sent carries
 // the page's copy, which holds them again once read from the record's locked copy at VeilCore.
 scrubBeforeKeeping((r) => (isString(r.id) && isObject(r.secrets) && keysRemovedHere(r.id) ? withoutSecrets(r) : r));
@@ -1877,6 +1891,16 @@ export const clearCopiesMade = (): void => {
 
 /** Whether VeilCore has this record's proof code, so it is in the next batch (CONTRACT.md #38). */
 export const proofCodeSent = (id: string): boolean => registryHasProofCode(id);
+
+/** Whether this record's proof code is still only here, so it waits for no batch and has no date coming yet. */
+export const notSentToDate = (id: string): boolean => waitsToBeSent(id) && !registryHasProofCode(id);
+
+/**
+ * Whether anything a save refused is still kept here to be sent again (settleOutbox): then the save
+ * bar can't say it was put back to what VeilCore holds.
+ */
+export const refusedStillKept = (refused: readonly SaveRefusal[]): boolean =>
+  refused.some((r) => (r.id === '*' ? Object.keys(outboxRecords()).length > 0 : inOutbox(r.id)));
 
 /** Why a record is shown but not on the registry yet, or undefined when it is. */
 export type UnsavedReason = 'backup' | 'key' | 'retry' | 'linksDeleted';
@@ -3294,7 +3318,7 @@ export const issueCorrection = async (
     supersedes,
   };
   if (tooLargeToSave(corrected)) {
-    forgetKeys(id);
+    forgetUnusedKeys(id);
     throw new Error(enT.t('app.sealed.tooLarge'));
   }
 
@@ -3335,9 +3359,11 @@ export const issueCorrection = async (
         throw new Error(enT.t('app.sealed.correctionLeft', { id: corrected.id }));
       }
     }
-    forgetKeys(id); // made for the correction above; nothing is sealed under them now
     await saveRecords(records);
     const answered = await refresh();
+    // The keys made for the correction above go only when nothing is sealed under them. After an
+    // error answer the registry may have stored it all the same (maybeStored): they stay.
+    if (!refusedHere.some((x) => x.maybeStored)) forgetUnusedKeys(id);
     // Another tab or device saved a correction of this record first: the registry refuses this
     // one ("already-corrected", one correction per record) and the record's new link to it
     // ("supersededby-locked", a link it holds is kept for good), both in the one save. Read

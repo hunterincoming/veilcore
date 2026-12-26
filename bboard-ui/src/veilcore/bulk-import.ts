@@ -27,7 +27,7 @@ import { unconfirmedTxOf } from './chain/unconfirmed';
 import { inflateSync, strFromU8, unzipSync } from 'fflate';
 import { allRecords, createRecords, type ParentRef, type StrainRecord } from './records';
 import { loadLedger, saveLedger, type Ledger } from './bulk-import-ledger';
-import { forgetKeys, keysFor } from './record-keys';
+import { forgetUnusedKeys, keysFor } from './record-keys';
 import { TabLockUnavailable, withTabLock } from './tab-lock';
 import { sealAnimalRecord, sealRecord } from './seal-record';
 import { isAnimal, isCalendarDate, type AnimalDetails, type AnimalSex } from './animal-profile';
@@ -1638,7 +1638,7 @@ export const dropHeld = (hashes: readonly string[], job?: string): Promise<numbe
       delete ledger.rows[h];
     }
     if (!gone.length || !held() || !saveLedger(ledger)) return Promise.resolve(0);
-    for (const id of gone) forgetKeys(id);
+    for (const id of gone) forgetUnusedKeys(id);
     return Promise.resolve(gone.length);
   });
 
@@ -1809,14 +1809,14 @@ export const sealRows = async (
       // out): nothing of this batch is written or sent, and the records sealed for it are
       // dropped with their keys (never sent, so they name nothing). Picked up again later.
       if (!held()) {
-        for (const id of fresh) forgetKeys(id);
+        for (const id of fresh) forgetUnusedKeys(id);
         return STOPPED;
       }
       // Written down before anything is sent: a closed tab from here on loses nothing. If this
       // browser won't keep it (full storage), nothing is sent: a record on the registry whose
       // row still read `held` could later have its keys dropped (dropHeld).
       if (!saveLedger(ledger)) {
-        for (const id of fresh) forgetKeys(id);
+        for (const id of fresh) forgetUnusedKeys(id);
         return NOT_WRITTEN;
       }
 
@@ -1838,7 +1838,7 @@ export const sealRows = async (
           // as an older copy of it), so its keys and its row are kept (verification W3, W7).
           if (resent.has(h)) continue;
           // Refused by id, and never sent before: never stored, so its keys name nothing.
-          forgetKeys(r.id);
+          forgetUnusedKeys(r.id);
           delete after.rows[h];
         }
         saveLedger(after);

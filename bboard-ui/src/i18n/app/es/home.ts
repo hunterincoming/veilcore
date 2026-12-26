@@ -133,6 +133,8 @@ export const home = {
   'app.home.saveProblem.agreements': 'acuerdos',
   'app.home.saveProblem.unreachable':
     'No se pudo contactar con VeilCore, así que sus últimos {what} aún no están guardados allí. Se conservan en este navegador y se vuelven a enviar con el siguiente guardado.',
+  'app.home.saveProblem.kept':
+    'El servidor de registros no guardó algunos de sus {what}. Los nuevos se conservan en este navegador y se vuelven a enviar: {list}',
   'app.home.saveProblem.text':
     'El servidor de registros no guardó algunos de sus {what}, así que se devolvieron a lo que tiene guardado: {list}',
   'app.home.sort.recent': 'Más recientes primero',
