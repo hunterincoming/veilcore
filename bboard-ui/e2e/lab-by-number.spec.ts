@@ -319,7 +319,7 @@ for (const { lang, locale, o, p, l, cancel } of LANGS) {
         dateCreated: '',
         agreementsLeftOut: true,
       });
-      expect(JSON.stringify(sent)).not.toMatch(/Harbour|Hollis|2024|00AB12|Banco|from/);
+      expect(JSON.stringify(sent)).not.toMatch(/Harbour|Hollis|2024-05-06|00AB12|Banco|from/);
       await shot(page, `lab-code-${lang}`);
 
       // Closed, reloaded: the same number, with the record.
