@@ -297,7 +297,7 @@ describe('Date this lab report: what the page says about it, in five languages (
   });
 
   it('a refused save: kept and sent again, never "nothing was dated" (its proof code goes on its own)', () => {
-    expect(appEn['app.plant.dated.refused']).toMatch(/kept in this browser and sent again by itself/);
+    expect(appEn['app.plant.dated.refused']).toMatch(/This browser keeps it and sends it again/);
     expect(appEn['app.plant.dated.refused']).not.toMatch(/nothing was dated|try again/i);
   });
 

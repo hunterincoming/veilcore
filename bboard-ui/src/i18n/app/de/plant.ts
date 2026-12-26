@@ -350,7 +350,7 @@ export const plant = {
   'app.plant.action.nextOrClones': 'Nächste Generation oder Stecklinge',
   'app.plant.action.nextOrClonesHint': 'Ein neuer Datensatz mit dieser Pflanze als Elternteil',
   'app.plant.dated.refused':
-    'VeilCore hat den Datensatz, der diesen Bericht datiert, nicht gespeichert ({reason}). Er bleibt in diesem Browser und wird von selbst erneut gesendet. Sie müssen den Bericht nicht noch einmal datieren.',
+    'VeilCore hat den neuen Datensatz nicht gespeichert ({reason}). Dieser Browser behält ihn und sendet ihn erneut.',
   'app.plant.dated.line': 'DNA-Bericht datiert: in <link></link> ({status})',
   'app.plant.dated.dated': 'datiert {value}',
   'app.plant.dated.action': 'Diesen DNA-Bericht datieren',

@@ -344,7 +344,7 @@ export const plant = {
   'app.plant.action.nextOrClones': 'Siguiente generación o esquejes',
   'app.plant.action.nextOrClonesHint': 'Registro nuevo hijo de esta planta',
   'app.plant.dated.refused':
-    'VeilCore no guardó el registro que fecha este informe ({reason}). Se conserva en este navegador y se vuelve a enviar solo, así que no hace falta fechar el informe otra vez.',
+    'VeilCore no guardó el nuevo registro ({reason}). Este navegador lo conserva y lo vuelve a enviar.',
   'app.plant.dated.line': 'Informe de ADN fechado: en <link></link> ({status})',
   'app.plant.dated.dated': 'fechado {value}',
   'app.plant.dated.action': 'Fechar este informe de ADN',

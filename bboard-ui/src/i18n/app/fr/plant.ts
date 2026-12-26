@@ -347,7 +347,7 @@ export const plant = {
   'app.plant.action.nextOrClones': 'Génération suivante ou boutures',
   'app.plant.action.nextOrClonesHint': 'Un nouvel enregistrement avec cette plante comme parent',
   'app.plant.dated.refused':
-    'VeilCore n’a pas conservé l’enregistrement qui date ce rapport ({reason}). Il est gardé dans ce navigateur et renvoyé tout seul : inutile de dater le rapport à nouveau.',
+    'VeilCore n’a pas conservé le nouvel enregistrement ({reason}). Ce navigateur le garde et le renverra.',
   'app.plant.dated.line': 'Rapport ADN daté : dans <link></link> ({status})',
   'app.plant.dated.dated': 'daté {value}',
   'app.plant.dated.action': 'Dater ce rapport ADN',

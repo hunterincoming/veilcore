@@ -334,7 +334,7 @@ export const plant = {
   'app.plant.action.nextOrClones': '次の世代、またはクローン',
   'app.plant.action.nextOrClonesHint': 'この植物が親の記録',
   'app.plant.dated.refused':
-    'この報告書に日付を付ける記録を、VeilCoreが保存しませんでした（{reason}）。記録はこのブラウザに残り、自動でもう一度送られます。報告書に日付を付け直す必要はありません。',
+    'VeilCoreは新しい記録を保存しませんでした（{reason}）。このブラウザに残り、もう一度送られます。',
   'app.plant.dated.line': 'DNA報告書の日付：<link></link>に記録（{status}）',
   'app.plant.dated.dated': '日付 {value}',
   'app.plant.dated.action': 'このDNA報告書に日付を付ける',

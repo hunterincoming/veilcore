@@ -346,7 +346,7 @@ export const plant = {
   'app.plant.action.nextOrClonesHint': 'A new record with this plant as its parent',
   // stage/DateLabReport.tsx and lab-report-date.ts
   'app.plant.dated.refused':
-    'VeilCore didn’t save the record that dates this report ({reason}). It’s kept in this browser and sent again by itself, so you don’t need to date the report again.',
+    'VeilCore didn’t save the new record ({reason}). This browser keeps it and sends it again.',
   'app.plant.dated.line': 'DNA report dated: in <link></link> ({status})',
   'app.plant.dated.dated': 'dated {value}',
   'app.plant.dated.action': 'Date this DNA report',

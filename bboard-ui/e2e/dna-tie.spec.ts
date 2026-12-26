@@ -205,13 +205,16 @@ test('seal, see it is not tied to the plant, save a DNA report, see it tied, dat
 });
 
 const WORDS = { en: plantEn, de: plantDe, es: plantEs, fr: plantFr, ja: plantJa };
-/** What main (f4e41f9f) showed in this state, from the list's form: things to tap, words. */
+/**
+ * What main (f4e41f9f) showed in this state with the key date stamp landed, the message under the
+ * list's form: things to tap, words.
+ */
 const REFUSED_BEFORE: Record<keyof typeof WORDS, readonly [number, number]> = {
-  en: [16, 250],
-  de: [16, 251],
-  es: [16, 275],
-  fr: [16, 274],
-  ja: [16, 249],
+  en: [17, 233],
+  de: [17, 244],
+  es: [17, 258],
+  fr: [17, 255],
+  ja: [17, 233],
 };
 
 test('dating says what is sealed; a refused save is said in the same place, and nothing is made twice', async ({
@@ -240,6 +243,20 @@ test('dating says what is sealed; a refused save is said in the same place, and 
   await expect
     .poll(() => openRecordRows(held.records, VAULT).some((r) => r.id === id && !!r.dnaFingerprint))
     .toBe(true);
+  // The key date stamp has landed, as on the usual path.
+  await page.evaluate((id) => {
+    const all = JSON.parse(localStorage.getItem('veilcore.record-keys.v1') ?? '{}') as Record<string, object>;
+    const anchor = {
+      identity: '11'.repeat(32),
+      network: 'preview',
+      contractAddress: '0'.repeat(64),
+      txId: 'tx-practice',
+      txHash: '22'.repeat(32),
+      blockHeight: 1,
+    };
+    all[id] = { ...all[id], anchor };
+    localStorage.setItem('veilcore.record-keys.v1', JSON.stringify(all));
+  }, id);
   await page.goto(`/record/${id}`);
   await makeFirstLink(page);
 
