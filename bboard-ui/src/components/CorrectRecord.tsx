@@ -43,6 +43,7 @@ import { ANIMAL_SEXES, isAnimal, type AnimalSex } from '../veilcore/animal-profi
 import type { AppKey } from '../i18n/app/en';
 import { SCHEMES, idShapeHint, sexWords } from './flow/AnimalForm';
 import { line } from '../ask/batch';
+import { breederWords, NOT_GIVEN } from '../veilcore/sample-number';
 import { errorWords } from '../i18n/error-words';
 import { SealConsent } from './flow/SealConsent';
 
@@ -100,7 +101,12 @@ export const CorrectRecord: React.FC<{
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const [name, setName] = useState(record.strainName);
-  const [bredBy, setBredBy] = useState(record.bredBy);
+  // Received by number: the stored value is one English phrase, so the box is empty with that phrase
+  // in the page's language as its hint, and the record keeps its value until a name is typed.
+  const notGiven = record.bredBy === NOT_GIVEN;
+  const shownBredBy = notGiven ? '' : record.bredBy;
+  const [bredByBox, setBredBy] = useState(shownBredBy);
+  const bredBy = notGiven && !bredByBox.trim() ? record.bredBy : bredByBox;
   const [method, setMethod] = useState(record.breedingMethod ?? '');
   const [notes, setNotes] = useState(record.notes ?? '');
   const [sex, setSex] = useState<AnimalSex>(record.animal?.sex ?? 'unknown');
@@ -164,7 +170,7 @@ export const CorrectRecord: React.FC<{
     setPreview(null);
     setReason('');
     setName(record.strainName);
-    setBredBy(record.bredBy);
+    setBredBy(shownBredBy);
     setMethod(record.breedingMethod ?? '');
     setNotes(record.notes ?? '');
     setSex(record.animal?.sex ?? 'unknown');
@@ -220,7 +226,10 @@ export const CorrectRecord: React.FC<{
             />
             <TextField
               label={t('app.plant.fix.bredBy')}
-              value={bredBy}
+              value={bredByBox}
+              {...(notGiven
+                ? { placeholder: breederWords(record, tr), slotProps: { inputLabel: { shrink: true } } }
+                : {})}
               onChange={(e) => {
                 setBredBy(e.target.value);
                 setPreview(null);

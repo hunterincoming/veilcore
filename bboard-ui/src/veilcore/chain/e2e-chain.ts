@@ -3,6 +3,8 @@
 // the REAL license page (LicenseDetail, RealLicensePanel) and revoke from it. A test sets
 // `window.__veilcoreE2EChain` before the site's scripts run (e2e/royalty-revoke.spec.ts):
 //   status  what licenseStatusNow reads for a license (license-invites.ts);
+//   stamp   what anchorOnChain answers, so a sealed record's key date stamp lands
+//           (e2e/first-five-minutes.spec.ts);
 //   revoke  what revokeLicenseOnChain answers, in place of a proof and a transaction;
 //   prove   what a range or value claim's call answers (prove-number.ts), in place of a proof
 //           and a transaction, so the "Prove a fact" panel can be used (e2e/marker-claims.spec.ts);
@@ -30,6 +32,7 @@ import type { Claim } from '../../../../contract/src/verify-claims';
 export type E2EChain = {
   readonly status?: (commitment: string, issuerRecord: string) => 'PENDING' | 'ACTIVE' | 'none';
   readonly revoke?: (commitment: string, issuerRecord: string) => { txId: string; blockTime?: number };
+  readonly stamp?: () => { txId: string; blockHeight: number; blockTime?: number };
   readonly claim?: (link: unknown) => ClaimVerdict | 'checking';
   readonly watch?: (identity: string, expectedRecovery?: string) => ChainView | null;
   readonly proveTwo?: (call: { circuit: 'proveDistinct' | 'proveUnchanged'; mayChange?: number[] }) => {

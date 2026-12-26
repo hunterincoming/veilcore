@@ -17,6 +17,7 @@ import {
   holdVaultKey,
   isolate,
   json,
+  makeFirstLink,
   newVaultKey,
   openRecordRows,
   openTechnicalDetails,
@@ -305,6 +306,8 @@ test('log an animal with its ID, sire and dam; tie a DNA report; date it; show s
   await expect(details).toContainText('Female');
 
   // 5. Date the DNA report: one record of its own, holding only the report's SHA-256.
+  //    Showing it to someone comes first, until a link is made (#431).
+  await makeFirstLink(page);
   const next = page.locator('[data-next-step]');
   await next.getByRole('button', { name: 'Date this DNA report' }).click();
   await expect.poll(() => opened().filter((r) => r.breedingMethod === 'Lab report').length).toBe(1);

@@ -216,32 +216,56 @@ export const lab = {
   'app.lab.send.dontWrite':
     '<b>Envoyez-le par message ou par e-mail. Ne l’écrivez pas sur le colis :</b> quiconque a ce code laboratoire peut confirmer la livraison.',
   'app.lab.send.shortRef':
-    'Référence courte : <b>{ref}</b>. Vous pouvez l’écrire sur le sachet de l’échantillon ou la dire au téléphone : seule, elle ne permet pas de recevoir la livraison. Le laboratoire voit la même référence pour son registre d’entrée.',
-  'app.lab.send.labWillCheck': '<b>Le laboratoire vérifiera :</b> {line}.',
+    'Référence courte : <b>{ref}</b>. Vous pouvez la dire au téléphone : seule, elle ne permet pas de recevoir la livraison. Le destinataire voit la même référence.',
+  'app.lab.send.labWillCheck': '<b>Le destinataire vérifiera :</b> {line}.',
   'app.lab.send.nothingYet':
     'Rien n’a encore changé. La page de votre plante affiche « en attente » jusqu’à ce que le code soit saisi, et peut réafficher ce code. Il se colle dans le champ de l’accueil de VeilCore.',
   'app.lab.send.intro':
-    'Le destinataire obtient son propre enregistrement de ce qu’il a reçu, lié au vôtre. Quand il signe que c’est arrivé, c’est signé avec sa clé, pas la vôtre : une seconde partie sur votre enregistrement.',
-  'app.lab.send.who': 'À qui l’envoyez-vous ?',
-  'app.lab.send.whoHelp': 'Un nom ou un pseudonyme, pour que vous sachiez tous deux de quelle livraison il s’agit.',
+    'Le destinataire obtient son propre enregistrement, lié au vôtre, et peut signer avec sa propre clé que c’est arrivé.',
+  'app.lab.send.forWhom': 'Pour qui est-ce ?',
+  'app.lab.send.forLab': 'Un laboratoire',
+  'app.lab.send.forOther': 'Un obtenteur ou un acheteur',
+  'app.lab.send.writeNumber': 'Écrivez seulement le numéro d’échantillon <b>{number}</b> sur le tube ou le sachet.',
+  'app.lab.send.writeNumberNamed':
+    'Écrivez le numéro d’échantillon <b>{number}</b> sur le tube ou le sachet, pour que le destinataire puisse l’identifier.',
+  'app.lab.send.number': 'Numéro d’échantillon <b>{number}</b>',
+  'app.lab.send.numberHelp':
+    'Le destinataire reçoit un numéro d’échantillon. VeilCore ne lui donne ni votre nom ni celui de l’enregistrement. Il peut tout de même voir que deux échantillons viennent d’un même enregistrement, et l’envoi postal ou le paiement peuvent montrer qui vous êtes.',
+  'app.lab.send.speciesGoes': 'Envoyé aussi : {species}.',
+  'app.lab.send.addNames': 'Ajouter les noms et les détails',
+  'app.lab.send.dropNames': 'Ne pas envoyer les noms',
+  'app.lab.send.namesGo': 'Le destinataire reçoit : {details}.',
+  'app.lab.send.alreadyPublic':
+    'Déjà public pour cet enregistrement : {list}. Toute personne qui le consulte peut le voir.',
+  'app.lab.send.wentNumber':
+    'Le destinataire reçoit le numéro d’échantillon. VeilCore ne lui donne ni votre nom ni celui de l’enregistrement.',
+  'app.lab.send.failedClosed':
+    'Pas encore de code pour {handle}. Ce que vous avez saisi est toujours dans le formulaire.',
+  'app.lab.send.openAgain': 'Rouvrir le formulaire',
+  'app.lab.send.numbersSent': 'Numéros d’échantillon utilisés pour l’envoi',
+  'app.lab.send.numbersSentHelp':
+    'Chaque numéro accompagnait la livraison indiquée à côté. Les numéros sont verrouillés avec cet enregistrement : restaurer votre sauvegarde les ramène.',
+  'app.lab.send.who': 'Nom ou entreprise du destinataire',
+  'app.lab.send.whoHelp': 'Vous seul voyez ce nom.',
   'app.lab.send.from': 'Votre nom ou votre entreprise (ils le verront)',
   'app.lab.send.fromHelp': 'Affiché comme expéditeur. Conservé verrouillé, et nous n’avons pas la clé.',
   'app.lab.send.quantity': 'Quantité (facultatif)',
   'app.lab.send.quantityPlaceholder': 'p. ex. 10 boutures',
-  'app.lab.send.note': 'Note pour le laboratoire (facultatif)',
-  'app.lab.send.noteHelp': 'Seul le laboratoire la voit, une fois le code saisi.',
+  'app.lab.send.note': 'Note pour le destinataire (facultatif)',
+  'app.lab.send.noteHelp': 'Seul le destinataire la voit. Un nom ou un lieu ici peut montrer qui vous êtes.',
   'app.lab.send.count': '{n} caractères sur {max}.',
   'app.lab.send.sample': 'L’échantillon (facultatif)',
   'app.lab.send.sampleHelp':
-    'Le laboratoire vérifie ces informations à l’arrivée et confirme ou corrige chacune. Son accusé de réception signé couvre ce que vous avez écrit et ce qu’il a constaté.',
+    'Le destinataire vérifie ces informations à l’arrivée et confirme ou corrige chacune. Son accusé de réception signé couvre ce que vous avez écrit et ce qu’il a constaté. Un nom ou un lieu ici peut montrer qui vous êtes.',
+  'app.lab.send.sampleIdHelp': 'Laissez vide pour utiliser le numéro que vous recevez avec le code.',
   'app.lab.send.sampleId': 'Identifiant d’échantillon / étiquette du tube ou du sachet',
   'app.lab.send.sealNumber': 'Numéro de scellé ou de sachet',
   'app.lab.send.takenFromHelp': 'La plante mère ou l’étiquette de son emplacement.',
   'app.lab.send.witness': 'Témoin (facultatif)',
   'app.lab.send.witnessHelp': 'Qui l’a vu prélever et sceller. VeilCore ne le vérifie pas.',
   'app.lab.send.addSample': 'Ajouter l’étiquette et le scellé de l’échantillon (facultatif)',
-  'app.lab.send.make': 'Créer un code pour le laboratoire',
-  'app.lab.send.shareTitle': 'Code laboratoire pour {name}',
+  'app.lab.send.make': 'Créer un code',
+  'app.lab.send.shareTitle': 'Code laboratoire VeilCore',
   'app.lab.send.share': 'Partager',
   'app.lab.send.hide': 'Masquer',
   'app.lab.send.showAgain': 'Réafficher le code',
@@ -250,6 +274,7 @@ export const lab = {
   'app.lab.send.otherBrowser':
     ' Ce code a été créé dans un autre navigateur et n’est pas dans celui-ci ; créez-en un nouveau s’il est perdu.',
   'app.lab.recv.statement': 'Un échantillon étiqueté « {label} »{qty} est arrivé{code}.',
+  'app.lab.recv.statementNumber': 'Un échantillon envoyé sous le nom « {label} »{qty} est arrivé{code}.',
   'app.lab.recv.unlabelled': 'sans étiquette',
   'app.lab.recv.statementQty': ' ({qty}, tel que l’obtenteur l’a écrit)',
   'app.lab.recv.statementCode': ' sous le code laboratoire {code}',
@@ -264,6 +289,8 @@ export const lab = {
   'app.lab.recv.checkTube':
     'Vérifiez le tube ou le sachet. Modifiez tout ce qui ne correspond pas à ce que l’obtenteur a écrit. Tout est facultatif.',
   'app.lab.recv.sampleIdOnArrival': 'Identifiant d’échantillon à l’arrivée',
+  'app.lab.recv.sampleIdSent':
+    'Saisissez ce qui est écrit sur le tube ou le sachet. L’enregistrement de l’expéditeur indique {id}.',
   'app.lab.recv.sealOnArrival': 'Numéro de scellé à l’arrivée',
   'app.lab.recv.sealIntactQ': 'Scellé intact ?',
   'app.lab.recv.yes': 'Oui',
@@ -275,6 +302,7 @@ export const lab = {
   'app.lab.recv.accessionHelp': 'Figure sur votre accusé de réception, l’obtenteur le voit donc.',
   'app.lab.recv.differs':
     'Différent de ce que l’obtenteur a écrit. L’obtenteur voit ceci sur votre accusé de réception :',
+  'app.lab.recv.notFilledIn': 'Non rempli. Si vous signez ainsi, l’obtenteur verra sur votre accusé de réception :',
   'app.lab.recv.exactly':
     'Votre clé peut signer un accusé de réception pour cette livraison. Voici exactement ce que dit l’accusé :',
   'app.lab.recv.fingerprintFrom':
@@ -431,6 +459,8 @@ export const lab = {
     'Un rapport de laboratoire est déjà enregistré sur cette plante. Enregistrer celui-ci le remplace ; vous confirmez à l’écran suivant.',
   'app.lab.facts.title': 'Ce qui l’accompagnait',
   'app.lab.facts.labelled': 'Étiqueté « {name} », obtenu par {by}',
+  'app.lab.facts.numberOnly': 'Envoyé sous « {name} » : l’expéditeur n’a donné ni nom ni obtenteur',
+  'app.lab.facts.notGivenBy': 'Non indiqué par l’expéditeur',
   'app.lab.facts.unknown': 'inconnu',
   'app.lab.facts.code': ' · {code}, votre référence pour votre registre d’entrée',
   'app.lab.facts.arrived': ' · arrivé le {date}',
@@ -527,6 +557,7 @@ export const lab = {
     'Votre signature est retirée, mais le fichier est toujours chez le registre. Retirez-le pour terminer.',
   'app.lab.out.rowNotSigned': 'Non signé avec la clé de ce navigateur.',
   'app.lab.card.unknownBreeder': 'Obtenteur inconnu',
+  'app.lab.card.numberOnly': 'Obtenteur non indiqué',
   'app.lab.card.received': 'reçu le {date}',
   'app.lab.card.turnedAway': 'refusé',
   'app.lab.card.signed': 'accusé de réception signé ✓',

@@ -163,9 +163,8 @@ export const animal = {
     'Por ahora, este registro es su propio relato del animal. Que un laboratorio firme que recibió una muestra y devuelva un informe lo convierte en una evidencia más sólida que su relato.',
   'app.animal.v.app.plant.next.dna.title': 'Obtenga un informe de ADN de este animal',
   'app.animal.v.app.plant.next.dna.why':
-    'Un registro fechado muestra que existía una descripción. Un informe de ADN (el perfil genético del animal que hace un laboratorio) es lo que vincula su registro con el animal real. Hay dos formas de conseguirlo:',
-  'app.animal.v.app.plant.next.dna.haveText':
-    'Guárdelo en este animal. Se lee en su dispositivo; el archivo nunca se sube.',
+    'Un registro fechado muestra que existía una descripción. Un informe de ADN (el perfil genético del animal que hace un laboratorio) es lo que vincula su registro con el animal real.',
+  'app.animal.v.app.plant.next.dna.haveText': 'Se lee en su dispositivo; el archivo nunca se sube.',
   'app.animal.v.app.plant.next.date.why':
     'Está guardado en este animal, pero todavía nada lo fecha. Fecharlo muestra que el informe ya existía a esa fecha, sin mostrarle a nadie los marcadores.',
   'app.animal.v.app.plant.next.save.title': 'Guarde el informe de ADN en este animal',

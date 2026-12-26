@@ -85,7 +85,11 @@ describe('the largest offer the app can make (A4)', () => {
       newOfferKey(),
       record.id,
       record.recordFingerprint,
-      offerPlaintext(record, { quantity: WORST.repeat(OFFER_QUANTITY_MAX), note: WORST.repeat(OFFER_NOTE_MAX) }),
+      offerPlaintext(record, {
+        names: true,
+        quantity: WORST.repeat(OFFER_QUANTITY_MAX),
+        note: WORST.repeat(OFFER_NOTE_MAX),
+      }),
     );
     const size = JSON.stringify(box).length;
     expect(size).toBeGreaterThan(256 * 1024); // it really is that large
@@ -100,7 +104,7 @@ describe('the largest offer the app can make (A4)', () => {
       newOfferKey(),
       record.id,
       record.recordFingerprint,
-      offerPlaintext(record, { note: WORST.repeat(OFFER_NOTE_MAX) }),
+      offerPlaintext(record, { names: true, note: WORST.repeat(OFFER_NOTE_MAX) }),
     );
     expect(JSON.stringify(box).length).toBeGreaterThan(16 * 1024);
   });
@@ -140,6 +144,7 @@ describe('every new offer goes sealed (A5)', () => {
     // A record saved before sealing: no `sealed`, its fields as they were typed.
     const plain = animal({ id: 'VEIL-PLAIN', bredBy: 'PRIV-breeder' });
     const res = await offerTransfer(plain, 'Dr Jane, Secret Lab', {
+      names: true,
       quantity: 'PRIV-quantity',
       note: 'PRIV-note',
       // A marker no base64url ciphertext can contain (the space): 'S-1' turned up inside random

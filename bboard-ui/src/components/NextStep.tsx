@@ -9,7 +9,7 @@
 // So this never hides anything — it puts one action first.
 // SPDX-License-Identifier: Apache-2.0
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import SaveIcon from '@mui/icons-material/SaveOutlined';
 import type { RecordKeys } from '../veilcore/record-keys';
 import { useKeysCovered } from './flow/useSealedCopyHolds';
@@ -26,7 +26,6 @@ import type { StrainRecord } from '../veilcore/records';
 import type { BreederReceipt, LabReceipt } from '../veilcore/custody';
 import { LAB_RESULTS_ENABLED } from '../config/network';
 import { loadAttester } from '../veilcore/attester-keys';
-import { SendToLab } from './SendToLab';
 import { OPEN_SIGNING_KEY_EVENT } from './AttesterSetup';
 import type { ArrivedResult } from './flow/LabResults';
 import { color } from '../config/tokens';
@@ -54,11 +53,16 @@ type Step = {
 export const NextStep: React.FC<{
   record: StrainRecord;
   onPairDna: () => void;
+  /** Opens the send form (RecordDetail.tsx keeps it, so it outlives this step). */
+  onSendToLab: () => void;
   onAgreement: () => void;
   /** This record's keys in this browser, on builds that use them (test networks). */
   keys?: RecordKeys;
   onBackup?: () => void;
-  onStamp?: () => void;
+  /** No link has been made for this record yet, and one can be (flow/share-next.ts). */
+  shareIsNext?: boolean;
+  /** Opens "Show someone". */
+  onShare?: () => void;
   /** The breeder's: lab reports back on this plant, not yet opened on this device. */
   waiting?: readonly ArrivedResult[];
   onOpenResult?: (resultId: string) => void;
@@ -77,10 +81,12 @@ export const NextStep: React.FC<{
 }> = ({
   record,
   onPairDna,
+  onSendToLab,
   onAgreement,
   keys,
   onBackup,
-  onStamp,
+  shareIsNext,
+  onShare,
   waiting,
   onOpenResult,
   receipt,
@@ -99,6 +105,14 @@ export const NextStep: React.FC<{
   const covered = useKeysCovered(record, keys);
   // Dating the saved DNA report: the step after saving one (components/stage/DateLabReport.tsx).
   const dateReport = useDateReport(record, saved);
+  // The registry refused the save: the record dating the report is kept here and goes again by
+  // itself, so the step moves on, and what happened is said here. The card got shorter under the
+  // tapped button, so on a phone the message is scrolled to.
+  const refused = dateReport.dating ? dateReport.error : undefined;
+  const refusedRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (refused) refusedRef.current?.scrollIntoView({ block: 'center' });
+  }, [refused]);
   // A record that dates a lab report (components/stage/lab-report-date.ts) is not a plant:
   // no lab, agreement or key date stamp for it. Its batch is what dates the report.
   const datesReport = isLabReportRecord(record);
@@ -111,7 +125,7 @@ export const NextStep: React.FC<{
   const firstWaiting = waiting?.[0];
 
   // Keys that live only in this browser come first: everything else can wait, a lost
-  // browser can't be undone. Then the date stamp, which the logging flow normally did.
+  // browser can't be undone. Then showing it to someone.
   if (REAL_CHAIN && keys && !covered && onBackup) {
     step = {
       title: t('app.plant.next.backup.title'),
@@ -132,14 +146,16 @@ export const NextStep: React.FC<{
           }
         : {}),
     };
-  } else if (REAL_CHAIN && !isReceived && !keys?.anchor && onStamp) {
+  } else if (shareIsNext && onShare) {
+    // What a grower is here for is showing the record to a buyer: this leads until a link is made.
+    // The key date stamp isn't needed for that (the record is dated by itself), so when sealing
+    // didn't land one it is a row under "More you can do".
     step = {
-      title: t('app.plant.next.stamp.title'),
-      // The date stamp here dates the plant's key (what proving uses), not its details.
-      why: t('app.plant.next.stamp.why'),
-      action: t('app.plant.next.stamp.action'),
-      icon: <EventIcon />,
-      onClick: onStamp,
+      title: t('app.plant.next.share.title'),
+      why: t('app.plant.next.share.why'),
+      action: t('app.plant.action.show'),
+      icon: <SendIcon />,
+      onClick: onShare,
     };
   } else if (isReceived) {
     const lab = receipt as LabReceipt | null | undefined;
@@ -267,7 +283,13 @@ export const NextStep: React.FC<{
             <Typography variant="body2" color="text.secondary" sx={{ mb: LAB_RESULTS_ENABLED ? 1 : 0 }}>
               {LAB_RESULTS_ENABLED ? t('app.plant.next.dna.labText') : t('app.plant.next.dna.labSoon')}
             </Typography>
-            {LAB_RESULTS_ENABLED && <SendToLab record={record} />}
+            {/* Named as the row it stands in for (RecordDetail.tsx stepSends): the same screen sends
+                to a breeder too, so a breeder's way in is said here. */}
+            {LAB_RESULTS_ENABLED && (
+              <Button variant="outlined" startIcon={<SendIcon />} onClick={onSendToLab} sx={{ minHeight: 44 }}>
+                {t('app.plant.action.sendToLab')}
+              </Button>
+            )}
           </Box>
           <Box>
             <Typography variant="subtitle2" component="h3">
@@ -295,11 +317,14 @@ export const NextStep: React.FC<{
       custom: (
         <Stack spacing={1} sx={{ alignItems: { sm: 'flex-end' } }}>
           <DatingNameField name={dateReport.name} setName={dateReport.setName} busy={dateReport.busy} />
+          <Typography variant="body2" color="text.secondary" id="date-report-holds">
+            {t('app.plant.dated.seals')}
+          </Typography>
           <Button
             variant="contained"
             startIcon={dateReport.busy ? <CircularProgress size={16} color="inherit" /> : <EventIcon />}
             onClick={() => void dateReport.date()}
-            aria-describedby="seal-consent-date-report"
+            aria-describedby="date-report-holds seal-consent-date-report"
             {...(dateReport.busy ? { 'aria-disabled': true as const, className: 'Mui-disabled' } : {})}
             sx={{ minHeight: 44 }}
           >
@@ -321,15 +346,19 @@ export const NextStep: React.FC<{
     step = {
       title: t('app.plant.next.sample.title'),
       why: t('app.plant.next.sample.whySaved'),
-      action: t('app.plant.next.sample.action'),
-      icon: <ScienceIcon />,
-      custom: <SendToLab record={record} />,
+      // The list's form and its words (RecordDetail.tsx stepSends): it sends to a breeder too.
+      custom: (
+        <Button variant="outlined" startIcon={<SendIcon />} onClick={onSendToLab} sx={{ minHeight: 44 }}>
+          {t('app.plant.action.sendToLab')}
+        </Button>
+      ),
     };
   } else {
     step = {
       title: t('app.plant.next.ready.title'),
       why: t('app.plant.next.ready.why'),
-      action: t('app.plant.next.ready.action'),
+      // The list's "License it", its words and its tag (RecordDetail.tsx readyNext).
+      action: [t('app.plant.action.licenseIt'), t('app.copy.practiceLabel')].filter(Boolean).join(' · '),
       icon: <SendIcon />,
       onClick: onAgreement,
     };
@@ -340,6 +369,11 @@ export const NextStep: React.FC<{
   return (
     // The one filled sheet on the plant page: Wash, no outline. It is the next thing to do.
     <Paper sx={{ p: { xs: 2.5, md: 3 }, bgcolor: color.surfaceQuiet }} data-next-step="">
+      {refused && (
+        <Alert ref={refusedRef} severity="warning" variant="outlined" sx={{ mb: 2 }} data-dating-refused="">
+          {dateErrorWords(refused, t)}
+        </Alert>
+      )}
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="overline" sx={{ display: 'block' }}>

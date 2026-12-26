@@ -212,9 +212,7 @@ export const plant = {
   'app.plant.next.backup.action': 'Meine Sicherungskopie speichern',
   'app.plant.next.dates.title': 'Dieser Datensatz datiert einen DNA-Bericht',
   'app.plant.next.dates.why':
-    'Er enthält nur den SHA-256 des Berichts, seinen Laborberichtscode und den Namen des Labors wie signiert, nie den Bericht. Wenn sein Stapel datiert ist, zeigt er, dass der Bericht bis dahin existierte, ohne jemandem die Marker zu zeigen.',
-  'app.plant.next.stamp.why':
-    'Ihr Datensatz wird von selbst datiert, in einem Stapel auf Midnight. Dafür brauchen Sie diesen Schritt nicht. Er datiert den Schlüssel Ihres Datensatzes, den Sie nur brauchen, um später zu beweisen, dass Sie den Datensatz halten, oder um ihn zu lizenzieren. Etwa eine Minute, kostenlos. Sie können es jederzeit tun.',
+    'Er enthält einen aus der Berichtsdatei berechneten Code, den signierten Namen des Labors und den Berichtscode, falls vorhanden, sowie Name, ID, Züchter und Art des Datensatzes, für den er gilt, nie den Bericht. Wenn sein Stapel datiert ist, zeigt er, dass der Bericht bis dahin existierte, ohne jemandem die Marker zu zeigen.',
   'app.plant.next.rejected.title': 'Sie haben diese Probe abgelehnt',
   'app.plant.next.rejected.why':
     'Es wurde nichts signiert. VeilCore benachrichtigt den Züchter nicht: Sagen Sie es ihm selbst, damit er eine andere senden kann.',
@@ -266,15 +264,14 @@ export const plant = {
   'app.plant.next.sample.action': 'An ein Labor senden',
   'app.plant.next.dna.title': 'Einen DNA-Bericht für diese Pflanze bekommen',
   'app.plant.next.dna.why':
-    'Ein datierter Datensatz zeigt, dass eine Beschreibung existierte. Ein DNA-Bericht (der DNA-Fingerabdruck der Pflanze von einem Labor) verknüpft Ihren Datensatz mit der tatsächlichen Pflanze. Zwei Wege, einen zu bekommen:',
+    'Ein datierter Datensatz zeigt, dass eine Beschreibung existierte. Ein DNA-Bericht (der DNA-Fingerabdruck der Pflanze von einem Labor) verknüpft Ihren Datensatz mit der tatsächlichen Pflanze.',
   'app.plant.next.dna.labTitle': 'Eine Probe an ein Labor senden',
   'app.plant.next.dna.labText':
-    'Erstellen Sie einen Laborcode und senden Sie eine Probe damit. Der DNA-Bericht des Labors kommt hierher zurück, verschlossen, sodass nur Sie ihn öffnen können.',
+    'Der DNA-Bericht des Labors kommt hierher zurück, verschlossen, sodass nur Sie ihn öffnen können.',
   'app.plant.next.dna.labSoon':
     'Den DNA-Bericht des Labors hier zu bekommen, verschlossen, sodass nur Sie ihn öffnen können, kommt bald auf diese Website. Bitten Sie bis dahin Ihr Labor um den Bericht und speichern Sie ihn hier.',
   'app.plant.next.dna.haveTitle': 'Haben Sie schon einen DNA-Bericht?',
-  'app.plant.next.dna.haveText':
-    'Speichern Sie ihn bei dieser Pflanze. Er wird auf Ihrem Gerät gelesen; die Datei wird nie hochgeladen.',
+  'app.plant.next.dna.haveText': 'Er wird auf Ihrem Gerät gelesen; die Datei wird nie hochgeladen.',
   'app.plant.next.dna.haveAction': 'Einen DNA-Bericht speichern',
   'app.plant.next.date.title': 'Diesen DNA-Bericht datieren',
   'app.plant.next.date.why':
@@ -286,13 +283,13 @@ export const plant = {
   'app.plant.next.ready.title': 'Dieser Datensatz ist einsatzbereit',
   'app.plant.next.ready.why':
     'Ein Labor hat signiert, dass es eine Probe erhalten hat, und ein DNA-Bericht ist bei dieser Pflanze gespeichert. Sie können Material weitergeben oder es lizenzieren, mit Bedingungen, die für aus diesem Datensatz angegebene Nachkommen gelten.',
-  'app.plant.next.ready.action': 'Eine Vereinbarung beginnen',
   'app.plant.next.backTo': 'Zurück zu {name}',
   'app.plant.next.noCurrent.title': 'Kein aktueller DNA-Bericht von {lab}',
   'app.plant.next.open.title': 'Den Laborbericht von {lab} öffnen',
   'app.plant.next.label': 'Nächster Schritt',
-  'app.plant.next.stamp.title': 'Datumsstempel des Schlüssels setzen – zum späteren Nachweis, dass Sie ihn haben',
   'app.plant.next.stamp.action': 'Datumsstempel des Schlüssels setzen',
+  'app.plant.next.share.title': 'Jemandem den Link zu diesem Datensatz schicken',
+  'app.plant.next.share.why': 'Die Person kann ihn selbst im Browser prüfen. Sie wählen, was sie sieht.',
   'app.plant.next.open.action': 'Öffnen',
   'app.plant.chain.sealed': 'Versiegelt',
   'app.plant.chain.reportSaved': 'DNA-Bericht gespeichert',
@@ -353,14 +350,14 @@ export const plant = {
   'app.plant.action.nextOrClones': 'Nächste Generation oder Stecklinge',
   'app.plant.action.nextOrClonesHint': 'Ein neuer Datensatz mit dieser Pflanze als Elternteil',
   'app.plant.dated.refused':
-    'Das Register hat ihn nicht gespeichert ({reason}). Es wurde nichts datiert. Versuchen Sie es erneut.',
+    'VeilCore hat den neuen Datensatz nicht gespeichert ({reason}). Dieser Browser behält ihn und sendet ihn erneut.',
   'app.plant.dated.line': 'DNA-Bericht datiert: in <link></link> ({status})',
   'app.plant.dated.dated': 'datiert {value}',
   'app.plant.dated.action': 'Diesen DNA-Bericht datieren',
   'app.plant.dated.why':
     'Damit Sie zeigen können, dass dieser Bericht spätestens zu diesem Datum existierte, ohne jemandem die Marker zu zeigen.',
   'app.plant.dated.seals':
-    'Versiegelt einen kleinen Datensatz mit nur dem SHA-256 des Berichts, seinem Laborberichtscode und dem Namen des Labors wie signiert. Der Bericht bleibt bei Ihnen. Sein Datum kommt, wenn sein Stapel datiert wird.',
+    'Der neue Datensatz enthält einen aus der Berichtsdatei berechneten Code, den signierten Namen des Labors und den Berichtscode, falls vorhanden, sowie Name, ID, Züchter und Art Ihres Datensatzes. Der Bericht selbst wird nicht gesendet.',
   'app.plant.dated.nameLabel': 'Name des neuen Datensatzes',
   'app.plant.dated.nameHelp':
     'Verschlossen wie der Rest. Ein Prüflink trägt ihn nur, wenn Sie das einschalten. Ändern Sie ihn, wenn Sie möchten.',
@@ -368,7 +365,7 @@ export const plant = {
     'Dieser DNA-Bericht wird gerade in einem anderen Tab oder Fenster datiert. Warten Sie eine Minute und sehen Sie dann wieder nach: Er wird hier erscheinen.',
   'app.plant.datingPage.title': 'Dieser Datensatz datiert einen DNA-Bericht für <plant></plant>',
   'app.plant.datingPage.holds':
-    'Er enthält nur den SHA-256 des Berichts, seinen Laborberichtscode und den Namen des Labors wie signiert, nie den Bericht. Wenn sein Stapel datiert ist, zeigt er, dass der Bericht bis dahin existierte, ohne jemandem die Marker zu zeigen.',
+    'Er enthält einen aus der Berichtsdatei berechneten Code, den signierten Namen des Labors und den Berichtscode, falls vorhanden, sowie Name, ID, Züchter und Art des Datensatzes, für den er gilt, nie den Bericht. Wenn sein Stapel datiert ist, zeigt er, dass der Bericht bis dahin existierte, ohne jemandem die Marker zu zeigen.',
   'app.plant.datingPage.recordDated': 'Datensatz datiert: {value}',
   'app.plant.datingPage.backup':
     '<b>Speichern Sie Ihre Sicherungskopie.</b> Der Schlüssel dieses Datensatzes ist nur auf diesem Gerät.',
@@ -385,6 +382,8 @@ export const plant = {
   'app.plant.anchor.chainClock': ' ({when}, nach der Uhr von Midnight)',
   'app.plant.anchor.label': 'Datumsstempel des Schlüssels',
   'app.plant.anchor.notAvailable': 'In diesem Build nicht verfügbar: {why}',
+  'app.plant.anchor.why':
+    'Ihr Datensatz wird von selbst datiert, in einem Stapel auf Midnight. Dafür brauchen Sie diesen Schritt nicht. Er datiert den Schlüssel Ihres Datensatzes, den Sie brauchen, um den Datensatz zu lizenzieren oder um später zu beweisen, dass Sie ihn halten. Etwa eine Minute, kostenlos. Sie können es jederzeit tun; das Datum des Schlüssels ist der Tag, an dem Sie es tun.',
   'app.plant.anchor.intro':
     'Damit erhält der Datensatz eine Identität im Netzwerk, als die nur dieser Browser handeln kann. Ihr Browser erstellt und beweist die Transaktion selbst; VeilCore zahlt die Netzwerkgebühr und sieht nur, was das Netzwerk veröffentlicht. Sie brauchen keine Wallet und keine Kryptowährung. Später können Sie jemandem, der danach fragt, zeigen, dass Ihr Schlüssel bis zu diesem Block existierte und dass Sie ihn noch kontrollieren.',
   'app.plant.anchor.notKeeping':

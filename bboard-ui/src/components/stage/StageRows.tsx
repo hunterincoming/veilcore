@@ -23,7 +23,9 @@ export const StageRows: React.FC<{
   labOnly: boolean;
   /** Where the lab report saved to this plant stands (useSavedReport); null while loading. */
   saved: SavedReport | null | undefined;
-}> = ({ record, labOnly, saved }) => {
+  /** The page's next step is dating that report, with the same form: not shown twice. */
+  dateIsNext?: boolean;
+}> = ({ record, labOnly, saved, dateIsNext = false }) => {
   const navigate = useNavigate();
   const { t } = useRecordT(record);
   const [choosing, setChoosing] = useState(false);
@@ -108,7 +110,7 @@ export const StageRows: React.FC<{
           onClick={batch}
         />
       )}
-      {!labOnly && <DateLabReport record={record} saved={saved} variant="row" />}
+      {!labOnly && !dateIsNext && <DateLabReport record={record} saved={saved} variant="row" />}
     </>
   );
 };

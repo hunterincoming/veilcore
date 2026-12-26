@@ -214,8 +214,9 @@ test('a fresh browser lands on /, finds the lab path, pastes a lab code and rece
     .toBe(true);
   await breeder.goto(`/record/${recordId}`);
   await breeder.getByText('Send it to a lab or breeder').click();
-  await breeder.getByLabel(/Who are you sending it to/).fill('lab@e2e');
-  await breeder.getByRole('button', { name: /Make a code for the lab/ }).click();
+  await breeder.getByLabel('A lab', { exact: true }).check();
+  await breeder.getByLabel('Their name or business').fill('lab@e2e');
+  await breeder.getByRole('button', { name: /^Make a code$/ }).click();
   const codeEl = breeder.getByText(/^TR-[0-9A-F]{8}\./);
   await expect(codeEl).toBeVisible();
   const code = (await codeEl.innerText()).trim();
@@ -397,8 +398,9 @@ test('a lab that backs up before its first code receives it without a second bac
     .toBe(true);
   await breeder.goto(`/record/${recordId}`);
   await breeder.getByText('Send it to a lab or breeder').click();
-  await breeder.getByLabel(/Who are you sending it to/).fill('lab@e2e');
-  await breeder.getByRole('button', { name: /Make a code for the lab/ }).click();
+  await breeder.getByLabel('A lab', { exact: true }).check();
+  await breeder.getByLabel('Their name or business').fill('lab@e2e');
+  await breeder.getByRole('button', { name: /^Make a code$/ }).click();
   const codeEl = breeder.getByText(/^TR-[0-9A-F]{8}\./);
   await expect(codeEl).toBeVisible();
   const code = (await codeEl.innerText()).trim();

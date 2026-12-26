@@ -112,6 +112,8 @@ export const verify = {
   'app.verify.heading.pending': 'In einem Stapel, hier noch kein Datumsstempel',
   'app.verify.heading.unchecked': 'Der Datumsstempel ließ sich gerade nicht prüfen',
   'app.verify.heading.none': 'Noch kein Datumsstempel',
+  'app.verify.heading.waiting': 'Datum folgt',
+  'app.verify.heading.waitingStamped': 'Mit Zeitstempel, Midnight-Datum folgt',
   'app.verify.thisId': 'diese ID',
   'app.verify.kindReceipt': 'Empfangsbestätigung eines Labors für eine Probe',
   'app.verify.kindReport': 'Laborbericht (SHA-256 der Datei {sha})',
@@ -135,7 +137,10 @@ export const verify = {
     'Laut dem Server von VeilCore ist er datiert, ein Datum nennt er aber nicht. Ihr Browser hat das noch nicht selbst bestätigt.',
   'app.verify.verdict.dateFailed':
     'Die Prüfung des Datums ist in Ihrem Browser fehlgeschlagen. Verlassen Sie sich nicht auf dieses Datum.',
-  'app.verify.verdict.notYet': 'Noch nicht datiert. Er wartet auf seinen Datumsstempel.',
+  'app.verify.verdict.notYet':
+    'Erfasst. Das öffentliche Datum kommt mit der nächsten Gruppe von Datensätzen dazu. Schauen Sie später noch einmal nach.',
+  'app.verify.verdict.notYetStamped':
+    'Erfasst, mit Zeitstempel vom {date}. Das Datum auf Midnight folgt mit der nächsten Gruppe von Datensätzen.',
   'app.verify.verdict.reportedNoDateButFailed':
     'Laut dem Server von VeilCore ist er datiert, ein Datum nennt er aber nicht, und nicht alle Prüfungen sind bestanden. Siehe die Prüfungen unten.',
   'app.verify.verdict.reportedButFailed':

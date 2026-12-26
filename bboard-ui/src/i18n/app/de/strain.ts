@@ -91,9 +91,8 @@ export const strain = {
     'Im Moment ist dieser Datensatz Ihre eigene Darstellung der Linie. Wenn ein Labor signiert, dass es eine Probe erhalten hat, und einen Laborbericht zurücksendet, wird daraus ein stärkerer Nachweis als Ihre eigene Darstellung.',
   'app.strain.v.app.plant.next.dna.title': 'Einen DNA-Bericht für diese Linie bekommen',
   'app.strain.v.app.plant.next.dna.why':
-    'Ein datierter Datensatz zeigt, dass eine Beschreibung existierte. Ein DNA-Bericht (der DNA-Fingerabdruck der Linie von einem Labor) verknüpft Ihren Datensatz mit der tatsächlichen Linie. Zwei Wege, einen zu bekommen:',
-  'app.strain.v.app.plant.next.dna.haveText':
-    'Speichern Sie ihn bei dieser Linie. Er wird auf Ihrem Gerät gelesen; die Datei wird nie hochgeladen.',
+    'Ein datierter Datensatz zeigt, dass eine Beschreibung existierte. Ein DNA-Bericht (der DNA-Fingerabdruck der Linie von einem Labor) verknüpft Ihren Datensatz mit der tatsächlichen Linie.',
+  'app.strain.v.app.plant.next.dna.haveText': 'Er wird auf Ihrem Gerät gelesen; die Datei wird nie hochgeladen.',
   'app.strain.v.app.plant.next.date.why':
     'Er ist bei dieser Linie gespeichert, aber noch datiert ihn nichts. Ihn zu datieren zeigt, dass der Bericht spätestens zu diesem Datum existierte, ohne jemandem die Marker zu zeigen.',
   'app.strain.v.app.plant.next.save.title': 'Den DNA-Bericht bei dieser Linie speichern',

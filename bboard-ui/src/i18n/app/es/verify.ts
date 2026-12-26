@@ -112,6 +112,8 @@ export const verify = {
   'app.verify.heading.pending': 'En un lote, aquí todavía sin sello de fecha',
   'app.verify.heading.unchecked': 'No se pudo comprobar el sello de fecha ahora',
   'app.verify.heading.none': 'Todavía sin sello de fecha',
+  'app.verify.heading.waiting': 'Fecha en camino',
+  'app.verify.heading.waitingStamped': 'Con sello de tiempo, fecha en Midnight en camino',
   'app.verify.thisId': 'este ID',
   'app.verify.kindReceipt': 'Acuse de recibo de laboratorio de una muestra',
   'app.verify.kindReport': 'Informe de laboratorio (SHA-256 del archivo {sha})',
@@ -134,7 +136,10 @@ export const verify = {
   'app.verify.verdict.reportedNoDate':
     'El servidor de VeilCore informa de que está fechado, pero no da la fecha. Su navegador aún no lo ha confirmado por sí mismo.',
   'app.verify.verdict.dateFailed': 'La comprobación de la fecha falló en su navegador. No confíe en esta fecha.',
-  'app.verify.verdict.notYet': 'Todavía sin fecha. Está esperando su sello de fecha.',
+  'app.verify.verdict.notYet':
+    'Registrado. Su fecha pública se agrega con el próximo grupo de registros. Vuelva a mirar más tarde.',
+  'app.verify.verdict.notYetStamped':
+    'Registrado, con sello de tiempo del {date}. La fecha en Midnight llega con el próximo grupo de registros.',
   'app.verify.verdict.reportedNoDateButFailed':
     'El servidor de VeilCore informa de que está fechado, pero no da la fecha, y no todas las comprobaciones se superaron. Vea las comprobaciones más abajo.',
   'app.verify.verdict.reportedButFailed':

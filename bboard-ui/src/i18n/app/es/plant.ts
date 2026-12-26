@@ -208,9 +208,7 @@ export const plant = {
   'app.plant.next.backup.action': 'Guardar mi copia de seguridad',
   'app.plant.next.dates.title': 'Este registro fecha un informe de ADN',
   'app.plant.next.dates.why':
-    'Solo contiene el SHA-256 del informe, su código de informe de laboratorio y el nombre del laboratorio según su firma, nunca el informe. Cuando su lote se fecha, muestra que el informe existía para entonces, sin mostrarle a nadie los marcadores.',
-  'app.plant.next.stamp.why':
-    'Su registro se fecha solo, en un lote en Midnight. Para eso no necesita este paso. Este paso fecha la clave de su registro, que solo necesita para demostrar más adelante que tiene el registro, o para licenciarlo. Alrededor de un minuto, y gratis. Puede hacerlo cuando quiera.',
+    'Contiene un código calculado a partir del archivo del informe, el nombre firmado del laboratorio y el código del informe si los tiene, y el nombre, el ID, el criador u obtentor y la especie del registro al que corresponde, nunca el informe. Cuando su lote se fecha, muestra que el informe existía para entonces, sin mostrarle a nadie los marcadores.',
   'app.plant.next.rejected.title': 'Usted rechazó esta muestra',
   'app.plant.next.rejected.why':
     'No se firmó nada. VeilCore no avisa al obtentor: avísele usted, para que pueda enviar otra.',
@@ -261,14 +259,14 @@ export const plant = {
   'app.plant.next.sample.action': 'Enviar a un laboratorio',
   'app.plant.next.dna.title': 'Obtenga un informe de ADN de esta planta',
   'app.plant.next.dna.why':
-    'Un registro fechado muestra que existía una descripción. Un informe de ADN (la huella de ADN de la planta que hace un laboratorio) es lo que vincula su registro con la planta real. Hay dos formas de conseguirlo:',
+    'Un registro fechado muestra que existía una descripción. Un informe de ADN (la huella de ADN que hace un laboratorio) es lo que vincula su registro con la planta real.',
   'app.plant.next.dna.labTitle': 'Enviar una muestra a un laboratorio',
   'app.plant.next.dna.labText':
-    'Cree un código de laboratorio y envíe una muestra con él. El informe de ADN del laboratorio vuelve aquí, cifrado para que solo usted pueda abrirlo.',
+    'El informe de ADN del laboratorio vuelve aquí, cifrado para que solo usted pueda abrirlo.',
   'app.plant.next.dna.labSoon':
     'Recibir aquí el informe de ADN del laboratorio, cifrado para que solo usted pueda abrirlo, llegará pronto a este sitio. Por ahora, pida el informe a su laboratorio y guárdelo aquí.',
   'app.plant.next.dna.haveTitle': '¿Ya tiene un informe de ADN?',
-  'app.plant.next.dna.haveText': 'Guárdelo en esta planta. Se lee en su dispositivo; el archivo nunca se sube.',
+  'app.plant.next.dna.haveText': 'Se lee en su dispositivo; el archivo nunca se sube.',
   'app.plant.next.dna.haveAction': 'Guardar un informe de ADN',
   'app.plant.next.date.title': 'Feche este informe de ADN',
   'app.plant.next.date.why':
@@ -280,13 +278,13 @@ export const plant = {
   'app.plant.next.ready.title': 'Este registro está listo para usarse',
   'app.plant.next.ready.why':
     'Un laboratorio firmó que recibió una muestra, y hay un informe de ADN guardado en esta planta. Puede enviar material o licenciarlo, con condiciones que se aplican a la descendencia declarada a partir de este registro.',
-  'app.plant.next.ready.action': 'Iniciar un acuerdo',
   'app.plant.next.backTo': 'Volver a {name}',
   'app.plant.next.noCurrent.title': 'No hay un informe de ADN vigente de {lab}',
   'app.plant.next.open.title': 'Abrir el informe de laboratorio de {lab}',
   'app.plant.next.label': 'Siguiente paso',
-  'app.plant.next.stamp.title': 'Agregue el sello de fecha de la clave para probar luego que lo tiene',
   'app.plant.next.stamp.action': 'Agregar el sello de fecha de la clave',
+  'app.plant.next.share.title': 'Envíe a alguien el enlace de este registro',
+  'app.plant.next.share.why': 'Esa persona puede comprobarlo por sí misma en su navegador. Usted elige lo que ve.',
   'app.plant.next.open.action': 'Abrir',
   'app.plant.chain.sealed': 'Sellado',
   'app.plant.chain.reportSaved': 'Informe de ADN guardado',
@@ -345,14 +343,15 @@ export const plant = {
   'app.plant.action.nextStageHint': 'Un registro nuevo con esta planta como madre. Selle cada etapa cuando ocurra.',
   'app.plant.action.nextOrClones': 'Siguiente generación o esquejes',
   'app.plant.action.nextOrClonesHint': 'Registro nuevo hijo de esta planta',
-  'app.plant.dated.refused': 'El servidor de registros no lo guardó ({reason}). No se fechó nada. Inténtelo de nuevo.',
+  'app.plant.dated.refused':
+    'VeilCore no guardó el nuevo registro ({reason}). Este navegador lo conserva y lo vuelve a enviar.',
   'app.plant.dated.line': 'Informe de ADN fechado: en <link></link> ({status})',
   'app.plant.dated.dated': 'fechado {value}',
   'app.plant.dated.action': 'Fechar este informe de ADN',
   'app.plant.dated.why':
     'Para que pueda mostrar que este informe ya existía a esa fecha sin mostrarle a nadie los marcadores.',
   'app.plant.dated.seals':
-    'Sella un pequeño registro con solo el SHA-256 del informe, su código de informe de laboratorio y el nombre del laboratorio según su firma. El informe se queda con usted. Su fecha llega cuando se fecha su lote.',
+    'El nuevo registro contiene un código calculado a partir del archivo del informe, el nombre firmado del laboratorio y el código del informe si los tiene, y el nombre, el ID, el criador u obtentor y la especie de su registro. El informe no se envía.',
   'app.plant.dated.nameLabel': 'Nombre del nuevo registro',
   'app.plant.dated.nameHelp':
     'Bloqueado como el resto. Un enlace de comprobación lo lleva solo si usted lo activa. Cámbielo si quiere.',
@@ -360,7 +359,7 @@ export const plant = {
     'Este informe de ADN se está fechando en otra pestaña o ventana. Espere un minuto y vuelva a mirar: aparecerá aquí.',
   'app.plant.datingPage.title': 'Este registro fecha un informe de ADN de <plant></plant>',
   'app.plant.datingPage.holds':
-    'Solo contiene el SHA-256 del informe, su código de informe de laboratorio y el nombre del laboratorio según su firma, nunca el informe. Cuando su lote se fecha, muestra que el informe existía para entonces, sin mostrarle a nadie los marcadores.',
+    'Contiene un código calculado a partir del archivo del informe, el nombre firmado del laboratorio y el código del informe si los tiene, y el nombre, el ID, el criador u obtentor y la especie del registro al que corresponde, nunca el informe. Cuando su lote se fecha, muestra que el informe existía para entonces, sin mostrarle a nadie los marcadores.',
   'app.plant.datingPage.recordDated': 'Registro fechado: {value}',
   'app.plant.datingPage.backup':
     '<b>Guarde su copia de seguridad.</b> La clave de este registro está solo en este dispositivo.',
@@ -377,6 +376,8 @@ export const plant = {
   'app.plant.anchor.chainClock': ' ({when}, según el reloj de Midnight)',
   'app.plant.anchor.label': 'Sello de fecha de la clave',
   'app.plant.anchor.notAvailable': 'No disponible en esta versión: {why}',
+  'app.plant.anchor.why':
+    'Su registro se fecha solo, en un lote en Midnight. Para eso no necesita este paso. Este paso fecha la clave de su registro, que necesita para licenciar el registro o para demostrar más adelante que lo tiene. Alrededor de un minuto, y gratis. Puede hacerlo cuando quiera; la fecha de la clave será el día en que lo haga.',
   'app.plant.anchor.intro':
     'Esto da al registro una identidad en la red con la que solo este navegador puede actuar. Su navegador arma y demuestra la transacción por sí mismo; VeilCore paga la tarifa de la red y solo ve lo que la red publica. No necesita billetera ni criptomonedas. Más adelante puede mostrar a quien se lo pida que su clave existía en este bloque y que todavía la controla.',
   'app.plant.anchor.notKeeping':

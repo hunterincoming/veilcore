@@ -97,6 +97,13 @@ export const AnchorOnChainPanel: React.FC<{ recordId: string; forDocument?: bool
           </Typography>
         ) : (
           <>
+            {/* What it is for, that it can wait, and which day it dates. Not for a document or a
+                record kept on this device only: neither is licensed, and their pages say their own. */}
+            {!forDocument && !isKeptOnDeviceOnly(record) && (
+              <Typography variant="body2" data-key-stamp-why="">
+                {t('app.plant.anchor.why')}
+              </Typography>
+            )}
             <Typography variant="body2" color="text.secondary">
               {t('app.plant.anchor.intro')}
             </Typography>

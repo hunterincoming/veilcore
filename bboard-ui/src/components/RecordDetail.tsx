@@ -31,7 +31,9 @@ import { LockedRecords } from './LockedRecords';
 import { RecordSaveNotices } from './RecordSaveNotices';
 import { RecordChangedNotice } from './flow/RecordChanged';
 import { FinishReceiving } from './FinishReceiving';
+import { useGrantDifference } from '../veilcore/disclosure';
 import { useRecordKeys } from '../veilcore/record-keys';
+import { dateIsNext, dnaIsNext, readyIsNext, sampleIsNext, shareIsNext } from './flow/share-next';
 import { useKeysCovered } from './flow/useSealedCopyHolds';
 import { ProveOwnershipPanel } from './chain/ProveOwnershipPanel';
 import { BackupStep } from './flow/BackupStep';
@@ -75,6 +77,7 @@ import { RecordHistory } from './RecordHistory';
 import { SendToLab } from './SendToLab';
 import { OriginLines } from './flow/OriginStep';
 import { hasOriginStep, sentOriginOf } from '../veilcore/origin-travels';
+import { breederWords, sampleNumbersOf } from '../veilcore/sample-number';
 import { CorrectRecord } from './CorrectRecord';
 import { LicenseStateChip } from './licensing/LicenseStateChip';
 import { AgreementTypeChip } from './licensing/AgreementTypeChip';
@@ -156,7 +159,7 @@ const AnimalFields: React.FC<{ record: NonNullable<ReturnType<typeof getRecord>>
   const dam = damOf(record);
   return (
     <>
-      <Field label={t('app.animal.breeder')}>{record.bredBy}</Field>
+      <Field label={t('app.animal.breeder')}>{breederWords(record, tr)}</Field>
       {record.refId && (
         <Field label={t('app.animal.individualId')}>
           {t('app.animal.idIn', { id: record.refId, scheme: record.animal?.idScheme ?? '' })}
@@ -180,7 +183,7 @@ const StrainFields: React.FC<{ record: NonNullable<ReturnType<typeof getRecord>>
   const parents = (record.parents ?? []).map((p) => strainParentWords(p)).filter(Boolean);
   return (
     <>
-      <Field label={t('app.strain.maker')}>{record.bredBy}</Field>
+      <Field label={t('app.strain.maker')}>{breederWords(record, tr)}</Field>
       {record.refId && <Field label={t('app.strain.designation')}>{record.refId}</Field>}
       <Field label={t('app.strain.k.kindSpecies')}>
         {strainGroupWords(record.strain?.group, tr)} · {record.taxon}
@@ -262,6 +265,11 @@ export const RecordDetail: React.FC = () => {
   // focus to its heading (or the plant's name), so a screen reader says where they are.
   // The first render is the route's, and App already focuses that.
   const firstMode = useRef(true);
+  // The registry's word on this record's link, read after the page opens: a link saved in another
+  // browser moves the next step on here too (disclosure.ts syncGrants).
+  useGrantDifference(id);
+  // Opens the send form, which stays mounted in the list whatever the next step is.
+  const openSend = useRef<(() => void) | undefined>(undefined);
   // An animal record's page says "animal" where a plant's says "plant" (i18n forKind).
   const tr = useRecordT(record);
   const { t, tp } = tr;
@@ -328,7 +336,24 @@ export const RecordDetail: React.FC = () => {
   // The backup is asked for once (22 Nov: it was the notice, the next step and a row, all on one
   // screen): while it is the next step, the notice's button and "Save a fresh backup" wait.
   const datesReportHere = isLabReportRecord(record);
+  const sampleNumbers = sampleNumbersOf(record);
   const backupIsNext = REAL_CHAIN && !!keys && !covered && !datesReportHere;
+  // "Show someone" is the next step until a link is made (flow/share-next.ts); its row in the list
+  // below waits meanwhile, so it is said once.
+  const facts = { backupIsNext, labOnly, saved, waiting: waiting.length };
+  const shareNext = shareIsNext(record, facts);
+  // What the step has a button or a form for isn't in the list too: saving a DNA report, dating it,
+  // sending the plant to a lab or breeder, and licensing it (the same screens), so each is said once.
+  const stepFacts = { ...facts, shareIsNext: shareNext };
+  const dnaNext = dnaIsNext(record, stepFacts);
+  const dateNext = dateIsNext(record, stepFacts, heldRecords);
+  const receiptFacts = { ...stepFacts, receipt: received ? null : breederReceipt };
+  const readyNext = readyIsNext(record, receiptFacts, heldRecords);
+  const stepSends =
+    (dnaNext && LAB_RESULTS_ENABLED && breederReceipt?.kind !== 'signed') ||
+    sampleIsNext(record, receiptFacts, heldRecords);
+  // The key date stamp sealing starts by itself, when it didn't land: a row in that list.
+  const stampOffered = REAL_CHAIN && !backupIsNext && !datesReportHere && !record.receivedFrom && !keys?.anchor;
 
   const back = () => setMode('overview');
   const openResult = (resultId?: string) => {
@@ -373,7 +398,7 @@ export const RecordDetail: React.FC = () => {
               ? t('app.home.receivedFromNamed', { name: record.senderName, id: record.receivedFrom })
               : t('app.home.receivedFrom', { name: record.receivedFrom })
             : record.bredBy
-              ? t('app.plant.bredByName', { name: record.bredBy })
+              ? t('app.plant.bredByName', { name: breederWords(record, tr) })
               : t('app.origin.breederNotStated')}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ ...CODE_TEXT, overflowWrap: 'anywhere' }}>
@@ -482,14 +507,15 @@ export const RecordDetail: React.FC = () => {
             labSent={labSent}
             labSentEver={labSentEver}
             saved={saved}
+            dnaIsNext={dnaNext}
           />
 
           {/* The evidence bundle (everything needed to check the record without us) is under
               "Technical details", with what it holds (22 Nov: it was also a line up here). */}
 
-          {/* The next step says "Open the lab report" unless the backup or date stamp comes
+          {/* The next step says "Open the lab report" unless the backup comes
               first; then this says it, so a lab report never waits unseen. */}
-          {waiting.length > 0 && REAL_CHAIN && (!keys?.backedUpAt || !keys?.anchor) && (
+          {waiting.length > 0 && backupIsNext && (
             <Alert
               severity="success"
               variant="outlined"
@@ -505,8 +531,8 @@ export const RecordDetail: React.FC = () => {
           )}
 
           {/* Same for a saved lab report the lab replaced or withdrew (round 5): when the
-              backup or date stamp is the next step, this says it. */}
-          {REAL_CHAIN && (!keys?.backedUpAt || !keys?.anchor) && <SavedReportAlert saved={saved} onOpen={openResult} />}
+              backup is the next step, this says it. */}
+          {backupIsNext && <SavedReportAlert saved={saved} onOpen={openResult} />}
 
           {deliveries && <WaitingDeliveries open={deliveries.open} />}
 
@@ -514,11 +540,14 @@ export const RecordDetail: React.FC = () => {
 
           {/* One thing to do next, worked out from where the plant stands. */}
           <NextStep
+            key={record.id}
             record={record}
             keys={keys}
             onBackup={() => setMode('backup')}
-            onStamp={() => setMode('stamp')}
+            shareIsNext={shareNext}
+            onShare={() => setMode('share')}
             onPairDna={() => setMode('pair')}
+            onSendToLab={() => openSend.current?.()}
             onAgreement={() => navigate(`/record/${record.id}/license?type=license`)}
             waiting={waiting}
             onOpenResult={openResult}
@@ -538,12 +567,14 @@ export const RecordDetail: React.FC = () => {
               {t('app.plant.moreYouCanDo')}
             </Typography>
             <Paper sx={{ p: { xs: 0.75, md: 1 } }}>
-              <ActionRow
-                section="prove"
-                label={t('app.plant.action.show')}
-                hint={t('app.plant.action.showHint')}
-                onClick={() => setMode('share')}
-              />
+              {!shareNext && (
+                <ActionRow
+                  section="prove"
+                  label={t('app.plant.action.show')}
+                  hint={t('app.plant.action.showHint')}
+                  onClick={() => setMode('share')}
+                />
+              )}
               {REAL_CHAIN && keys?.anchor && (
                 <ActionRow
                   section="prove"
@@ -552,6 +583,12 @@ export const RecordDetail: React.FC = () => {
                 />
               )}
               <ActionRow section="prove" label={t('app.plant.action.certificate')} onClick={() => setMode('cert')} />
+              {/* Under "More" (it was the page's one filled button until Dec 2026): the record is
+                  dated by itself; this dates its key, for proving it is held and for licensing.
+                  What it is for, how long it takes and which day it dates are in its panel. */}
+              {stampOffered && (
+                <ActionRow section="prove" label={t('app.plant.next.stamp.action')} onClick={() => setMode('stamp')} />
+              )}
               {LAB_RESULTS_ENABLED && record.receivedFrom && record.transferId && (
                 <ActionRow
                   section="send"
@@ -579,15 +616,21 @@ export const RecordDetail: React.FC = () => {
               {arrived && arrived.length > 0 && (
                 <ActionRow section="send" label={t('app.plant.action.labReports')} onClick={() => openResult()} />
               )}
+              {/* The form stays here even while the step above has the button (stepSends): a step that
+                  changes (a lab signs, a report arrives) must not close a form being filled in. */}
               {!labOnly && (
                 <SendToLab
+                  key={record.id}
                   record={record}
-                  trigger={(open) => (
-                    <ActionRow section="send" label={t('app.plant.action.sendToLab')} onClick={open} />
-                  )}
+                  trigger={(open) => {
+                    openSend.current = open;
+                    return stepSends ? null : (
+                      <ActionRow section="send" label={t('app.plant.action.sendToLab')} onClick={open} />
+                    );
+                  }}
                 />
               )}
-              {!labOnly && (
+              {!labOnly && !readyNext && (
                 <ActionRow
                   section="license"
                   label={t('app.plant.action.licenseIt')}
@@ -595,11 +638,11 @@ export const RecordDetail: React.FC = () => {
                   onClick={() => navigate(`/record/${record.id}/license?type=license`)}
                 />
               )}
-              {!record.dnaFingerprint && !received && (
+              {!record.dnaFingerprint && !received && !dnaNext && (
                 <ActionRow section="log" label={t('app.plant.action.saveReport')} onClick={() => setMode('pair')} />
               )}
               {/* The next stage of a breeding history, and dating the saved lab report (components/stage). */}
-              <StageRows record={record} labOnly={labOnly} saved={saved} />
+              <StageRows record={record} labOnly={labOnly} saved={saved} dateIsNext={dateNext} />
               {hasFamily && (
                 <ActionRow section="log" label={t('app.plant.action.familyTree')} onClick={() => setMode('tree')} />
               )}
@@ -685,7 +728,9 @@ export const RecordDetail: React.FC = () => {
                       <StrainFields record={record} />
                     ) : (
                       <>
-                        <Field label={t('app.log.bredBy')}>{record.bredBy || t('app.origin.notStated')}</Field>
+                        <Field label={t('app.log.bredBy')}>
+                          {breederWords(record, tr) || t('app.origin.notStated')}
+                        </Field>
                         {record.taxon && <Field label={t('app.log.species')}>{record.taxon}</Field>}
                         {record.breedingMethod && (
                           <Field label={t('app.plant.f.method')}>
@@ -695,11 +740,29 @@ export const RecordDetail: React.FC = () => {
                         {record.parents && record.parents.length > 0 && (
                           <Field label={t('app.log.parents')}>{record.parents.map((p) => p.name).join(' × ')}</Field>
                         )}
-                        <Field label={t('app.plant.f.statedDate')}>{record.dateCreated}</Field>
+                        <Field label={t('app.plant.f.statedDate')}>
+                          {record.dateCreated || t('app.origin.notStated')}
+                        </Field>
                       </>
                     )}
                     <Field label={t('app.plant.f.sealedClock')}>{fmt(record.loggedAt)}</Field>
                     {record.refId && plant && <Field label={t('app.plant.f.ref')}>{record.refId}</Field>}
+                    {/* Which number was this record (sample-number.ts): a report that names only the number. */}
+                    {sampleNumbers.length > 0 && (
+                      <Field label={t('app.lab.send.numbersSent')}>
+                        {sampleNumbers.map(([transferId, number]) => (
+                          <Box key={transferId} component="span" sx={{ display: 'block' }} data-sample-number="">
+                            <Box component="span" sx={CODE_TEXT}>
+                              {number}
+                            </Box>
+                            {` · ${record.sentTo?.[transferId] ?? t('app.lab.send.theLab')} · ${transferId}`}
+                          </Box>
+                        ))}
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                          {t('app.lab.send.numbersSentHelp')}
+                        </Typography>
+                      </Field>
+                    )}
                     {record.photoFingerprints && record.photoFingerprints.length > 0 && (
                       <Field label={t('app.plant.f.photos')}>
                         {t('app.plant.f.photosSealed', { n: record.photoFingerprints.length })}

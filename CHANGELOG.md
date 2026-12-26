@@ -17,6 +17,27 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- When VeilCore doesn't take a new record that dates a DNA report, the record keeps its key. The
+  record stayed in the browser and was sent again, but its key was deleted, so its holder could not
+  prove on Midnight that they hold it. A key made for a record is now undone only when that record
+  is kept nowhere. The notice also no longer says a new record was put back, or that a report waits
+  for a batch before its proof code has been sent.
+- A new record VeilCore refuses more than once stays in this browser. After the first refusal its
+  proof code was dated on its own, and the next refusal took that for VeilCore having the record and
+  dropped the only copy. One that is too large, or sealed in a browser with another key than your
+  records, says so instead of promising to send it again.
+- Sending a sample asks first who it is for. A lab gets a random sample number and the species, and no
+  name, breeder, date, animal ID, breed, sex, strain reference or deposit number. A breeder or buyer
+  gets the names, listed before they go. Either can be switched. When a record has permits or
+  material agreements, it asks whether to send them and makes no code until you answer; a country, a
+  permanent ID, a status or a variety registration (granted or pending) stays behind unless you tick
+  it. What stays behind is listed before you send, and the receiver sees that something was left out,
+  not what it was. A lab types the number it finds on the tube when it signs for a sample; it is not
+  filled in for it. Your own name is no
+  longer filled in, and the Share title doesn't name the record. The number is shown with the code,
+  and the record's Technical details keep it. The record's proof code still goes, so a lab can tell
+  that two samples are of one record; the DNA itself can show that two samples are the same plant.
+
 ## 19 Dec 2026: veilcore.org release `53095d9`
 
 - Make a record, Your records and Get your records back open sooner on a slow phone, and show

@@ -544,6 +544,19 @@ const DocRoute = Object.assign(
 /** /about is /founders, with the section it was asked for. */
 const AboutRedirect: React.FC = () => <Navigate to={`/founders${useLocation().hash}`} replace />;
 
+/**
+ * The two addresses people try that name no page: /check is /verify, /app is the app's entry
+ * (/records, the installed app's start page). They are answered here, not as routes of their own,
+ * because the release check lists every route the app serves (scripts/release-check.mjs).
+ * Their query and #part come along. Anything else is the not-found page.
+ */
+const SAME_AS: Record<string, string> = { '/check': '/verify', '/app': '/records' };
+const UnknownAddress: React.FC = () => {
+  const { pathname, search, hash } = useLocation();
+  const to = SAME_AS[pathname.replace(/\/+$/, '').toLowerCase()];
+  return to ? <Navigate to={`${to}${search}${hash}`} replace /> : <NotFound />;
+};
+
 const routes = (
   <>
     {/* A stranger arriving from a specification or a government submission needs
@@ -733,7 +746,7 @@ const routes = (
       />
     )}
     {/* Anything else: say so, rather than render an empty page. */}
-    <Route path="*" element={<NotFound />} />
+    <Route path="*" element={<UnknownAddress />} />
   </>
 );
 

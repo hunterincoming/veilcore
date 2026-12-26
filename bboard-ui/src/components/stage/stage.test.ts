@@ -49,6 +49,11 @@ import {
   upstreamOwnRoyaltyNote,
 } from './self-chain';
 import { withEnglish } from '../../i18n/source-words';
+import { appDe } from '../../i18n/app/de';
+import { appEn } from '../../i18n/app/en';
+import { appEs } from '../../i18n/app/es';
+import { appFr } from '../../i18n/app/fr';
+import { appJa } from '../../i18n/app/ja';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // Each t('app.…') read as the English it shows (i18n/source-words.ts).
@@ -275,6 +280,51 @@ describe('Date this lab report: what is sealed', () => {
   });
 });
 
+describe('Date this lab report: what the page says about it, in five languages (review of #431)', () => {
+  const words = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa };
+  const banned = (
+    JSON.parse(fs.readFileSync(path.join(HERE, '..', '..', '..', 'complexity-budget.json'), 'utf8')) as {
+      jargon: { terms: Record<string, string[]> };
+    }
+  ).jargon.terms;
+
+  it.each(Object.entries(words))('no jargon by the button, before or after a refused save (%s)', (lang, w) => {
+    for (const text of [w['app.plant.dated.seals'], w['app.plant.dated.refused']])
+      for (const term of banned[lang]) {
+        const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        expect(text, term).not.toMatch(new RegExp(lang === 'ja' ? escaped : `(?<![\\p{L}\\p{N}])${escaped}`, 'iu'));
+      }
+  });
+
+  it('a refused save: kept and sent again, never "nothing was dated" (its proof code goes on its own)', () => {
+    expect(appEn['app.plant.dated.refused']).toMatch(/This browser keeps it and sends it again/);
+    expect(appEn['app.plant.dated.refused']).not.toMatch(/nothing was dated|try again/i);
+  });
+
+  it('says what is sealed, and never "only": the plant’s own details are in it too', () => {
+    expect(appEn['app.plant.dated.seals']).toMatch(/name, ID, breeder and species/);
+    expect(appEn['app.plant.dated.seals']).not.toMatch(/\bonly\b/);
+    expect(source('NextStep.tsx')).toContain(appEn['app.plant.dated.seals']);
+    // The dating record's own page and its next step say the same, in every language.
+    const details = {
+      en: ['the name, ID, breeder and species of', /\bonly\b/],
+      de: ['Name, ID, Züchter und Art', /\bnur\b/],
+      es: ['el nombre, el ID, el criador u obtentor y la especie de', /\bsolo\b/i],
+      fr: ['le nom, l’identifiant, l’éleveur ou l’obtenteur et l’espèce de', /ne contient que/],
+      ja: ['名前・ID・生産者または育成者・種名', /だけ/],
+    } as const;
+    for (const [lang, [says, only]] of Object.entries(details)) {
+      const w = words[lang as keyof typeof words];
+      for (const key of ['app.plant.datingPage.holds', 'app.plant.next.dates.why'] as const) {
+        expect(w[key], `${lang} ${key}`).toContain(says);
+        expect(w[key], `${lang} ${key}`).not.toMatch(only);
+      }
+      // The button's line names the breeder in words that fit an animal too.
+      if (lang !== 'en') expect(w['app.plant.dated.seals']).toContain(says);
+    }
+  });
+});
+
 describe('Date this lab report: never twice for the same report', () => {
   const plant = rec({ strainName: 'Harbour Pippin' });
   const facts = { sha: SHA, resultId: 'LR-ab12', lab: 'Test Lab' };
@@ -398,7 +448,7 @@ describe('Date this lab report: never twice for the same report', () => {
     expect(page).toContain('createRecordSaved(');
   });
 
-  it('a record sealed but refused on saving forgets its key and can be tried again', async () => {
+  it('a record sealed but never kept undoes its key and can be tried again (one kept: record-key-kept.test.ts)', async () => {
     const h = harness();
     const create = h.deps.create;
     h.deps.create = () => Promise.reject(new Error('refused'));

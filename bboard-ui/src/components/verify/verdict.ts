@@ -81,6 +81,11 @@ export const recordVerdict = (f: {
    * page couldn't check the date: never "waiting".
    */
   anchoredReported?: boolean;
+  /**
+   * The record's own timestamp, checked here and leading the card (date-rule.ts
+   * showsInstantHeadline): the line says so, never as if there were no date at all.
+   */
+  timestampedAt?: string;
   /** A document's page: no proof means VeilCore has no date for this exact document. */
   document?: boolean;
 }): Verdict => {
@@ -106,7 +111,11 @@ export const recordVerdict = (f: {
     // The registry said "not in a batch" (its 404) but /verify says dated: it can't be "waiting".
     if (f.anchoredReported) return { tone: 'warn', key: 'app.verify.verdict.dateUnchecked' };
     if (f.document) return { tone: 'warn', key: 'app.doc.verdict.noDate' };
-    return { tone: 'wait', key: 'app.verify.verdict.notYet' };
+    // No time is given for the date: this page doesn't know whether dating is running
+    // (flow/dating-words.ts), and it asks nobody else to find out.
+    return f.timestampedAt
+      ? { tone: 'wait', key: 'app.verify.verdict.notYetStamped', date: f.timestampedAt }
+      : { tone: 'wait', key: 'app.verify.verdict.notYet' };
   }
   const a = f.anchor;
   if (a === 'checking') return { tone: 'wait', key: 'app.verify.verdict.checking' };

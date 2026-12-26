@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from 'react';
-import { useRecords, type StrainRecord } from '../../veilcore/records';
+import { notSentToDate, useRecords, type StrainRecord } from '../../veilcore/records';
 import { attestationsFor } from '../../veilcore/attesters';
 import { savedReportStatus, type SavedReport } from '../../veilcore/saved-report';
 import { dnaDateOf, dnaTieOf, type DnaDate, type DnaTie } from '../../veilcore/dna-tie';
@@ -26,7 +26,8 @@ export const datingOf = (
 /**
  * The tie and the DNA report's date. `tie` is null while the saved report is still being
  * checked (a report saved here may have been replaced or withdrawn by its lab). The date
- * is the dating record's own date row, looked up as the plant page looks up any record's.
+ * is the dating record's own date row, looked up as the plant page looks up any record's. One
+ * VeilCore doesn't have the proof code of yet is in no batch: the report isn't dated yet.
  */
 export const useDnaTie = (
   record: StrainRecord | undefined,
@@ -36,7 +37,8 @@ export const useDnaTie = (
   const records = useRecords();
   const dating = record ? datingOf(record, saved, records) : undefined;
   const { proof, anchor } = useRecordDate(dating?.recordFingerprint);
-  const date = dnaDateOf(!!dating, dating ? recordDateRow(proof, anchor, tr) : undefined);
+  const row = dating ? recordDateRow(proof, anchor, tr) : undefined;
+  const date = dnaDateOf(!!dating && !(row?.mark === 'wait' && notSentToDate(dating.id)), row);
   const tie = !record
     ? null
     : !record.dnaFingerprint

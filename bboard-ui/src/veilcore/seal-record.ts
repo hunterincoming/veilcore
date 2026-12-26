@@ -10,7 +10,7 @@
 import { newNameSalt } from './verify-link';
 import { fingerprintRecord, newNonce } from './commitment';
 import { newRecordId, type NewRecordInput, type ParentRef } from './records';
-import { ensureKeys, forgetKeys } from './record-keys';
+import { ensureKeys, forgetUnusedKeys } from './record-keys';
 import { bindingForSecret } from './key-binding';
 import { PLANT_VARIETY_PROFILE } from './envelope';
 import { ANIMAL_PROFILE, type AnimalDetails } from './animal-profile';
@@ -186,7 +186,7 @@ export const sealDocumentRecord = async (input: DocumentSealInput, now = Date.no
   try {
     assertNotAboutItself(sealed.id, input.about);
   } catch (e) {
-    forgetKeys(sealed.id);
+    forgetUnusedKeys(sealed.id);
     throw e;
   }
   return sealed;
@@ -234,7 +234,7 @@ const sealWithKey = async (
     // so a batch sent again after a lost answer is the very same record.
     return { ...fields, id, recordFingerprint, ...(fields.strainName.trim() ? { nameSalt: newNameSalt() } : {}) };
   } catch (e) {
-    forgetKeys(id);
+    forgetUnusedKeys(id);
     throw e;
   }
 };

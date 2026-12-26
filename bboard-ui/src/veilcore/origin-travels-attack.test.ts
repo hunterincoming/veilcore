@@ -259,6 +259,16 @@ describe('leaks and hops', () => {
     const B = await browser('lb4');
     const atB = await receive(B, (await offer(A, rec.id)).code);
     if ('error' in atB) throw new Error(atB.error);
+    // Since 23 Dec 2026 no agreement either, until it is ticked (origin-travels.ts).
+    expect(atB.record.notes).toBe('');
+  });
+
+  it('L4b: agreements ticked send no community or place line with them', async () => {
+    const { A, rec } = await logged('l4b');
+    const B = await browser('lb4b');
+    const o = await offer(A, rec.id, { origin: { agreements: true, community: false } });
+    const atB = await receive(B, o.code);
+    if ('error' in atB) throw new Error(atB.error);
     expect(sentOriginOf(atB.record.notes)?.origin).toEqual({
       country: 'MEX',
       smta: 'SMTAZQX1',

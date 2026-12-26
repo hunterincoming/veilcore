@@ -234,7 +234,9 @@ export const PlantStatus: React.FC<{
   labSentEver?: number;
   /** The breeder's: where the lab report saved to this plant stands (null while loading). */
   saved?: SavedReport | null;
-}> = ({ record, keys, arrived, waiting, receipt, labSent, labSentEver, saved }) => {
+  /** The page's next step is getting a DNA report, and says why itself: not said twice. */
+  dnaIsNext?: boolean;
+}> = ({ record, keys, arrived, waiting, receipt, labSent, labSentEver, saved, dnaIsNext = false }) => {
   // The record's date, from the same look-up the "Date on Midnight" section, the History
   // and the check page use (useAnchorCheck.ts): ✓ only once this browser found the batch
   // root in the named transaction on Midnight, ○ while it is the registry's report.
@@ -361,7 +363,10 @@ export const PlantStatus: React.FC<{
           ...(REAL_CHAIN ? [{ ...holdRow(keys), id: 'Proof you hold it', label: t('app.plant.holdProof') }] : []),
           // Under the dates: a date shows a description existed; the DNA report is what ties
           // the record to the plant itself.
-          dnaReportRow(dna.tie, dna.date, arrived, waiting, tr),
+          {
+            ...dnaReportRow(dna.tie, dna.date, arrived, waiting, tr),
+            ...(dnaIsNext ? { sub: undefined } : {}),
+          },
         ]),
     received
       ? labReceiptRow(receipt as LabReceipt | null | undefined, tr)

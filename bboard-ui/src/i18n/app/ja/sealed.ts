@@ -179,6 +179,8 @@ export const sealed = {
   'app.sealed.linksDeletedOpen': '開く',
   'app.sealed.unsaved.linksDeleted':
     'この訂正は保有者が削除した記録を指しているため、VeilCoreは保存しません。このブラウザにのみ保管されています。ここで破棄してください。',
+  'app.sealed.unsaved.tooLarge':
+    'この記録は大きすぎてVeilCoreに保存できないため、このブラウザにだけ残っています。保存するには、メモを短くして新しい記録を作ってください。',
   'app.sealed.unsaved.shortRetry': 'まだ保存されていません',
   'app.sealed.unsaved.discardConfirm':
     'この記録のためにこのブラウザが残しているものを破棄しますか？VeilCoreにはないため、元に戻せません。',

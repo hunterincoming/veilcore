@@ -33,6 +33,7 @@ import { useRecordKeys } from '../veilcore/record-keys';
 import { REAL_CHAIN } from '../veilcore/chain/config';
 import { canonicalUrl } from '../config/network';
 import { recordTitle } from '../veilcore/animal-profile';
+import { breederWords } from '../veilcore/sample-number';
 import { breedingMethodWords } from './flow/breeding-methods';
 import { nextStagePath } from './stage/stage-notes';
 import { AppHeader } from './AppHeader';
@@ -93,7 +94,9 @@ export const DeviceOnlyPlant: React.FC<{ record: StrainRecord }> = ({ record }) 
             {recordTitle(record)}
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ overflowWrap: 'anywhere', mt: 0.5 }}>
-            {record.bredBy ? t('app.plant.bredByName', { name: record.bredBy }) : t('app.origin.breederNotStated')}
+            {record.bredBy
+              ? t('app.plant.bredByName', { name: breederWords(record, tr) })
+              : t('app.origin.breederNotStated')}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ ...CODE_TEXT, overflowWrap: 'anywhere' }}>
             {record.id}
@@ -147,7 +150,7 @@ export const DeviceOnlyPlant: React.FC<{ record: StrainRecord }> = ({ record }) 
             {t('app.dplant.facts.title')}
           </Typography>
           <Stack spacing={1.5}>
-            <Fact label={t('app.log.bredBy')}>{record.bredBy || t('app.origin.notStated')}</Fact>
+            <Fact label={t('app.log.bredBy')}>{breederWords(record, tr) || t('app.origin.notStated')}</Fact>
             {record.taxon && <Fact label={t('app.log.species')}>{record.taxon}</Fact>}
             {record.breedingMethod && (
               <Fact label={t('app.plant.f.method')}>{breedingMethodWords(record.breedingMethod, tr)}</Fact>

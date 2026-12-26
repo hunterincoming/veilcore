@@ -2914,6 +2914,8 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.record-keys.forgotten.v1': 'records deleted on this browser (the registry keeps its own list)',
   'veilcore.record-keys.forgotten-at.v1': 'records deleted on this browser (the registry keeps its own list)',
   'veilcore.records.arrived.v1': 'which records arrived by restore, so none is listed as in progress',
+  'veilcore.link-not-made.v1':
+    'records whose sharing link VeilCore refused here, so “Show someone” goes on leading; on another device it is in the list',
   'veilcore.unsure.v1': 'when this browser found its holder key no longer used here',
   'veilcore.vault.made.v1': 'when this browser made a vault key, for the words on a locked record',
   'veilcore.handover.v1': 'a change of locks under way; its new keys go in the new backup file it makes',
@@ -2943,6 +2945,8 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.deal-outbox.v1.': 'a signed money message on its way, kept minutes until the registry has it',
   'veilcore.outbox-names.v1': 'a delivery’s recipient name, waiting for its record’s next save',
   'veilcore.outbox-offer-keys.v1': 'a delivery’s offer key, waiting; its lab code is in the file (sentCodes)',
+  'veilcore.outbox-sample-numbers.v1':
+    'the number a sample went out under, waiting; it is also in the delivery’s locked sample details',
   'veilcore.receiving-claims.v1': 'a claim answer kept beside its code (in the file) until the record is sealed',
   'veilcore.receiving-refused.v1': 'codes the registry refused',
   'veilcore.lab-report-dating.v1': 'a note between tabs while a lab report is dated',

@@ -18,11 +18,13 @@ import {
   ensureKeys,
   ensureKeysFor,
   forgetKeys,
+  forgetUnusedKeys,
   keysFitRecord,
   keysFor,
   sealedSecretsOf,
   hasRecoverySecret,
   onKeysForgotten,
+  setRecordKept,
   wasForgotten,
   type SealedSecrets,
 } from './record-keys';
@@ -60,6 +62,7 @@ import {
   olderRowsOf,
   onSealedStateChange,
   recordSealedBytes,
+  registryHasContents,
   registryHasProofCode,
   registryReadFor,
   lastLoadUnchanged,
@@ -75,6 +78,8 @@ import { nextSyncDelay, SYNC_BASE_MS, SYNC_MIN_GAP_MS } from './sync-schedule';
 import { forgetVault, onVaultChange, vaultKeyIfAny, vaultNeedsBackup, vaultKid } from './vault';
 import {
   disclosureFrom,
+  forgetLink,
+  linkNotes,
   keysOn,
   listGrants,
   registerGrantKeeper,
@@ -87,6 +92,7 @@ import {
 import {
   dropNames,
   dropOfferKeys,
+  dropSampleNumbers,
   deviceOnlyInBackup,
   deviceOnlyRaw,
   deviceOnlyRecords,
@@ -101,8 +107,10 @@ import {
   purgeDeviceOnlyFromOutbox,
   keepName,
   keepOfferKey,
+  keepSampleNumber,
   outboxNames,
   outboxOfferKeys,
+  outboxSampleNumbers,
   outboxRecords,
   putInOutbox,
   scrubBeforeKeeping,
@@ -115,6 +123,7 @@ import { enT, type Translator } from '../i18n/translate';
 import type { AppKey } from '../i18n/app/en';
 import { originNotes, type Origin } from './origin-notes';
 import { hasOriginStep, originFromOffer, receivedOrigin } from './origin-travels';
+import { sampleNumbersOf } from './sample-number';
 
 /**
  * A second party confirming they received this material.
@@ -303,6 +312,12 @@ export type StrainRecord = {
    * offer opened with the code's key; kept in the sealed copy only, never a clear field.
    */
   readonly senderName?: string;
+  /**
+   * The sender holds agreement lines for it (origin-travels.ts AGREEMENT_FIELDS: a permit, a country,
+   * a registration) and didn't send them.
+   * Only that; from inside the sealed offer, kept in the sealed copy only.
+   */
+  readonly agreementsLeftOut?: true;
   /** The lab's own reference or accession number. Not refId: refId is in the fingerprint. */
   readonly labRef?: string;
   /** The breeder's lock for lab reports, from the delivery code (a public key). */
@@ -350,6 +365,12 @@ export type StrainRecord = {
    */
   readonly offerKeys?: Readonly<Record<string, string>>;
   /**
+   * The sample number each delivery of this record went out under, by transfer id
+   * (sample-number.ts): the only place that says which number was which record. Kept here,
+   * locked with the record, so a restore from the backup file brings it back.
+   */
+  readonly sampleNumbers?: Readonly<Record<string, string>>;
+  /**
    * The record's own secrets (record-keys.ts), sealed with the record (round 4, F5): its lab
    * reports are locked to the record secret, which used to live only in this browser and the
    * backup file, so a plant logged after the last checked backup lost it, and its lab reports,
@@ -364,7 +385,14 @@ export type StrainRecord = {
 export type ReceivedNotes = Partial<
   Pick<
     StrainRecord,
-    'deliveryNote' | 'labRef' | 'resultLock' | 'resultLockFrom' | 'receiptRejected' | 'offerKeys' | 'senderName'
+    | 'deliveryNote'
+    | 'labRef'
+    | 'resultLock'
+    | 'resultLockFrom'
+    | 'receiptRejected'
+    | 'offerKeys'
+    | 'senderName'
+    | 'agreementsLeftOut'
   >
 >;
 
@@ -484,6 +512,15 @@ const notify = () => {
 };
 
 /**
+ * Draw the pages showing records again when only where a record is kept has changed: the same
+ * records, as a new list, or useRecords sees no change.
+ */
+const redraw = () => {
+  records = [...records];
+  notify();
+};
+
+/**
  * A record's keys removed from this browser (record-keys.ts forgetKeys): the same secret comes
  * out of every copy of the record this browser stores readable, so it is in no stored value
  * afterwards (removed-keys.test.ts):
@@ -516,6 +553,18 @@ onKeysForgotten((id, secret) => {
   // as it was before the correction and with any change since: rewritten without them (keepUnsure).
   if (isObject(unsureStore()[holderKeyIfAny()?.toLowerCase() ?? '']?.[id]) || unsure.has(id)) keepUnsure();
 });
+// Where a record can be kept, for undoing the keys of one that came to nothing (record-keys.ts
+// forgetUnusedKeys): on this page, waiting to be sent, on this device only, a correction whose
+// answer was lost, or at VeilCore (its locked copy, or its proof code alone).
+setRecordKept(
+  (id) =>
+    records.some((r) => r.id === id) ||
+    inOutbox(id) ||
+    keptOnDeviceOnly(id) ||
+    [...unsureNow().values()].some((e) => e.correctionId === id) ||
+    rowStateOf(RECORDS_KEY, id) !== undefined ||
+    registryHasProofCode(id),
+);
 // And whatever is kept for this record afterwards: a change to it that waits to be sent carries
 // the page's copy, which holds them again once read from the record's locked copy at VeilCore.
 scrubBeforeKeeping((r) => (isString(r.id) && isObject(r.secrets) && keysRemovedHere(r.id) ? withoutSecrets(r) : r));
@@ -719,6 +768,7 @@ const dropDeletedLinks = (result: SaveResult): SaveResult => {
       records = records.filter((r) => r.id !== ref.id);
       takeFromOutbox([ref.id]);
       forgetKeys(ref.id);
+      forgetLink(ref.id);
       changed = true;
       // Said like any record removed because of a deletion elsewhere (SaveProblemBar).
       const was = removedAsDeleted.size;
@@ -754,7 +804,10 @@ const dropDeleted = (result: SaveResult): SaveResult => {
   if (!gone.size) return result;
   records = records.filter((r) => !gone.has(r.id));
   takeFromOutbox([...gone]);
-  for (const id of gone) forgetKeys(id);
+  for (const id of gone) {
+    forgetKeys(id);
+    forgetLink(id);
+  }
   notify();
   // Saved here too, or the copy came back on every reload until the next refused save.
   persist();
@@ -1080,6 +1133,21 @@ const relinkCorrections = (): boolean => {
   return changed;
 };
 
+/**
+ * After a full read of the registry: a note that a record's link wasn't saved (disclosure.ts
+ * forgetLink) goes when the record was deleted in another browser. `notes` are the ones there were
+ * before the read was asked for, so a record made meanwhile keeps its note. Nothing goes after a read
+ * that was cut off or had a row that couldn't be read, nor for a record this browser still has:
+ * waiting to be sent, or kept on this device only.
+ */
+const dropLinkNotes = (notes: readonly string[]): void => {
+  const { truncated, unreadable } = loadNoticeOf(RECORDS_KEY);
+  if (!notes.length || truncated || unreadable) return;
+  for (const id of notes)
+    if (rowStateOf(RECORDS_KEY, id) === undefined && !keptOnDeviceOnly(id) && !inOutbox(id) && !getRecord(id))
+      forgetLink(id);
+};
+
 /** Re-fetch from the registry. Used on start, after a claim, and by the sync below. */
 export const hydrate = async (opts: { resave?: boolean } = {}): Promise<void> => {
   await refresh(opts);
@@ -1099,6 +1167,8 @@ export const hydrateAnswered = (): Promise<boolean> => refresh();
  */
 export const refresh = async (opts: { resave?: boolean } = {}): Promise<boolean> => {
   const before = records;
+  const key = holderKeyIfAny();
+  const notes = linkNotes();
   // The plan for this key, read alongside (billing.ts): known before the holder makes a record.
   void refreshPlan();
   try {
@@ -1137,6 +1207,7 @@ export const refresh = async (opts: { resave?: boolean } = {}): Promise<boolean>
   const merged = await mergeOutbox();
   // Records kept on this device only: shown, never sent (docs/device-only-records.md).
   mergeDeviceOnly();
+  if (key && key === holderKeyIfAny()) dropLinkNotes(notes);
   // A record whose public rev isn't the one sealed inside it (round 3, L2): sent again, so
   // the registry checks saves against the right number.
   const revFix = (loadNoticeOf(RECORDS_KEY).revMismatch ?? 0) > 0;
@@ -1223,7 +1294,13 @@ registerRecordLookup((id) => getRecord(id));
  * Keep the name the holder gave a delivery's recipient, sealed with the source record
  * (CONTRACT.md #15): the registry has only a tag for it.
  */
-export const noteSentTo = (recordId: string, transferId: string, name: string, offerKey?: string): void => {
+export const noteSentTo = (
+  recordId: string,
+  transferId: string,
+  name: string,
+  offerKey?: string,
+  sampleNumber?: string,
+): void => {
   const label = name.normalize('NFC').trim();
   if ((!label && !offerKey) || !getRecord(recordId)) return;
   records = records.map((r) =>
@@ -1233,6 +1310,8 @@ export const noteSentTo = (recordId: string, transferId: string, name: string, o
           ...(label ? { sentTo: { ...(r.sentTo ?? {}), [transferId]: label } } : {}),
           // The delivery's offer key, sealed with the record (CONTRACT.md #27).
           ...(offerKey ? { offerKeys: { ...(r.offerKeys ?? {}), [transferId]: offerKey } } : {}),
+          // Which number this record went out under (sample-number.ts).
+          ...(sampleNumber ? { sampleNumbers: { ...(r.sampleNumbers ?? {}), [transferId]: sampleNumber } } : {}),
         }
       : r,
   );
@@ -1242,6 +1321,7 @@ export const noteSentTo = (recordId: string, transferId: string, name: string, o
   if (rowStateOf(RECORDS_KEY, recordId) === 'legacy') {
     if (label) keepName(recordId, transferId, label);
     if (offerKey) keepOfferKey(recordId, transferId, offerKey);
+    if (sampleNumber) keepSampleNumber(recordId, transferId, sampleNumber);
     notify();
     return;
   }
@@ -1260,6 +1340,9 @@ export const offerKeyInRecords = (transferId: string): string | undefined => {
   }
   return undefined;
 };
+
+/** Every sample number this holder's records went out under, so none is given twice. */
+export const sampleNumbersUsed = (): string[] => records.flatMap((r) => sampleNumbersOf(r).map(([, n]) => n));
 
 /** The name the holder gave a delivery's recipient, if this browser's records have it. */
 export const sentToName = (sourceRecordId: string | undefined, transferId: string): string | undefined =>
@@ -1493,6 +1576,17 @@ export const recordSecretSaved = async (
 
 // ---- what this browser keeps for the registry (outbox.ts; round 3, L1, L11, L12) -------------
 
+/** The registry's words for a row locked with another vault key than the holder's rows there. */
+const OTHER_KEY = /different vault key/;
+/** This browser's own refusals of what a record holds (api-store.ts sealForSave). */
+const CONTENTS_REFUSED = new Set<AppKey>([
+  'app.sealed.refuse.tooLarge',
+  'app.sealed.refuse.mismatch',
+  'app.sealed.refuse.namesKept',
+]);
+/** Kept records whose last refusal sending again can't change by itself (unsavedReason says which). */
+const cantSave = new Map<string, 'key' | 'tooLarge'>();
+
 /**
  * After a save: what the registry took is no longer kept here; what was held for the backup,
  * or couldn't be sent (offline, a refusal of the whole save that isn't about the rows: no key
@@ -1500,13 +1594,31 @@ export const recordSecretSaved = async (
  * until the registry has it or the holder lets it go (discardUnsaved).
  */
 const settleOutbox = (result: SaveResult): void => {
-  if (result.accepted?.length) takeFromOutbox(result.accepted);
+  const here = outboxRecords(); // read once: a save can take hundreds
+  const landed = (result.accepted ?? []).filter((id) => id in here);
+  takeFromOutbox(landed);
+  if (landed.length) redraw(); // no longer "not saved yet", or "not dated yet"
+  for (const id of landed) cantSave.delete(id);
   // A change the registry refused by id, to a record it has, is its answer: not kept to send
-  // again (the registry's copy is read back). A new record stays kept whatever the answer.
-  const refusedIds = result.refused.filter((r) => r.id !== '*').map((r) => r.id);
-  takeFromOutbox(refusedIds.filter((id) => rowStateOf(RECORDS_KEY, id) !== undefined));
+  // again (the registry's copy is read back). A new record stays kept whatever the answer, and
+  // however often: also once VeilCore has its proof code alone, or a copy this browser can't open.
+  for (const r of result.refused) {
+    const why = r.words === 'app.sealed.refuse.tooLarge' ? 'tooLarge' : OTHER_KEY.test(r.reason) ? 'key' : undefined;
+    if (why) cantSave.set(r.id, why);
+    else cantSave.delete(r.id);
+  }
+  const letGo = (id: string) => registryHasContents(RECORDS_KEY, id) && rowStateOf(RECORDS_KEY, id) !== 'locked';
+  const byRow = result.refused.filter((r) => r.id !== '*');
+  takeFromOutbox(byRow.map((r) => r.id).filter(letGo));
+  // One that stays is kept as it is now, with what was added since (a DNA report saved to it). Not
+  // when what was added is itself why it can't go: then the copy kept before it stays.
+  const stays = byRow.filter((r) => r.id in here && !letGo(r.id) && !(r.words && CONTENTS_REFUSED.has(r.words)));
   const transient = result.offline || result.refused.some((r) => r.id === '*');
-  const keep = new Set([...(result.held ?? []), ...(transient ? (result.pending ?? []) : [])]);
+  const keep = new Set([
+    ...(result.held ?? []),
+    ...(transient ? (result.pending ?? []) : []),
+    ...stays.map((r) => r.id),
+  ]);
   putInOutbox(records.filter((r) => keep.has(r.id)));
 };
 
@@ -1566,6 +1678,18 @@ const mergeOutbox = async (): Promise<boolean> => {
       continue;
     }
     records = records.map((x) => (x.id === id ? { ...x, offerKeys: { ...keys, ...has } } : x));
+    if (rowStateOf(RECORDS_KEY, id) === 'open') needsSave = true;
+  }
+  // And for the sample numbers it went out under.
+  for (const [id, keys] of Object.entries(outboxSampleNumbers())) {
+    const r = getRecord(id);
+    if (!r) continue;
+    const has = r.sampleNumbers ?? {};
+    if (Object.entries(keys).every(([t, k]) => has[t] === k)) {
+      if (rowStateOf(RECORDS_KEY, id) === 'open') dropSampleNumbers(id);
+      continue;
+    }
+    records = records.map((x) => (x.id === id ? { ...x, sampleNumbers: { ...keys, ...has } } : x));
     if (rowStateOf(RECORDS_KEY, id) === 'open') needsSave = true;
   }
   return needsSave;
@@ -1743,6 +1867,7 @@ export const deleteDeviceOnly = (id: string): boolean => {
   dropFromDevice(id);
   records = records.filter((r) => r.id !== id);
   forgetKeys(id);
+  forgetLink(id);
   notify();
   return true;
 };
@@ -1773,7 +1898,7 @@ const dateFirst = (skip: readonly string[] = []): Promise<void> => {
     if ('error' in out) return; // offline or refused now: tried again with the next save or sync
     dropDeleted({ ok: true, refused: out.refused });
     if (await asCopies(out.refused)) notify();
-    if (out.dated.length) notify();
+    if (out.dated.length) redraw();
   })().finally(() => {
     dating = null;
   });
@@ -1853,8 +1978,20 @@ export const clearCopiesMade = (): void => {
 /** Whether VeilCore has this record's proof code, so it is in the next batch (CONTRACT.md #38). */
 export const proofCodeSent = (id: string): boolean => registryHasProofCode(id);
 
+/** Whether this record's proof code is still only here, so it waits for no batch and has no date coming yet. */
+export const notSentToDate = (id: string): boolean => waitsToBeSent(id) && !registryHasProofCode(id);
+
+/**
+ * Whether anything a save refused is still kept here to be sent again (settleOutbox): then the save
+ * bar can't say it was put back to what VeilCore holds.
+ */
+export const refusedStillKept = (refused: readonly SaveRefusal[]): boolean => {
+  const here = outboxRecords();
+  return refused.some((r) => (r.id === '*' ? Object.keys(here).length > 0 : r.id in here));
+};
+
 /** Why a record is shown but not on the registry yet, or undefined when it is. */
-export type UnsavedReason = 'backup' | 'key' | 'retry' | 'linksDeleted';
+export type UnsavedReason = 'backup' | 'key' | 'retry' | 'linksDeleted' | 'tooLarge';
 export const unsavedReason = (id: string): UnsavedReason | undefined => {
   // A correction of a record its holder deleted: VeilCore will never take it.
   if (linksDeletedHere.has(id) && records.some((r) => r.id === id)) return 'linksDeleted';
@@ -1864,7 +2001,7 @@ export const unsavedReason = (id: string): UnsavedReason | undefined => {
   if (!inOutbox(id)) return undefined;
   if (vaultKeyIfAny() && vaultNeedsBackup()) return 'backup';
   if (!vaultKeyIfAny() && lockedRecords().some((l) => l.kid)) return 'key';
-  return 'retry';
+  return cantSave.get(id) ?? 'retry';
 };
 
 /**
@@ -1879,7 +2016,7 @@ export const unsavedReason = (id: string): UnsavedReason | undefined => {
 export type LetGo = 'undo' | 'delete' | 'discard' | 'unknown';
 export const letGoOf = (id: string): LetGo => {
   const row = rowStateOf(RECORDS_KEY, id);
-  if (row !== undefined && row !== 'dating') return 'undo';
+  if (registryHasContents(RECORDS_KEY, id)) return 'undo';
   // A proof code this page saw reach VeilCore needs no read to know it must not be discarded.
   if (row === 'dating' || registryHasProofCode(id)) return 'delete';
   if (!registryReadFor(RECORDS_KEY)) return 'unknown';
@@ -1943,6 +2080,7 @@ const discardHeld = async (id: string, confirmed: 'undo' | 'discard'): Promise<D
   if (how === 'discard') {
     records = records.filter((r) => r.id !== id);
     forgetKeys(id);
+    forgetLink(id);
     notify();
     await hydrate();
     return 'ok';
@@ -2032,6 +2170,7 @@ export const deleteRecord = async (id: string): Promise<{ ok: true } | { error: 
     records = records.filter((x) => x.id !== id);
     takeFromOutbox([id]);
     forgetKeys(id);
+    forgetLink(id);
     if (linksDeletedHere.delete(id)) linksDeletedListeners.forEach((l) => l());
     notify();
   } finally {
@@ -2250,7 +2389,8 @@ export const createRecord = (input: NewRecordInput): StrainRecord => {
 /**
  * createRecord, with the save awaited: for a caller that must know the registry has the
  * record before it lets another tab go on (lab-report-date.ts). Shown at once, as
- * createRecord does; on a refusal the set is read back from the registry, so it goes.
+ * createRecord does; one the registry refused stays in this browser, with its key, and is sent
+ * again (settleOutbox, mergeOutbox).
  */
 export const createRecordSaved = async (
   input: NewRecordInput,
@@ -2263,6 +2403,7 @@ export const createRecordSaved = async (
   const refusal = planGate(1, waitingHere());
   if (refusal) throw new Error(enT.t(refusal));
   const record: StrainRecord = withNameSalt({ licenseIds: [], ...input, id: input.id ?? newRecordId() });
+  if (tooLargeToSave(record)) throw new Error(enT.t('app.sealed.tooLarge'));
   keepDataIfFirst(records.length);
   records = [record, ...records];
   holderKey();
@@ -2412,15 +2553,18 @@ export const exportEnvelope = async (id: string): Promise<void> => {
 /**
  * A record's fields that are the holder's alone, never in a file the holder may hand on:
  * its secrets (round 4, F5: they are in the backup file, which says it is secret), the keys
- * that open its deliveries' sealed offers, the names given to recipients, the holder's
+ * that open its deliveries' sealed offers, the sample numbers it went out under, the names given to
+ * recipients, the holder's
  * sharing choices, a delivery's private notes, and its agreements (sealed terms; a count at
  * most, said by whoever builds the file).
  */
 export const HOLDER_ONLY_FIELDS = [
   'secrets',
   'offerKeys',
+  'sampleNumbers',
   'sentTo',
   'senderName',
+  'agreementsLeftOut',
   'deliveryNote',
   'labRef',
   'resultLock',
@@ -2785,6 +2929,8 @@ export type OfferFields = {
   readonly strain?: { readonly group?: string; readonly deposits?: readonly string[]; readonly generation?: string };
   readonly quantity?: string;
   readonly note?: string;
+  /** The sender left out agreement lines they hold for it (origin-travels.ts AGREEMENT_FIELDS). */
+  readonly agreementsLeftOut?: true;
   /** The sender's name, as they typed it (sealed offers made since 17 Oct). */
   readonly from?: string;
   /**
@@ -2838,6 +2984,7 @@ export const offerFieldsOf = (v: unknown): OfferFields => {
   if (lock && LOCK.test(lock)) out.resultLock = lock;
   const origin = originFromOffer(o.origin);
   if (origin) out.origin = origin;
+  if (o.agreementsLeftOut === true) out.agreementsLeftOut = true;
   return out;
 };
 
@@ -3267,7 +3414,7 @@ export const issueCorrection = async (
     supersedes,
   };
   if (tooLargeToSave(corrected)) {
-    forgetKeys(id);
+    forgetUnusedKeys(id);
     throw new Error(enT.t('app.sealed.tooLarge'));
   }
 
@@ -3308,9 +3455,11 @@ export const issueCorrection = async (
         throw new Error(enT.t('app.sealed.correctionLeft', { id: corrected.id }));
       }
     }
-    forgetKeys(id); // made for the correction above; nothing is sealed under them now
     await saveRecords(records);
     const answered = await refresh();
+    // The keys made for the correction above go only when nothing is sealed under them. After an
+    // error answer the registry may have stored it all the same (maybeStored): they stay.
+    if (!refusedHere.some((x) => x.maybeStored)) forgetUnusedKeys(id);
     // Another tab or device saved a correction of this record first: the registry refuses this
     // one ("already-corrected", one correction per record) and the record's new link to it
     // ("supersededby-locked", a link it holds is kept for good), both in the one save. Read

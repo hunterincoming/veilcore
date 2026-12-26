@@ -68,7 +68,6 @@ describe('one name for the key date stamp (review of #388)', () => {
         ...SEALED_LINES,
         'app.log.stampNotYet',
         'app.pickup.stamp.retrying',
-        'app.plant.next.stamp.title',
         'app.plant.next.stamp.action',
         'app.log.stampCannot',
         'app.chain.stampMayHaveGoneOut',
@@ -77,9 +76,33 @@ describe('one name for the key date stamp (review of #388)', () => {
         'app.strain.v.app.chain.stampDidntGoThrough',
       ])
         expect(d[key].toLowerCase(), `${lang} ${key}`).toMatch(name);
-      expect(d['app.plant.next.stamp.title'], lang).not.toMatch(OPTIONAL);
+      expect(d['app.plant.anchor.why'], lang).not.toMatch(OPTIONAL);
       // The box doesn't say it keeps trying: the countdown under it does, only while a try is scheduled.
       expect(d['app.log.stampNotYet'], lang).not.toMatch(/keeps trying|weiter versucht|intentando|réessai|試し続け/);
+    }
+  });
+
+  // The stamp is a row under "More you can do" now, so its panel carries what the next step used to
+  // say (review of #431): the record's own date doesn't need it, licensing and proving you hold it
+  // do, how long, what it costs, that it can wait, and that it dates the day it is done.
+  it('its panel says what it is for, that it can wait and which day it dates', () => {
+    const SAYS: Record<string, RegExp[]> = {
+      en: [/dated by itself/, /license the record/, /hold it/, /a minute/, /free/, /any time/, /the day you do it/],
+      de: [/von selbst datiert/, /lizenzieren/, /halten/, /eine Minute/, /kostenlos/, /jederzeit/, /der Tag, an dem/],
+      es: [
+        /se fecha solo/,
+        /licenciar/,
+        /lo tiene/,
+        /un minuto/,
+        /gratis/,
+        /cuando quiera/,
+        /será el día en que lo haga/,
+      ],
+      fr: [/daté tout seul/, /sous licence/, /détenez/, /une minute/, /gratuit/, /à tout moment/, /le jour où/],
+      ja: [/自動的/, /ライセンス/, /保有/, /約1分/, /無料/, /いつでも/, /行った日/],
+    };
+    for (const [lang, d] of Object.entries(APP)) {
+      for (const re of SAYS[lang]) expect(d['app.plant.anchor.why'], `${lang} ${String(re)}`).toMatch(re);
     }
   });
 

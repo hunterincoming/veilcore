@@ -10,6 +10,8 @@
 //   Result: LR-…
 //   Lab: <the name as signed>
 //
+// Its other fields are the plant's: name and ID (the parent), breeder and species.
+//
 // That record is batch-dated like any other, which dates the report's existence. The report
 // itself never leaves the breeder: anyone later shown the file can hash it and match.
 // One record per report: asking again for the same plant and file gives the same record.
@@ -123,10 +125,13 @@ export type DateLabReportDeps = {
   seal: (input: SealInput) => Promise<SealedRecord>;
   /**
    * Save the sealed record and wait for the registry's answer (records.ts createRecordSaved).
-   * Throws when the registry refused it: nothing was saved.
+   * Throws when the registry refused it: the record stays in this browser and is sent again.
    */
   create: (sealed: SealedRecord) => Promise<StrainRecord>;
-  /** Forget the keys made for a record that was sealed but never saved (as LogFlow.tsx does). */
+  /**
+   * Undo the keys of a record that was sealed but isn't kept (record-keys.ts forgetUnusedKeys).
+   * One the registry refused is kept here and sent again: its key stays, or nobody could prove it.
+   */
   forget: (id: string) => void;
   /** Whether this browser holds keys for a record (record-keys.ts keysFor). */
   hasKeys: (id: string) => boolean;

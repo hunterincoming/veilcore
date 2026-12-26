@@ -143,13 +143,15 @@ export const origin = {
     'ほかに影響はありません。このブラウザでは、この記録に子も契約もありません。元の版は残り、訂正はそれを指します。',
 
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
-  'app.origin.travel.title': '由来',
-  'app.origin.travel.help':
-    'ほかの項目と同じく鍵がかかります。送り先の人やラボは送った行を見ることができ、さらに渡されるときにもいっしょに渡ることがあります。',
   'app.origin.travel.agreements': '契約と許可',
-  'app.origin.travel.agreementsHelp': 'これらは通常、素材といっしょに渡す必要があります。',
+  'app.origin.travel.askAgreements': '契約と許可も送りますか？',
+  'app.origin.travel.agreementsHelp':
+    'これらは通常、素材といっしょに渡す必要があります。あなたが誰かわかることがあります。',
+  'app.origin.travel.agreementsLeftOut':
+    '送りません。相手が受け取る記録には次の内容は表示されず、何かが省かれたことだけが表示されます：',
+  'app.origin.travel.receivedWithout':
+    '送り主は、この素材に関する書類や情報の一部を省いています。必要な場合は送り主に尋ねてください。',
   'app.origin.travel.sendAgreements': 'これらをいっしょに送る',
-  'app.origin.travel.agreementsLeftOut': '送りません。相手が受け取る記録には表示されません。',
   'app.origin.travel.agreementsTyped':
     'これらの行に書かれた内容はすべていっしょに送られます。コミュニティの名前はここに書かないでください。',
   'app.origin.travel.community': 'コミュニティ・場所・系譜',

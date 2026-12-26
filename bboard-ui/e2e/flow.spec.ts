@@ -222,9 +222,10 @@ test('a lab sends results back: signed by the lab, locked for the breeder, opene
   await backupAfterLogging(breeder, recordId);
   await breeder.goto(`/record/${recordId}`);
   await breeder.getByText('Send it to a lab or breeder').click();
-  await breeder.getByLabel(/Who are you sending it to/).fill('lab@e2e');
+  await breeder.getByLabel('A lab', { exact: true }).check();
+  await breeder.getByLabel('Their name or business').fill('lab@e2e');
   await expect(breeder.locator('#seal-consent-send')).toContainText('By sending it, you agree');
-  await breeder.getByRole('button', { name: /Make a code for the lab/ }).click();
+  await breeder.getByRole('button', { name: /^Make a code$/ }).click();
   const codeEl = breeder.getByText(/^TR-[0-9A-F]{8}\./);
   await expect(codeEl).toBeVisible();
   // TR-id . claim code . the plant's lock . o1 + the offer key (sealed records, CONTRACT.md #8).

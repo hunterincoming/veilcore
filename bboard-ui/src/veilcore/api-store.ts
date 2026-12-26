@@ -164,8 +164,10 @@ const SEALED_ONLY = [
   'sentTo',
   'resultLockFrom',
   'offerKeys',
+  'sampleNumbers',
   'secrets',
   'senderName',
+  'agreementsLeftOut',
 ] as const;
 /**
  * A record saved before sealing is the server's row: its lock for lab reports could be the
@@ -190,10 +192,10 @@ const STUB_FIELDS = [
 /**
  * Fields kept only in this browser (records.ts) that a save of a record saved before sealing
  * can carry without being a change to it: the name given to a recipient while the record
- * waits for the backup (L11), the delivery's offer key (CONTRACT.md #27), and the record's
- * secrets (round 4, F5).
+ * waits for the backup (L11), the delivery's offer key (CONTRACT.md #27), the sample number it
+ * went out under, and the record's secrets (round 4, F5).
  */
-const LOCAL_ONLY = ['sentTo', 'offerKeys', 'secrets'] as const;
+const LOCAL_ONLY = ['sentTo', 'offerKeys', 'sampleNumbers', 'secrets'] as const;
 const withoutKeys = (r: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> => {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(r)) if (!keys.includes(k)) out[k] = v;
@@ -230,11 +232,21 @@ const licensePart = (r: Record<string, unknown>): Record<string, unknown> => {
 };
 
 /**
+ * What a record gains between being made and being saved: its keys (records.ts withSealedSecrets) and
+ * its name's salt. Counted from the start, or a record that just fits when it is made is too large
+ * at its first save, when nobody can shorten it any more.
+ */
+const ADDED_AT_SAVE = {
+  secrets: { recordSecret: '0'.repeat(64), recoverySecret: '0'.repeat(64), createdAt: 1_000_000_000_000 },
+  nameSalt: '0'.repeat(64),
+};
+
+/**
  * The padded size of a record's sealed plaintext (CONTRACT.md #21), as a save would seal
  * it. The forms use it to say so before anything typed is lost.
  */
 export const recordSealedBytes = (r: Record<string, unknown>): number =>
-  sealedSizeOf({ ...privatePart(r), rev: Number.MAX_SAFE_INTEGER });
+  sealedSizeOf({ ...ADDED_AT_SAVE, ...privatePart(r), rev: Number.MAX_SAFE_INTEGER });
 export { SEALED_MAX_BYTES };
 
 /** A record's clear part: the public fields, and of `supersedes` only the pointer and public facts. */
@@ -382,6 +394,14 @@ const current = (kind: RowKind): Loaded | undefined => {
 export const rowStateOf = (key: string, id: string): RowState | undefined => current(kindFor(key))?.states.get(id);
 /** Whether this browser has read the registry's rows of this kind for the current holder key. */
 export const registryReadFor = (key: string): boolean => current(kindFor(key)) !== undefined;
+/**
+ * Whether VeilCore holds this row's contents. Not when it holds the proof code alone ('dating'):
+ * then the only copy of the record, its nonce included, is the one kept in this browser.
+ */
+export const registryHasContents = (key: string, id: string): boolean => {
+  const s = rowStateOf(key, id);
+  return s !== undefined && s !== 'dating';
+};
 export const lockedRowsOf = (key: string): readonly LockedRow[] => current(kindFor(key))?.locked ?? [];
 export const loadNoticeOf = (key: string): LoadNotice =>
   current(kindFor(key))?.notice ?? { truncated: false, unreadable: 0 };
@@ -1270,7 +1290,7 @@ const sendSealed = async (
         // New content under a record VeilCore already holds, or a correction (a new version):
         // said as a change that wasn't made, not as a new record.
         const row = wire.find((w) => w.id === r.id);
-        const change = state?.states.has(r.id) || (isObject(row) && isObject(row.supersedes));
+        const change = registryHasContents(key, r.id) || (isObject(row) && isObject(row.supersedes));
         refused.push(
           change
             ? { id: r.id, reason: PLAN_CHANGE_REASON, words: 'app.plan.changeFull' }

@@ -1,7 +1,7 @@
 // Where it came from goes with the material (summit 5b.4 / A2, origin-travels.ts), in two kinds
-// the sender chooses on every send (review of #254, F1): agreements and permits go unless
-// unticked; community and place lines go only when ticked, and a later holder sends them on only
-// if that holder ticks them too. The received record is sealed with exactly the lines sent,
+// the sender chooses on every send (review of #254, F1): each goes only when ticked (agreements
+// too since 23 Dec 2026: they can say who the sender is, sample-number.ts), and a later holder
+// sends them on only if that holder ticks them too. The received record is sealed with exactly the lines sent,
 // nothing worked out for the receiver (F2). Only from a sealed offer, never from a plain one the
 // registry gave; only for plants, on both sides.
 // SPDX-License-Identifier: Apache-2.0
@@ -63,6 +63,7 @@ const COMMUNITY = {
   ancest: 'Local population',
 };
 const BOTH: OriginChoice = { agreements: true, community: true };
+const AGREED: OriginChoice = { agreements: true, community: false };
 const NEITHER: OriginChoice = { agreements: false, community: false };
 
 describe('the two kinds of line', () => {
@@ -89,9 +90,13 @@ describe('the two kinds of line', () => {
 });
 
 describe('what the sender sends', () => {
-  it('by default: agreements and permits only; never a community or place line, the sender’s receipt or notes', () => {
-    expect(DEFAULT_ORIGIN_CHOICE).toEqual({ agreements: true, community: false });
-    const sent = originToSend({ notes: NOTES });
+  it('by default: neither kind', () => {
+    expect(DEFAULT_ORIGIN_CHOICE).toEqual({ agreements: false, community: false });
+    expect(originToSend({ notes: NOTES })).toBeUndefined();
+  });
+
+  it('agreements ticked: those only; never a community or place line, the sender’s receipt or notes', () => {
+    const sent = originToSend({ notes: NOTES }, AGREED);
     expect(sent).toEqual(AGREEMENTS);
     const json = JSON.stringify(sent);
     for (const v of [...Object.values(COMMUNITY), 'private', '2019-03-04', 'Someone the sender got it from', 'MEX001'])
@@ -133,7 +138,8 @@ describe('what the sender sends', () => {
       loggedAt: 1,
       recordFingerprint: 'ab'.repeat(32),
     };
-    expect(offerPlaintext(record).origin).toEqual(AGREEMENTS);
+    expect(offerPlaintext(record)).not.toHaveProperty('origin');
+    expect(offerPlaintext(record, { origin: AGREED }).origin).toEqual(AGREEMENTS);
     expect(offerPlaintext(record, { origin: BOTH }).origin).toEqual({ ...AGREEMENTS, ...COMMUNITY });
     expect(offerPlaintext(record, { origin: NEITHER })).not.toHaveProperty('origin');
     expect(offerPlaintext({ ...record, notes: 'plain' }, { origin: BOTH })).not.toHaveProperty('origin');
@@ -236,6 +242,7 @@ const logged = async (name: string, notes = NOTES) => {
 const pass = async (from: Browser, recordId: string, to: Browser, origin?: OriginChoice) => {
   const code = await from.run(async () => {
     const o = await from.m.transfers.offerTransfer(from.m.records.getRecord(recordId)!, 'Next holder', {
+      names: true,
       from: 'Hilltop Seeds',
       ...(origin ? { origin } : {}),
     });
@@ -255,10 +262,10 @@ const pass = async (from: Browser, recordId: string, to: Browser, origin?: Origi
 };
 
 describe('two hand-offs', () => {
-  it('by default the agreements reach the third holder, and no community line ever does', async () => {
+  it('ticked on each send, the agreements reach the third holder, and no community line ever does', async () => {
     const { A, rec } = await logged('origin-A');
     const B = await browser('origin-B');
-    const atB = await pass(A, rec.id, B);
+    const atB = await pass(A, rec.id, B, AGREED);
     const b = sentOriginOf(atB.notes)!;
     expect(b.rest).toBe('');
     expect(b.origin).toEqual(AGREEMENTS);
@@ -282,7 +289,7 @@ describe('two hand-offs', () => {
     expect(inheritedOrigin(atB.notes)?.smta).toBe('00AB12');
 
     const C = await browser('origin-C');
-    const atC = await pass(B, atB.id, C);
+    const atC = await pass(B, atB.id, C, AGREED);
     expect(sentOriginOf(atC.notes)?.origin).toEqual(AGREEMENTS);
     expect(atC.receivedFrom).toBe(atB.id);
   });
@@ -295,7 +302,7 @@ describe('two hand-offs', () => {
     // B, by default: the consent A gave doesn't carry over.
     const C = await browser('origin-C3');
     const atC = await pass(B, atB.id, C);
-    expect(sentOriginOf(atC.notes)?.origin).toEqual(AGREEMENTS);
+    expect(sentOriginOf(atC.notes)).toBeUndefined();
     for (const v of Object.values(COMMUNITY)) expect(atC.notes).not.toContain(v);
     // B ticks them: then they go.
     const D = await browser('origin-D3');
@@ -303,7 +310,7 @@ describe('two hand-offs', () => {
     expect(sentOriginOf(atD.notes)?.origin).toEqual({ ...AGREEMENTS, ...COMMUNITY });
   });
 
-  it('both unticked: the received record is sealed with empty notes, as before', async () => {
+  it('neither ticked: the received record is sealed with empty notes', async () => {
     const { A, rec } = await logged('origin-A2');
     const B = await browser('origin-B2');
     const atB = await pass(A, rec.id, B, NEITHER);
@@ -388,6 +395,7 @@ describe('the offer still fits', () => {
       taxon: WORST.repeat(1000),
     };
     const plain = offerPlaintext(record, {
+      names: true,
       quantity: WORST.repeat(OFFER_QUANTITY_MAX),
       note: WORST.repeat(OFFER_NOTE_MAX),
       from: WORST.repeat(OFFER_FROM_MAX),

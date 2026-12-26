@@ -1,9 +1,10 @@
 // Where it came from goes with the material (summit 5b.4, veilcore/origin-travels.ts), against
 // the stand-in registry, on a phone (390px) in all five languages:
 //   - the send dialog of a landrace shows its origin lines in two kinds, each with its own tick:
-//     agreements and permits ticked, community and place lines not (review of #254, F1); the
-//     sender's own date received and donor are in neither; unticking the agreements says plainly
-//     what that means; a plant with no origin lines shows nothing new;
+//     agreements and permits as a question, Yes or No, neither picked and no code until it is
+//     answered; community and place lines as a tick, off (review of #254, F1); the
+//     sender's own date received and donor are in neither; a No says what the receiver's record
+//     won't show; a plant with no origin lines shows nothing new;
 //   - what each tick does reaches the sealed offer: the stand-in keeps what the dialog sends, and
 //     the test opens it with the offer key from the code, as the receiver's browser would;
 //   - a received plant's page shows, under Technical details, exactly the lines the sender gave,
@@ -172,20 +173,27 @@ for (const { lang, locale, o, p, l } of LANGS) {
           return json(route, 200, { transferId: `TR-0A1B2C3${n}`, claimCode: 'ab'.repeat(16) });
         },
       };
-      for (let i = 1; i <= 4; i++) handlers[`POST /transfers/TR-0A1B2C3${i}/custody`] = custody;
+      for (let i = 1; i <= 5; i++) handlers[`POST /transfers/TR-0A1B2C3${i}/custody`] = custody;
       await isolate(page, handlers);
 
       /** Open the dialog, set the two ticks, make the code: what the sealed offer carries. */
       const send = async (agreements: boolean, community: boolean, shotName?: string) => {
         await page.goto(`/record/${landrace.id}`);
         await page.getByText(p['app.plant.action.sendToLab'], { exact: true }).click();
+        await page.getByLabel(l['app.lab.send.forLab'], { exact: true }).check();
         const block = page.locator('[data-origin-travels]');
         const a = block.locator('[data-origin-group="agreements"]');
         const c = block.locator('[data-origin-group="community"]');
-        // Every time the dialog opens: agreements ticked, community not.
-        await expect(a).toHaveAttribute('data-send', 'yes');
+        const make = page.getByRole('button', { name: l['app.lab.send.make'], exact: true });
+        await page.getByLabel(l['app.lab.send.who']).fill('next@e2e');
+        // Every time the dialog opens: the question unanswered, so no code; the tick off.
+        await expect(a).toHaveAttribute('data-send', 'ask');
         await expect(c).toHaveAttribute('data-send', 'no');
-        if (!agreements) await a.getByRole('checkbox').uncheck();
+        await expect(make).toBeDisabled();
+        await a
+          .getByRole('radio', { name: l[agreements ? 'app.lab.recv.yes' : 'app.lab.recv.no'], exact: true })
+          .check();
+        await expect(page.locator('[data-origin-left-out="agreements"]')).toHaveCount(agreements ? 0 : 1);
         if (community) await c.getByRole('checkbox').check();
         await expect(a).toHaveAttribute('data-send', agreements ? 'yes' : 'no');
         await expect(c).toHaveAttribute('data-send', community ? 'yes' : 'no');
@@ -193,8 +201,7 @@ for (const { lang, locale, o, p, l } of LANGS) {
           await block.scrollIntoViewIfNeeded();
           await shot(page, shotName);
         }
-        await page.getByLabel(l['app.lab.send.who']).fill('next@e2e');
-        await page.getByRole('button', { name: l['app.lab.send.make'] }).click();
+        await make.click();
         const codeEl = page.getByText(/^TR-[0-9A-F]{8}\./);
         await expect(codeEl).toBeVisible();
         const code = (await codeEl.innerText()).trim();
@@ -204,17 +211,16 @@ for (const { lang, locale, o, p, l } of LANGS) {
       // The dialog as it opens.
       await page.goto(`/record/${landrace.id}`);
       await page.getByText(p['app.plant.action.sendToLab'], { exact: true }).click();
+      await page.getByLabel(l['app.lab.send.forLab'], { exact: true }).check();
       const block = page.locator('[data-origin-travels]');
-      await expect(block).toContainText(o['app.origin.travel.title']);
-      await expect(block).toContainText(o['app.origin.travel.help']);
       const a = block.locator('[data-origin-group="agreements"]');
       const c = block.locator('[data-origin-group="community"]');
-      await expect(a).toContainText(o['app.origin.travel.agreements']);
+      await expect(a).toContainText(o['app.origin.travel.askAgreements']);
       await expect(a).toContainText(o['app.origin.travel.agreementsHelp']);
-      await expect(a.locator('[data-origin-note="agreements"]')).toHaveText(o['app.origin.travel.agreementsTyped']);
+      await expect(a).toContainText(o['app.origin.travel.agreementsTyped']);
       await expect(a).toContainText(line(o['app.origin.x.smta'], '00AB12'));
       await expect(a).toContainText(line(o['app.origin.x.ircc'], 'ABSCH-IRCC-MX-123456-1'));
-      await expect(a.getByRole('checkbox', { name: o['app.origin.travel.sendAgreements'] })).toBeChecked();
+      for (const answer of await a.getByRole('radio').all()) await expect(answer).not.toBeChecked();
       await expect(c).toContainText(o['app.origin.travel.community']);
       await expect(c).toContainText(o['app.origin.travel.communityHelp']);
       await expect(c).toContainText(line(o['app.origin.x.collection'], 'Banco Comunitario de Semillas'));
@@ -226,8 +232,8 @@ for (const { lang, locale, o, p, l } of LANGS) {
         await expect(block).not.toContainText(v);
       await block.scrollIntoViewIfNeeded();
       await shot(page, `origin-travels-send-${lang}-390`);
-      await a.getByRole('checkbox').uncheck();
-      await expect(page.locator('[data-origin-left-out="agreements"]')).toHaveText(
+      await a.getByRole('radio', { name: l['app.lab.recv.no'], exact: true }).check();
+      await expect(page.locator('[data-origin-left-out="agreements"]')).toContainText(
         o['app.origin.travel.agreementsLeftOut'],
       );
       await c.getByRole('checkbox').check();
@@ -237,12 +243,18 @@ for (const { lang, locale, o, p, l } of LANGS) {
       expect((await send(true, false)).origin).toEqual(AGREEMENTS);
       expect((await send(true, true)).origin).toEqual({ ...AGREEMENTS, ...COMMUNITY });
       expect((await send(false, true)).origin).toEqual(COMMUNITY);
-      expect(await send(false, false)).not.toHaveProperty('origin');
+      const none = await send(false, false);
+      expect(none).not.toHaveProperty('origin');
+      // The receiver learns only that something was left out.
+      expect(none.agreementsLeftOut).toBe(true);
+      expect(JSON.stringify(none)).not.toMatch(/00AB12|IRCC|MEX/);
+      expect(await send(true, false)).not.toHaveProperty('agreementsLeftOut');
 
       // A plant the holder bred, with no origin lines: nothing new in its dialog.
       await page.goto(`/record/${bred.id}`);
       await page.getByText(p['app.plant.action.sendToLab'], { exact: true }).click();
-      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.getByLabel(l['app.lab.send.forLab'], { exact: true }).check();
+      await expect(page.locator('[data-they-see]')).toBeVisible();
       await expect(page.locator('[data-origin-travels]')).toHaveCount(0);
       expectNoErrors(errors);
     });

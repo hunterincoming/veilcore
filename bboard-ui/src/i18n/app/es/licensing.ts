@@ -205,6 +205,8 @@ export const licensing = {
   'app.lic.f.extraHelpDeal': 'Cualquier otra cosa que forme parte del trato, con sus propias palabras.',
   'app.lic.f.lab': 'Laboratorio receptor',
   'app.lic.f.labHelp': 'El laboratorio de cultivo de tejidos o de análisis de ADN al que va la genética.',
+  'app.lic.f.labNames':
+    'Este acuerdo muestra el nombre del registro, el nombre del laboratorio y lo que usted agregue. Si el laboratorio lo recibe, enviar la muestra con un número no oculta eso.',
   'app.lic.f.purpose': 'Propósito',
   'app.lic.f.purposeHelp': 'Por qué el laboratorio recibe el material.',
   'app.lic.f.custodyEnd': 'Cuándo termina la custodia.',

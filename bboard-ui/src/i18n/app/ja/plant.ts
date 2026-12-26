@@ -202,9 +202,7 @@ export const plant = {
   'app.plant.next.backup.action': 'バックアップを保存する',
   'app.plant.next.dates.title': 'この記録はDNA報告書に日付を付けます',
   'app.plant.next.dates.why':
-    '中身は報告書のSHA-256、検査報告書のコード、署名どおりのラボ名だけで、報告書そのものは入っていません。バッチに日付が付くと、その時点までに報告書が存在したことを、マーカーを誰にも見せずに示せます。',
-  'app.plant.next.stamp.why':
-    '記録の日付付けは、Midnight上のバッチで自動的に行われます。そのためにこの手順は必要ありません。この手順は記録の鍵に日付を付けます。鍵が必要なのは、後で記録を保有していることを証明するとき、またはライセンスを出すときだけです。約1分、無料です。いつでも行えます。',
+    '中身は、報告書のファイルから計算したコード、署名されたラボ名と報告書のコード（ある場合）、対象の記録の名前・ID・生産者または育成者・種名です。報告書そのものは入っていません。バッチに日付が付くと、その時点までに報告書が存在したことを、マーカーを誰にも見せずに示せます。',
   'app.plant.next.rejected.title': 'このサンプルの受け取りを断りました',
   'app.plant.next.rejected.why':
     '何も署名されていません。VeilCoreは育成者に知らせません。別のものを送ってもらえるよう、ご自身で伝えてください。',
@@ -255,15 +253,13 @@ export const plant = {
   'app.plant.next.sample.action': 'ラボに送る',
   'app.plant.next.dna.title': 'この植物のDNA報告書を取得する',
   'app.plant.next.dna.why':
-    '日付の付いた記録は、説明が存在したことを示します。記録を実際の植物に結び付けるのは、DNA報告書（ラボが作る植物のDNAフィンガープリント）です。入手する方法は2つあります：',
+    '日付の付いた記録は、説明が存在したことを示します。記録を実際の植物に結び付けるのは、DNA報告書（ラボが作る植物のDNAフィンガープリント）です。',
   'app.plant.next.dna.labTitle': 'サンプルをラボに送る',
-  'app.plant.next.dna.labText':
-    'ラボコードを作り、サンプルと一緒に送ります。ラボのDNA報告書は、あなただけが開けるように鍵がかかった状態でここに届きます。',
+  'app.plant.next.dna.labText': 'ラボのDNA報告書は、あなただけが開けるように鍵がかかった状態でここに届きます。',
   'app.plant.next.dna.labSoon':
     'ラボのDNA報告書を、あなただけが開けるように鍵をかけてここで受け取る機能は、このサイトに近日追加されます。今のところは、ラボから報告書を受け取ってここに保存してください。',
   'app.plant.next.dna.haveTitle': 'DNA報告書がすでにありますか？',
-  'app.plant.next.dna.haveText':
-    'この植物に保存してください。お使いの端末で読み込み、ファイルはアップロードされません。',
+  'app.plant.next.dna.haveText': 'お使いの端末で読み込み、ファイルはアップロードされません。',
   'app.plant.next.dna.haveAction': 'DNA報告書を保存する',
   'app.plant.next.date.title': 'このDNA報告書に日付を付ける',
   'app.plant.next.date.why':
@@ -275,13 +271,13 @@ export const plant = {
   'app.plant.next.ready.title': 'この記録は使える状態です',
   'app.plant.next.ready.why':
     'ラボがサンプルを受け取ったことに署名し、DNA報告書がこの植物に保存されています。素材を送ったりライセンスを出したりできます。条件は、この記録から申告された子孫にも適用されます。',
-  'app.plant.next.ready.action': '契約を始める',
   'app.plant.next.backTo': '{name}に戻る',
   'app.plant.next.noCurrent.title': '{lab}からの現在のDNA報告書はありません',
   'app.plant.next.open.title': '{lab}からの検査報告書を開く',
   'app.plant.next.label': '次のステップ',
-  'app.plant.next.stamp.title': '鍵の日付スタンプを付ける（後で保有を証明するため）',
   'app.plant.next.stamp.action': '鍵の日付スタンプを付ける',
+  'app.plant.next.share.title': 'この記録へのリンクを相手に送る',
+  'app.plant.next.share.why': '相手は自分のブラウザで確認できます。見せる内容はあなたが選びます。',
   'app.plant.next.open.action': '開く',
   'app.plant.chain.sealed': '封印済み',
   'app.plant.chain.reportSaved': 'DNA報告書を保存済み',
@@ -338,13 +334,13 @@ export const plant = {
   'app.plant.action.nextOrClones': '次の世代、またはクローン',
   'app.plant.action.nextOrClonesHint': 'この植物が親の記録',
   'app.plant.dated.refused':
-    'レジストリが保存しませんでした（{reason}）。何にも日付は付いていません。もう一度お試しください。',
+    'VeilCoreは新しい記録を保存しませんでした（{reason}）。このブラウザに残り、もう一度送られます。',
   'app.plant.dated.line': 'DNA報告書の日付：<link></link>に記録（{status}）',
   'app.plant.dated.dated': '日付 {value}',
   'app.plant.dated.action': 'このDNA報告書に日付を付ける',
   'app.plant.dated.why': 'その日付までにこの報告書が存在したことを、マーカーを誰にも見せずに示せます。',
   'app.plant.dated.seals':
-    '報告書のSHA-256、検査報告書のコード、署名どおりのラボ名だけを入れた小さな記録を封印します。報告書はあなたの手元に残ります。日付は、そのバッチに日付が付いたときに付きます。',
+    '新しい記録に入るのは、報告書のファイルから計算したコード、署名されたラボ名と報告書のコード（ある場合）、元の記録の名前・ID・生産者または育成者・種名です。報告書は送信されません。',
   'app.plant.dated.nameLabel': '新しい記録の名前',
   'app.plant.dated.nameHelp':
     'ほかと同じく鍵がかけられます。確認リンクに名前が入るのは、そうすると選んだときだけです。必要なら変更してください。',
@@ -352,7 +348,7 @@ export const plant = {
     'このDNA報告書は、別のタブかウィンドウで日付を付けているところです。1分待ってからもう一度見てください。ここに表示されます。',
   'app.plant.datingPage.title': 'この記録は<plant></plant>のDNA報告書に日付を付けます',
   'app.plant.datingPage.holds':
-    '中身は報告書のSHA-256、検査報告書のコード、署名どおりのラボ名だけで、報告書そのものは入っていません。バッチに日付が付くと、その時点までに報告書が存在したことを、マーカーを誰にも見せずに示せます。',
+    '中身は、報告書のファイルから計算したコード、署名されたラボ名と報告書のコード（ある場合）、対象の記録の名前・ID・生産者または育成者・種名です。報告書そのものは入っていません。バッチに日付が付くと、その時点までに報告書が存在したことを、マーカーを誰にも見せずに示せます。',
   'app.plant.datingPage.recordDated': '記録の日付：{value}',
   'app.plant.datingPage.backup': '<b>バックアップを保存してください。</b>この記録の鍵は、この端末にしかありません。',
   'app.plant.datingPage.sealedBy': '封印した人',
@@ -368,6 +364,8 @@ export const plant = {
   'app.plant.anchor.chainClock': '（{when}、Midnightの時計による）',
   'app.plant.anchor.label': '鍵の日付スタンプ',
   'app.plant.anchor.notAvailable': 'このビルドでは使えません：{why}',
+  'app.plant.anchor.why':
+    '記録の日付付けは、Midnight上のバッチで自動的に行われます。そのためにこの手順は必要ありません。この手順は記録の鍵に日付を付けます。鍵の日付は、記録のライセンスを出すとき、または後で記録を保有していることを証明するときに必要です。約1分、無料です。いつでも行えます。鍵の日付は、この手順を行った日になります。',
   'app.plant.anchor.intro':
     'これにより、記録はネットワーク上にIDを持ち、そのIDとして振る舞えるのはこのブラウザだけになります。トランザクションはブラウザ自身が作って証明し、ネットワーク手数料はVeilCoreが払います。VeilCoreに見えるのは、ネットワークが公開する内容だけです。ウォレットも暗号資産も不要です。後で、求めた人に、このブロックの時点であなたの鍵が存在し、今もあなたが管理していることを示せます。',
   'app.plant.anchor.notKeeping':

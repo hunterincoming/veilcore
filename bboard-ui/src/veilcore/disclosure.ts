@@ -396,9 +396,66 @@ export const sendGrant = async (r: StrainRecord, show: readonly DisclosureKey[])
  */
 export const keepSealedGrant = async (r: StrainRecord): Promise<boolean> => {
   const ok = await sendGrant(r, sealedGrantOf(r) ?? []);
-  if (ok) clearGrantDifference(r.id);
+  if (ok) {
+    clearGrantDifference(r.id);
+    noteLink(r.id, 'made');
+  }
   return ok;
 };
+
+// Records whose link was tried and not taken: the choice is kept in the sealed copy before it is
+// published, so a choice alone doesn't say the registry took it. Written before the try and cleared
+// once the registry has stored it, so a refusal, a reload or a page closed half way never reads as
+// a link made (review of #431). This browser's own note: record ids, nothing else.
+const NOT_MADE_KEY = 'veilcore.link-not-made.v1';
+const notMadeHere = new Set<string>();
+const madeHere = new Set<string>();
+
+const readNotMade = (): string[] => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(NOT_MADE_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter(isString) : [];
+  } catch {
+    return [];
+  }
+};
+const noteLink = (id: string, state: 'not-made' | 'made' | 'gone'): void => {
+  notMadeHere.delete(id);
+  madeHere.delete(id);
+  if (state === 'not-made') notMadeHere.add(id);
+  if (state === 'made') madeHere.add(id);
+  const others = readNotMade().filter((x) => x !== id);
+  const next = state === 'not-made' ? [...others, id] : others;
+  try {
+    if (next.length) localStorage.setItem(NOT_MADE_KEY, JSON.stringify(next));
+    else localStorage.removeItem(NOT_MADE_KEY);
+  } catch {
+    /* storage unavailable: known for as long as this page is open */
+  }
+};
+/** The record is gone from this browser: so is the note about its link. */
+export const forgetLink = (id: string): void => noteLink(id, 'gone');
+
+/** The records with such a note in this browser now (records.ts refresh drops those that are gone). */
+export const linkNotes = (): string[] => readNotMade();
+
+/** The registry lists the holder's own choice as stored: a link saved in another browser counts here. */
+const linkIsStored = (id: string): void => {
+  if (!notMadeHere.has(id) && !readNotMade().includes(id)) return;
+  noteLink(id, 'made');
+  diffChanged();
+};
+
+/**
+ * Whether the holder has made a link for this record: the choice kept with it (or one from before
+ * records were locked, which the page asks about on its own), unless the registry never took it.
+ * Nothing is asked of the registry.
+ */
+export const linkMade = (r: StrainRecord): boolean =>
+  madeHere.has(r.id) ||
+  (!notMadeHere.has(r.id) &&
+    (sealedGrantOf(r) !== null || !!r.grantToConfirm?.length) &&
+    !readNotMade().includes(r.id));
 
 /**
  * Store the holder's choice as the record's grant. Replaces the previous one; [] withdraws
@@ -407,6 +464,18 @@ export const keepSealedGrant = async (r: StrainRecord): Promise<boolean> => {
  * stored, so the page never shows a link whose view the registry did not agree to.
  */
 export const saveGrant = async (
+  record: StrainRecord,
+  d: Disclosure,
+  shared?: readonly string[],
+): Promise<Grant | { error: string }> => {
+  // A failed change to a record already shared leaves its link as it was.
+  if (!linkMade(record)) noteLink(record.id, 'not-made');
+  const out = await storeGrant(record, d, shared);
+  if (!('error' in out)) noteLink(record.id, 'made');
+  return out;
+};
+
+const storeGrant = async (
   record: StrainRecord,
   d: Disclosure,
   shared?: readonly string[],
@@ -591,13 +660,17 @@ export const syncGrants = (
         continue;
       }
       if (differences.delete(r.id)) diffChanged();
+      if (show && g.forFingerprint === r.recordFingerprint) linkIsStored(r.id);
       if (!show || !show.some((k) => VALUE_KEYS.includes(k))) continue;
       const current = g.forFingerprint === r.recordFingerprint;
       const stored = current ? await storedValuesOf(g, key) : undefined;
       const wanted = await grantValuesNow(r, show, stored);
       if (current && !forced.has(r.id) && sameGrantValues(stored, wanted)) continue;
       try {
-        if ((await putGrant(r, show, wanted)).ok) sent++;
+        if ((await putGrant(r, show, wanted)).ok) {
+          sent++;
+          linkIsStored(r.id);
+        }
       } catch {
         /* tried again at the next sync */
       }

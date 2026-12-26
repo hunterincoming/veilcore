@@ -42,7 +42,7 @@ import { sealDocumentRecord } from '../../veilcore/seal-record';
 import { createRecord, isKeptOnDeviceOnly, tooLargeToSave, useRecords } from '../../veilcore/records';
 import { makeVaultIfSafe } from '../../veilcore/api-store';
 import { vaultNeedsBackup } from '../../veilcore/vault';
-import { forgetKeys } from '../../veilcore/record-keys';
+import { forgetUnusedKeys } from '../../veilcore/record-keys';
 import { isLabReportRecord } from '../stage/lab-report-notes';
 import { DEVICE_ONLY_RECORDS_ENABLED, DOCUMENT_CHAIN_ENABLED, DOCUMENT_RECORDS_ENABLED } from '../../config/network';
 import { DetailsFold } from '../DetailsFold';
@@ -577,7 +577,7 @@ export const DocumentNew: React.FC = () => {
       });
       id = sealed.id;
       if (tooLargeToSave(sealed)) {
-        forgetKeys(id);
+        forgetUnusedKeys(id);
         setError(t('app.sealed.tooLarge'));
         setBusy(false);
         return;
@@ -601,7 +601,7 @@ export const DocumentNew: React.FC = () => {
       }
       void navigate(`/record/${record.id}`);
     } catch (e) {
-      if (id && !created) forgetKeys(id);
+      if (id && !created) forgetUnusedKeys(id);
       setError(errorWords(e, tr));
       setBusy(false);
     }

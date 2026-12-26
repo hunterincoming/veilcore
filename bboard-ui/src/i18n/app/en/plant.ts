@@ -208,9 +208,7 @@ export const plant = {
   'app.plant.next.backup.action': 'Save my backup',
   'app.plant.next.dates.title': 'This record dates a DNA report',
   'app.plant.next.dates.why':
-    'It holds only the report’s SHA-256, its lab report code and the lab’s name as signed, never the report. When its batch is dated, it shows the report existed by then, without showing anyone the markers.',
-  'app.plant.next.stamp.why':
-    'Your record is dated by itself, in a batch on Midnight. You don’t need this step for that. This step dates your record’s key, which you need only to prove later that you hold the record, or to license it. About a minute, and free. You can do it any time.',
+    'It holds a code worked out from the report file, the lab’s signed name and report code if it has them, and the name, ID, breeder and species of the record it is for, never the report. When its batch is dated, it shows the report existed by then, without showing anyone the markers.',
   'app.plant.next.rejected.title': 'You turned this sample away',
   'app.plant.next.rejected.why':
     'Nothing was signed. VeilCore doesn’t tell the breeder: let them know yourself, so they can send another.',
@@ -261,14 +259,13 @@ export const plant = {
   'app.plant.next.sample.action': 'Send to a lab',
   'app.plant.next.dna.title': 'Get a DNA report for this plant',
   'app.plant.next.dna.why':
-    'A dated record shows a description existed. A DNA report (a lab’s DNA fingerprint of the plant) is what ties your record to the actual plant. Two ways to get one:',
+    'A dated record shows a description existed. A DNA report (a lab’s DNA fingerprint of the plant) is what ties your record to the actual plant.',
   'app.plant.next.dna.labTitle': 'Send a sample to a lab',
-  'app.plant.next.dna.labText':
-    'Make a lab code and send a sample with it. The lab’s DNA report comes back here, locked so only you can open it.',
+  'app.plant.next.dna.labText': 'The lab’s DNA report comes back here, locked so only you can open it.',
   'app.plant.next.dna.labSoon':
     'Getting the lab’s DNA report back here, locked so only you can open it, is coming to this site soon. For now, ask your lab for the report and save it here.',
   'app.plant.next.dna.haveTitle': 'Already have a DNA report?',
-  'app.plant.next.dna.haveText': 'Save it to this plant. It’s read on your device; the file is never uploaded.',
+  'app.plant.next.dna.haveText': 'It’s read on your device; the file is never uploaded.',
   'app.plant.next.dna.haveAction': 'Save a DNA report',
   'app.plant.next.date.title': 'Date this DNA report',
   'app.plant.next.date.why':
@@ -280,13 +277,13 @@ export const plant = {
   'app.plant.next.ready.title': 'This record is ready to use',
   'app.plant.next.ready.why':
     'A lab signed that it received a sample, and a DNA report is saved to this plant. You can send material onward or license it, with terms that apply to offspring declared from this record.',
-  'app.plant.next.ready.action': 'Start an agreement',
   'app.plant.next.backTo': 'Back to {name}',
   'app.plant.next.noCurrent.title': 'No current DNA report from {lab}',
   'app.plant.next.open.title': 'Open the lab report from {lab}',
   'app.plant.next.label': 'Next step',
-  'app.plant.next.stamp.title': 'Add the key date stamp, to prove later you hold it',
   'app.plant.next.stamp.action': 'Add the key date stamp',
+  'app.plant.next.share.title': 'Send someone the link to this record',
+  'app.plant.next.share.why': 'They can check it themselves in their browser. You choose what they see.',
   'app.plant.next.open.action': 'Open',
   'app.plant.chain.sealed': 'Sealed',
   'app.plant.chain.reportSaved': 'DNA report saved',
@@ -348,13 +345,14 @@ export const plant = {
   'app.plant.action.nextOrClones': 'Next generation or clones',
   'app.plant.action.nextOrClonesHint': 'A new record with this plant as its parent',
   // stage/DateLabReport.tsx and lab-report-date.ts
-  'app.plant.dated.refused': 'The registry didn’t save it ({reason}). Nothing was dated. Try again.',
+  'app.plant.dated.refused':
+    'VeilCore didn’t save the new record ({reason}). This browser keeps it and sends it again.',
   'app.plant.dated.line': 'DNA report dated: in <link></link> ({status})',
   'app.plant.dated.dated': 'dated {value}',
   'app.plant.dated.action': 'Date this DNA report',
   'app.plant.dated.why': 'So you can show this report existed by that date without showing anyone the markers.',
   'app.plant.dated.seals':
-    "Seals a small record with only the report's SHA-256, its lab report code and the lab's name as signed. The report stays with you. Its date comes when its batch is dated.",
+    'The new record holds a code worked out from the report file, the lab’s signed name and report code if it has them, and your record’s name, ID, breeder and species. The report itself isn’t sent.',
   'app.plant.dated.nameLabel': 'Name of the new record',
   'app.plant.dated.nameHelp':
     'Locked like the rest. A check link carries it only if you switch that on. Change it if you like.',
@@ -363,7 +361,7 @@ export const plant = {
   // stage/LabReportOverview.tsx: the page of a record that dates a lab report.
   'app.plant.datingPage.title': 'This record dates a DNA report for <plant></plant>',
   'app.plant.datingPage.holds':
-    "It holds only the report's SHA-256, its lab report code and the lab's name as signed, never the report. When its batch is dated, it shows the report existed by then, without showing anyone the markers.",
+    'It holds a code worked out from the report file, the lab’s signed name and report code if it has them, and the name, ID, breeder and species of the record it is for, never the report. When its batch is dated, it shows the report existed by then, without showing anyone the markers.',
   'app.plant.datingPage.recordDated': 'Record dated: {value}',
   'app.plant.datingPage.backup': "<b>Save your backup.</b> This record's key is only on this device.",
   'app.plant.datingPage.sealedBy': 'Sealed by',
@@ -379,6 +377,8 @@ export const plant = {
   'app.plant.anchor.chainClock': ' ({when}, Midnight’s clock)',
   'app.plant.anchor.label': 'Key date stamp',
   'app.plant.anchor.notAvailable': 'Not available in this build: {why}',
+  'app.plant.anchor.why':
+    'Your record is dated by itself, in a batch on Midnight. You don’t need this step for that. This step dates your record’s key, which you need to license the record or to prove later that you hold it. About a minute, and free. You can do it any time; the key’s date is the day you do it.',
   'app.plant.anchor.intro':
     'This gives the record an identity on the network that only this browser can act as. Your browser builds and proves the transaction itself; VeilCore pays the network fee and sees only what the network publishes. You need no wallet and no crypto. Later you can show someone who asks that your key existed by this block and that you still control it.',
   'app.plant.anchor.notKeeping':

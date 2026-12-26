@@ -258,7 +258,7 @@ describe('nothing private reaches the registry', () => {
       },
     });
     await settle();
-    const offer = await transfersMod.offerTransfer(now, 'lab', { quantity: S.quantity, note: S.note });
+    const offer = await transfersMod.offerTransfer(now, 'lab', { names: true, quantity: S.quantity, note: S.note });
     if ('error' in offer) throw new Error(offer.error);
     const code = transfersMod.shareCodeFor(offer.transferId, offer.claimCode, undefined, offer.offerKey);
     const parsed = transfersMod.parseShareCode(code);
@@ -949,6 +949,114 @@ describe('disclosure grants carry their values', () => {
     expect(await syncGrants(records.getRecord, [rec.id])).toBe(0);
     expect(sent.filter((r) => r.method === 'PUT')).toEqual([]);
     expect(grants.has(rec.id)).toBe(false);
+  });
+});
+
+describe('the note that a record’s link wasn’t saved', () => {
+  const KEY = 'veilcore.link-not-made.v1';
+  const noted = () => JSON.parse(local.get(KEY) ?? '[]') as string[];
+  const note = (...ids: string[]) => local.set(KEY, JSON.stringify(ids));
+  /** Two records the registry holds, then a page opened afresh. */
+  const twoSaved = async () => {
+    const { records } = await modules();
+    const a = records.createRecord(await plantInput({ strainName: 'A' }));
+    const b = records.createRecord(await plantInput({ strainName: 'B' }));
+    await vi.waitFor(() => expect(rows.size).toBe(2), { timeout: 5000 });
+    await settle();
+    vi.resetModules();
+    return { a: a.id, b: b.id, again: await modules() };
+  };
+
+  it('goes once a full read no longer lists the record (deleted in another browser); a listed one’s stays', async () => {
+    const { a, b, again } = await twoSaved();
+    note(a, b);
+    rows.delete(a);
+    await again.records.hydrate();
+    expect(noted()).toEqual([b]);
+  });
+
+  it('stays after a read that failed, was cut off, or had a row that couldn’t be read', async () => {
+    const { a, b, again } = await twoSaved();
+    note(a, b);
+    vi.stubGlobal('fetch', () => json({ error: 'down' }, 503));
+    await again.records.hydrate();
+    expect(noted()).toEqual([a, b]);
+    vi.stubGlobal('fetch', registry);
+    truncate = 1;
+    failPaging = true;
+    await again.records.hydrate();
+    expect(again.api.loadNoticeOf('veilcore.records.v1').truncated).toBe(true);
+    expect(noted()).toEqual([a, b]);
+    truncate = null;
+    rows.delete(a);
+    vi.stubGlobal('fetch', (u: string, i?: RequestInit) =>
+      new URL(u).pathname === '/api/records' && !i?.method
+        ? json([...rows.values(), { broken: true }])
+        : registry(u, i),
+    );
+    await again.records.hydrate();
+    expect(again.api.loadNoticeOf('veilcore.records.v1').unreadable).toBe(1);
+    expect(noted()).toEqual([a, b]);
+  });
+
+  it('stays with no holder key here (nothing was asked), and for a record waiting to be sent or kept on this device only', async () => {
+    const { records } = await modules({ noKey: true });
+    note('VEIL-X');
+    await records.hydrate();
+    expect(noted()).toEqual(['VEIL-X']);
+    const { a, again } = await twoSaved();
+    const outbox = await import('./outbox');
+    outbox.keepOnDevice([{ ...(await plantInput()), id: 'VEIL-DEVICE', deviceOnly: true }]);
+    expect(outbox.keptOnDeviceOnly('VEIL-DEVICE')).toBe(true);
+    vi.stubGlobal('fetch', (u: string, i?: RequestInit) =>
+      i?.method === 'PUT' ? json({ error: 'down' }, 503) : registry(u, i),
+    );
+    const waiting = again.records.createRecord(await plantInput({ strainName: 'Waiting' })).id;
+    await settle();
+    expect(outbox.inOutbox(waiting)).toBe(true);
+    note(a, 'VEIL-DEVICE', waiting, 'VEIL-GONE');
+    await again.records.hydrate();
+    expect(noted().sort()).toEqual([a, 'VEIL-DEVICE', waiting].sort());
+    // The waiting record is sent before the next test: nothing of this page's is left on its way.
+    vi.stubGlobal('fetch', registry);
+    await again.records.hydrate();
+    await vi.waitFor(() => expect(rows.has(waiting)).toBe(true), { timeout: 5000 });
+    await settle();
+  });
+
+  it('goes when the link was saved in another browser: the registry lists the choice the record keeps', async () => {
+    const { a, b, again } = await twoSaved();
+    const other = await import('./disclosure');
+    await again.records.hydrate();
+    await other.saveGrant(again.records.getRecord(a)!, other.disclosureFrom(['existence']));
+    await settle();
+    // This browser: its own try was refused earlier. The record it reads keeps the other one's choice.
+    vi.resetModules();
+    note(a, b);
+    const here = await modules();
+    const { linkMade } = await import('./disclosure');
+    await here.records.hydrate();
+    await settle();
+    expect(linkMade(here.records.getRecord(a)!)).toBe(true);
+    expect(linkMade(here.records.getRecord(b)!)).toBe(false);
+    expect(noted()).toEqual([b]);
+  });
+
+  it('stays when the registry lists no link, though the record keeps the choice', async () => {
+    const { a, again } = await twoSaved();
+    const other = await import('./disclosure');
+    await again.records.hydrate();
+    await other.saveGrant(again.records.getRecord(a)!, other.disclosureFrom(['existence']));
+    await settle();
+    grants.delete(a);
+    vi.resetModules();
+    note(a);
+    const here = await modules();
+    const { linkMade } = await import('./disclosure');
+    await here.records.hydrate();
+    await settle();
+    expect(linkMade(here.records.getRecord(a)!)).toBe(false);
+    expect(noted()).toEqual([a]);
   });
 });
 

@@ -58,10 +58,12 @@ describe('who a delivery is from', () => {
     dateCreated: '2026-10-01',
   } as unknown as StrainRecord;
   it('goes sealed in the offer, as the sender typed it, and the receiver reads it back', () => {
-    const offer = offerPlaintext(record, { from: 'Hilltop Seeds' });
+    const offer = offerPlaintext(record, { names: true, from: 'Hilltop Seeds' });
     expect(offer.from).toBe('Hilltop Seeds');
     expect(offerFieldsOf(offer).from).toBe('Hilltop Seeds');
-    expect(offerPlaintext(record, {}).from).toBeUndefined();
+    expect(offerPlaintext(record, { names: true }).from).toBeUndefined();
+    // Without the names, not who it is from either (sample-number.ts).
+    expect(offerPlaintext(record, { from: 'Hilltop Seeds' }).from).toBeUndefined();
   });
   it('Home says the sender’s name, not the sender’s record id, when the offer gave one', () => {
     const r = { receivedFrom: 'VEIL-SOURCE', loggedAt: 0, senderName: 'Hilltop Seeds' };

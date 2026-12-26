@@ -14,7 +14,7 @@ import { CANONICAL_ORIGIN } from '../../config/network';
 import { DISTINCT_SCHEMAS } from '../../veilcore/marker-claims';
 import { sealDocumentRecord } from '../../veilcore/seal-record';
 import { createRecord, useRecords } from '../../veilcore/records';
-import { forgetKeys } from '../../veilcore/record-keys';
+import { forgetUnusedKeys } from '../../veilcore/record-keys';
 import { documentFieldsOf, type DocumentRecordLike } from '../../veilcore/document-profile';
 import type { DocumentFields } from '../../veilcore/document-link';
 import { schemaWords } from '../document/NumbersFields';
@@ -183,7 +183,7 @@ export const RequestProof: React.FC = () => {
         code: record.recordFingerprint ?? '',
       });
     } catch (e) {
-      if (id) forgetKeys(id);
+      if (id) forgetUnusedKeys(id);
       setError(errorWords(e, tr));
     } finally {
       setBusy(false);

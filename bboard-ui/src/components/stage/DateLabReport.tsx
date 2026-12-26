@@ -7,16 +7,25 @@ import React, { useId, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Link, Stack, TextField, Typography } from '@mui/material';
 import EventIcon from '@mui/icons-material/EventAvailableOutlined';
 import { Link as RouterLink } from 'react-router-dom';
-import { allRecords, createRecordSaved, hydrate, useRecords, type StrainRecord } from '../../veilcore/records';
+import {
+  allRecords,
+  createRecordSaved,
+  hydrate,
+  notSentToDate,
+  unsavedReason,
+  useRecords,
+  type StrainRecord,
+} from '../../veilcore/records';
 import { sealRecord, type SealedRecord } from '../../veilcore/seal-record';
-import { forgetKeys, keysFor } from '../../veilcore/record-keys';
+import { forgetUnusedKeys, keysFor } from '../../veilcore/record-keys';
 import { withTabLock } from '../../veilcore/tab-lock';
+import { useSaveProblem } from '../../veilcore/save-status';
 import type { SavedReport } from '../../veilcore/saved-report';
 import { useRecordDate } from '../verify/useAnchorCheck';
 import { recordDateRow } from '../flow/plant-status-words';
 import { today } from '../flow/log-flow-state';
 import { rich, useT } from '../../i18n/app';
-import { enT } from '../../i18n/translate';
+import { enT, type Translator } from '../../i18n/translate';
 import {
   LAB_REPORT_NAME_MAX,
   SEALING_ELSEWHERE,
@@ -31,7 +40,11 @@ import {
 import { errorWords } from '../../i18n/error-words';
 import { SealConsent } from '../flow/SealConsent';
 
-/** Saved and answered by the registry; a refusal throws, so nothing half-made is shown. */
+/**
+ * Saved and answered by the registry; a refusal throws, and its words say what is true then: the new
+ * record stays in this browser and goes again with the next save or sync (records.ts settleOutbox,
+ * mergeOutbox), and dating the same report again finds it instead of making a second one.
+ */
 const createAndSave = async (sealed: SealedRecord): Promise<StrainRecord> => {
   const { record, result } = await createRecordSaved(sealed);
   const refused = result.refused.find((r) => r.id === record.id || r.id === '*');
@@ -45,7 +58,7 @@ const DEPS: DateLabReportDeps = {
   lock: withTabLock,
   seal: sealRecord,
   create: createAndSave,
-  forget: forgetKeys,
+  forget: forgetUnusedKeys,
   hasKeys: (id) => !!keysFor(id),
   marks: localMarks,
   now: Date.now,
@@ -59,8 +72,12 @@ const DEPS: DateLabReportDeps = {
 const DatedLine: React.FC<{ dating: StrainRecord }> = ({ dating }) => {
   const { proof, anchor } = useRecordDate(dating.recordFingerprint);
   const tr = useT();
-  const line = labReportDatedLine(dating.id, recordDateRow(proof, anchor));
-  const row = recordDateRow(proof, anchor, tr);
+  // Its proof code isn't at VeilCore yet: it waits for no batch.
+  const unsent = notSentToDate(dating.id);
+  const rowIn = (l: Translator) =>
+    recordDateRow(proof, anchor, l, unsent ? { value: l.t('app.plant.tie.notDated') } : undefined);
+  const line = labReportDatedLine(dating.id, rowIn(enT));
+  const row = rowIn(tr);
   const status =
     row.mark === 'done' || row.mark === 'testing' || row.mark === 'reported'
       ? tr.t('app.plant.dated.dated', { value: row.value })
@@ -109,6 +126,8 @@ export const useDateReport = (
   setName: (name: string) => void;
 } => {
   const records = useRecords();
+  // Drawn again when a later save goes through, for `stands` below.
+  useSaveProblem();
   const tr = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -133,7 +152,10 @@ export const useDateReport = (
       setBusy(false);
     }
   };
-  return { facts, dating, busy, error, date, name, setName };
+  // Once the record dating it is on VeilCore (sent again, or stored although the answer was an
+  // error), a refusal said earlier isn't true any more.
+  const stands = !dating || unsavedReason(dating.id) !== undefined;
+  return { facts, dating, busy, error: stands ? error : undefined, date, name, setName };
 };
 
 /** The new record's public name, editable before it is sealed (round 4, F9). */

@@ -835,6 +835,15 @@ export const VerifyPage: React.FC = () => {
   });
   const name = nameCheck.state === 'none' ? undefined : displayName(nameCheck.name);
 
+  // Its own timestamp leads the card until its batch has a Midnight date.
+  const instantLeads = showsInstantHeadline({
+    fingerprint: !!result?.recordFingerprint,
+    bound,
+    tokens: instantTokens.length,
+    disagree: instant?.status === 'stamped' && instant.disagree,
+    conflict: instantRule.conflict,
+    anchorReported: proof !== 'checking' && proof.status === 'anchor-reported',
+  });
   // The one line at the top (verdict.ts): never kinder than the checks under it.
   const noneVerified =
     atts !== null &&
@@ -866,6 +875,7 @@ export const VerifyPage: React.FC = () => {
           testNetwork: isTestNetwork(reportedNetwork ?? NETWORK),
           stillTesting: v2Dated,
           reportedAt,
+          ...(instantLeads ? { timestampedAt: instantTokens[0].at } : {}),
         })
       : undefined;
   // "See the checks": closed for a new record, open by itself when a check failed or the link
@@ -1037,6 +1047,11 @@ export const VerifyPage: React.FC = () => {
                           sealed: !!result.recordFingerprint,
                           bound,
                           proof: proof === 'checking' ? 'checking' : proofStatusOf(proof),
+                          ...(verdict?.key === 'app.verify.verdict.notYet'
+                            ? { waiting: 'date' }
+                            : verdict?.key === 'app.verify.verdict.notYetStamped'
+                              ? { waiting: 'midnight' }
+                              : {}),
                         },
                         tr,
                       ),
@@ -1064,14 +1079,7 @@ export const VerifyPage: React.FC = () => {
                 Midnight date follows. The checks below list each one. */}
               {/* Only against the link's own proof code (TSA-2): otherwise the proof code is the
                 registry's report, and so would the line be. The checks list says it unbound. */}
-              {showsInstantHeadline({
-                fingerprint: !!result.recordFingerprint,
-                bound,
-                tokens: instantTokens.length,
-                disagree: instant?.status === 'stamped' && instant.disagree,
-                conflict: instantRule.conflict,
-                anchorReported: proof !== 'checking' && proof.status === 'anchor-reported',
-              }) && (
+              {instantLeads && (
                 <Typography variant="body2" sx={{ mb: 2 }} data-instant-stamp="">
                   {instantLines(instant, false, tr)[0]}
                 </Typography>

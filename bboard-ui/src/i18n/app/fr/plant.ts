@@ -209,9 +209,7 @@ export const plant = {
   'app.plant.next.backup.action': 'Enregistrer ma sauvegarde',
   'app.plant.next.dates.title': 'Cet enregistrement date un rapport ADN',
   'app.plant.next.dates.why':
-    'Il ne contient que le SHA-256 du rapport, son code de rapport de laboratoire et le nom du laboratoire tel que signé, jamais le rapport. Quand son lot est daté, il montre que le rapport existait déjà à ce moment-là, sans montrer les marqueurs à personne.',
-  'app.plant.next.stamp.why':
-    'Votre enregistrement est daté tout seul, dans un lot sur Midnight. Cette étape n’est pas nécessaire pour cela. Elle date la clé de votre enregistrement, dont vous n’avez besoin que pour prouver plus tard que vous le détenez, ou pour le concéder sous licence. Environ une minute, et gratuit. Vous pouvez le faire à tout moment.',
+    'Il contient un code calculé à partir du fichier du rapport, le nom signé du laboratoire et le code du rapport s’il en a, et le nom, l’identifiant, l’éleveur ou l’obtenteur et l’espèce de l’enregistrement concerné, jamais le rapport. Quand son lot est daté, il montre que le rapport existait déjà à ce moment-là, sans montrer les marqueurs à personne.',
   'app.plant.next.rejected.title': 'Vous avez refusé cet échantillon',
   'app.plant.next.rejected.why':
     'Rien n’a été signé. VeilCore ne prévient pas l’obtenteur : informez-le vous-même, pour qu’il puisse en envoyer un autre.',
@@ -262,15 +260,14 @@ export const plant = {
   'app.plant.next.sample.action': 'Envoyer à un laboratoire',
   'app.plant.next.dna.title': 'Obtenez un rapport ADN de cette plante',
   'app.plant.next.dna.why':
-    'Un enregistrement daté montre qu’une description existait. Un rapport ADN (l’empreinte génétique de la plante faite par un laboratoire) est ce qui lie votre enregistrement à la plante réelle. Deux façons d’en obtenir un :',
+    'Un enregistrement daté montre qu’une description existait. Un rapport ADN (l’empreinte génétique de la plante faite par un laboratoire) est ce qui lie votre enregistrement à la plante réelle.',
   'app.plant.next.dna.labTitle': 'Envoyer un échantillon à un laboratoire',
   'app.plant.next.dna.labText':
-    'Créez un code laboratoire et envoyez un échantillon avec. Le rapport ADN du laboratoire revient ici, verrouillé pour que vous seul puissiez l’ouvrir.',
+    'Le rapport ADN du laboratoire revient ici, verrouillé pour que vous seul puissiez l’ouvrir.',
   'app.plant.next.dna.labSoon':
     'Recevoir ici le rapport ADN du laboratoire, verrouillé pour que vous seul puissiez l’ouvrir, arrive bientôt sur ce site. Pour l’instant, demandez le rapport à votre laboratoire et enregistrez-le ici.',
   'app.plant.next.dna.haveTitle': 'Vous avez déjà un rapport ADN ?',
-  'app.plant.next.dna.haveText':
-    'Enregistrez-le sur cette plante. Il est lu sur votre appareil ; le fichier n’est jamais envoyé.',
+  'app.plant.next.dna.haveText': 'Il est lu sur votre appareil ; le fichier n’est jamais envoyé.',
   'app.plant.next.dna.haveAction': 'Enregistrer un rapport ADN',
   'app.plant.next.date.title': 'Datez ce rapport ADN',
   'app.plant.next.date.why':
@@ -282,13 +279,14 @@ export const plant = {
   'app.plant.next.ready.title': 'Cet enregistrement est prêt à servir',
   'app.plant.next.ready.why':
     'Un laboratoire a signé avoir reçu un échantillon, et un rapport ADN est enregistré sur cette plante. Vous pouvez transmettre du matériel ou accorder une licence, avec des conditions qui s’appliquent à la descendance déclarée à partir de cet enregistrement.',
-  'app.plant.next.ready.action': 'Commencer un accord',
   'app.plant.next.backTo': 'Retour à {name}',
   'app.plant.next.noCurrent.title': 'Aucun rapport ADN en vigueur de {lab}',
   'app.plant.next.open.title': 'Ouvrir le rapport de laboratoire de {lab}',
   'app.plant.next.label': 'Étape suivante',
-  'app.plant.next.stamp.title': 'Ajoutez l’horodatage de la clé pour prouver que vous détenez l’enregistrement',
   'app.plant.next.stamp.action': 'Ajouter l’horodatage de la clé',
+  'app.plant.next.share.title': 'Envoyez à quelqu’un le lien de cet enregistrement',
+  'app.plant.next.share.why':
+    'Cette personne peut le vérifier elle-même dans son navigateur. Vous choisissez ce qu’elle voit.',
   'app.plant.next.open.action': 'Ouvrir',
   'app.plant.chain.sealed': 'Scellé',
   'app.plant.chain.reportSaved': 'Rapport ADN enregistré',
@@ -348,14 +346,15 @@ export const plant = {
     'Un nouvel enregistrement avec cette plante comme parent. Scellez chaque étape au moment où elle a lieu.',
   'app.plant.action.nextOrClones': 'Génération suivante ou boutures',
   'app.plant.action.nextOrClonesHint': 'Un nouvel enregistrement avec cette plante comme parent',
-  'app.plant.dated.refused': 'Le registre ne l’a pas enregistré ({reason}). Rien n’a été daté. Réessayez.',
+  'app.plant.dated.refused':
+    'VeilCore n’a pas conservé le nouvel enregistrement ({reason}). Ce navigateur le garde et le renverra.',
   'app.plant.dated.line': 'Rapport ADN daté : dans <link></link> ({status})',
   'app.plant.dated.dated': 'daté {value}',
   'app.plant.dated.action': 'Dater ce rapport ADN',
   'app.plant.dated.why':
     'Pour pouvoir montrer que ce rapport existait déjà à cette date sans montrer les marqueurs à personne.',
   'app.plant.dated.seals':
-    'Scelle un petit enregistrement contenant seulement le SHA-256 du rapport, son code de rapport de laboratoire et le nom du laboratoire tel que signé. Le rapport reste chez vous. Sa date vient quand son lot est daté.',
+    'Le nouvel enregistrement contient un code calculé à partir du fichier du rapport, le nom signé du laboratoire et le code du rapport s’il en a, et le nom, l’identifiant, l’éleveur ou l’obtenteur et l’espèce de votre enregistrement. Le rapport n’est pas envoyé.',
   'app.plant.dated.nameLabel': 'Nom du nouvel enregistrement',
   'app.plant.dated.nameHelp':
     'Verrouillé comme le reste. Un lien de vérification ne le porte que si vous l’activez. Modifiez-le si vous le souhaitez.',
@@ -363,7 +362,7 @@ export const plant = {
     'Ce rapport ADN est en train d’être daté dans un autre onglet ou une autre fenêtre. Attendez une minute, puis regardez de nouveau : il apparaîtra ici.',
   'app.plant.datingPage.title': 'Cet enregistrement date un rapport ADN pour <plant></plant>',
   'app.plant.datingPage.holds':
-    'Il ne contient que le SHA-256 du rapport, son code de rapport de laboratoire et le nom du laboratoire tel que signé, jamais le rapport. Quand son lot est daté, il montre que le rapport existait déjà à ce moment-là, sans montrer les marqueurs à personne.',
+    'Il contient un code calculé à partir du fichier du rapport, le nom signé du laboratoire et le code du rapport s’il en a, et le nom, l’identifiant, l’éleveur ou l’obtenteur et l’espèce de l’enregistrement concerné, jamais le rapport. Quand son lot est daté, il montre que le rapport existait déjà à ce moment-là, sans montrer les marqueurs à personne.',
   'app.plant.datingPage.recordDated': 'Enregistrement daté : {value}',
   'app.plant.datingPage.backup':
     '<b>Enregistrez votre sauvegarde.</b> La clé de cet enregistrement n’est que sur cet appareil.',
@@ -380,6 +379,8 @@ export const plant = {
   'app.plant.anchor.chainClock': ' ({when}, selon l’horloge de Midnight)',
   'app.plant.anchor.label': 'Horodatage de la clé',
   'app.plant.anchor.notAvailable': 'Indisponible dans cette version : {why}',
+  'app.plant.anchor.why':
+    'Votre enregistrement est daté tout seul, dans un lot sur Midnight. Cette étape n’est pas nécessaire pour cela. Elle date la clé de votre enregistrement, dont vous avez besoin pour le concéder sous licence ou pour prouver plus tard que vous le détenez. Environ une minute, et gratuit. Vous pouvez le faire à tout moment ; la date de la clé est le jour où vous le faites.',
   'app.plant.anchor.intro':
     'Cela donne à l’enregistrement une identité sur le réseau au nom de laquelle seul ce navigateur peut agir. Votre navigateur construit et prouve lui-même la transaction ; VeilCore paie les frais du réseau et ne voit que ce que le réseau publie. Vous n’avez besoin ni de portefeuille ni de cryptomonnaie. Plus tard, vous pourrez montrer à qui vous le demande que votre clé existait à ce bloc et que vous la contrôlez toujours.',
   'app.plant.anchor.notKeeping':

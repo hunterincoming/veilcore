@@ -201,6 +201,8 @@ export const sealed = {
   'app.sealed.linksDeletedOpen': 'L’ouvrir',
   'app.sealed.unsaved.linksDeleted':
     'Cette correction nomme un enregistrement que son détenteur a supprimé, donc VeilCore ne l’enregistrera pas. Elle n’est gardée que dans ce navigateur. Abandonnez-la ici.',
+  'app.sealed.unsaved.tooLarge':
+    'Cet enregistrement est trop volumineux pour VeilCore ; il n’est donc gardé que dans ce navigateur. Pour l’enregistrer, créez-en un nouveau avec des notes plus courtes.',
   'app.sealed.unsaved.shortRetry': 'Pas encore enregistré',
   'app.sealed.unsaved.discardConfirm':
     'Abandonner ce que ce navigateur garde pour cet enregistrement ? Ce n’est pas sur VeilCore, donc impossible à récupérer.',

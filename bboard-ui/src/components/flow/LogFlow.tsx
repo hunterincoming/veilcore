@@ -66,7 +66,7 @@ import { useOfflineState } from '../../offline/register';
 import { goesWords, instantLinesHere, sealedHereWords } from '../offline/offline-words';
 import { sealAnimalRecord, sealRecord, sealStrainRecord } from '../../veilcore/seal-record';
 import { localStamp } from '../../veilcore/time';
-import { forgetKeys, keysFor, storageKeeps, useRecordKeys } from '../../veilcore/record-keys';
+import { forgetUnusedKeys, keysFor, storageKeeps, useRecordKeys } from '../../veilcore/record-keys';
 import { REAL_CHAIN, chainNotReady } from '../../veilcore/chain/config';
 import { useKeyStamp } from '../chain/useKeyStamp';
 import { reloadToRetryStamp } from '../../veilcore/chain/key-stamp';
@@ -1031,7 +1031,7 @@ const Review: React.FC<{
       id = sealed.id;
       // Too large to save (CONTRACT.md #21): said here, with everything typed still in the form.
       if (tooLargeToSave(sealed)) {
-        forgetKeys(id);
+        forgetUnusedKeys(id);
         setError(t('app.sealed.tooLarge'));
         setBusy(false);
         return;
@@ -1043,7 +1043,7 @@ const Review: React.FC<{
     } catch (e) {
       // Forget the keys only if no record was made with them; once it exists, its key is the
       // only way to prove holding it.
-      if (id && !created) forgetKeys(id);
+      if (id && !created) forgetUnusedKeys(id);
       setError(errorWords(e, tr));
       setBusy(false);
     }
