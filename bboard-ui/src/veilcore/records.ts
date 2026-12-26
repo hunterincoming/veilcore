@@ -1578,6 +1578,12 @@ export const recordSecretSaved = async (
 
 /** The registry's words for a row locked with another vault key than the holder's rows there. */
 const OTHER_KEY = /different vault key/;
+/** This browser's own refusals of what a record holds (api-store.ts sealForSave). */
+const CONTENTS_REFUSED = new Set<AppKey>([
+  'app.sealed.refuse.tooLarge',
+  'app.sealed.refuse.mismatch',
+  'app.sealed.refuse.namesKept',
+]);
 /** Kept records whose last refusal sending again can't change by itself (unsavedReason says which). */
 const cantSave = new Map<string, 'key' | 'tooLarge'>();
 
@@ -1601,12 +1607,18 @@ const settleOutbox = (result: SaveResult): void => {
     if (why) cantSave.set(r.id, why);
     else cantSave.delete(r.id);
   }
-  const refusedIds = result.refused.filter((r) => r.id !== '*').map((r) => r.id);
-  takeFromOutbox(
-    refusedIds.filter((id) => registryHasContents(RECORDS_KEY, id) && rowStateOf(RECORDS_KEY, id) !== 'locked'),
-  );
+  const letGo = (id: string) => registryHasContents(RECORDS_KEY, id) && rowStateOf(RECORDS_KEY, id) !== 'locked';
+  const byRow = result.refused.filter((r) => r.id !== '*');
+  takeFromOutbox(byRow.map((r) => r.id).filter(letGo));
+  // One that stays is kept as it is now, with what was added since (a DNA report saved to it). Not
+  // when what was added is itself why it can't go: then the copy kept before it stays.
+  const stays = byRow.filter((r) => r.id in here && !letGo(r.id) && !(r.words && CONTENTS_REFUSED.has(r.words)));
   const transient = result.offline || result.refused.some((r) => r.id === '*');
-  const keep = new Set([...(result.held ?? []), ...(transient ? (result.pending ?? []) : [])]);
+  const keep = new Set([
+    ...(result.held ?? []),
+    ...(transient ? (result.pending ?? []) : []),
+    ...stays.map((r) => r.id),
+  ]);
   putInOutbox(records.filter((r) => keep.has(r.id)));
 };
 

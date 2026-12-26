@@ -317,6 +317,33 @@ describe('a new record VeilCore refuses by row, again and again, is still here',
     expect(await c.run(() => c.m.records.unsavedReason(sealed.id))).toBeUndefined();
   });
 
+  it('a DNA report saved to it while it is refused stays with it, and goes when it is taken', async () => {
+    const { b } = await withPlant();
+    refuseNew();
+    const sealed = await b.run(() => b.m.seal.sealRecord({ ...PLANT, strainName: 'Second' }));
+    await b.run(async () => {
+      b.m.records.createRecord(sealed);
+      await settle(150);
+      b.m.records.pairDna(sealed.id, 'ab'.repeat(32), 'report.txt');
+      await settle(150);
+    });
+    await again(b);
+    expect(b.m.records.getRecord(sealed.id)?.dnaFingerprint).toBe('ab'.repeat(32));
+    // A change too large to go isn't kept over the copy that can.
+    await b.run(async () => {
+      b.m.records.pairDna(sealed.id, 'cd'.repeat(32), 'x'.repeat(270_000));
+      await settle(150);
+    });
+    await again(b);
+    expect(b.m.records.getRecord(sealed.id)?.dnaFingerprint).toBe('ab'.repeat(32));
+    reg.misbehave.fault = null;
+    reg.misbehave.rejectIds.clear();
+    await again(b);
+    await again(b);
+    expect(await b.run(() => b.m.records.unsavedReason(sealed.id))).toBeUndefined();
+    expect(b.m.records.getRecord(sealed.id)?.dnaFingerprint).toBe('ab'.repeat(32));
+  });
+
   it('the record dating a report, refused twice', async () => {
     const { b, plant, date } = await withPlant();
     refuseNew();
