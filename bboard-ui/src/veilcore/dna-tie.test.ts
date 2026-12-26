@@ -236,7 +236,7 @@ describe('the evidence bundle’s README.txt (bundle.ts tiedToPlantLines)', () =
   it('a lab-signed report, dated by its own record, and what it does and doesn’t show', () => {
     expect(tiedToPlantLines(ev(report), [sig()], 'VEIL-D1')).toEqual([
       `Tied to the plant: DNA report signed by a key calling itself “Test Lab” (not verified; key ${LAB}).`,
-      "A separate record, VEIL-D1, dates this DNA report's existence: it holds only the report's SHA-256. Its own evidence bundle has its date.",
+      "A separate record, VEIL-D1, dates this DNA report's existence: it holds the report's SHA-256, never the report itself. Its own evidence bundle has its date.",
       'A DNA report lets a lab compare a new test of a plant with it. It doesn’t show by itself that a plant matches.',
     ]);
   });

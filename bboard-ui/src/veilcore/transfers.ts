@@ -32,7 +32,7 @@ import { isStrain } from './strain-profile';
 import { noteSentTo, offerKeyInRecords, sentToName, type StrainRecord } from './records';
 import { registerCustodySummaries, type CustodySummaryEntry } from './disclosure';
 import { inOutbox, neverSend } from './outbox';
-import { rowStateOf } from './api-store';
+import { registryHasContents } from './api-store';
 import { originToSend, type OriginChoice } from './origin-travels';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
@@ -665,7 +665,7 @@ export const offerTransfer = async (
   // A record kept on this device only sends nothing but its proof code: never a sealed offer.
   if (neverSend(record)) return { error: enT.t('app.doc.local.staysHere') };
   // A record kept only in this browser (round 3, L1) isn't on VeilCore to send from.
-  if (inOutbox(record.id) && rowStateOf('veilcore.records.v1', record.id) === undefined) {
+  if (inOutbox(record.id) && !registryHasContents('veilcore.records.v1', record.id)) {
     return { error: enT.t('app.sealed.sendNotSaved') };
   }
   const offerKey = newOfferKey();

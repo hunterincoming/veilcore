@@ -62,6 +62,7 @@ import {
   olderRowsOf,
   onSealedStateChange,
   recordSealedBytes,
+  registryHasContents,
   registryHasProofCode,
   registryReadFor,
   lastLoadUnchanged,
@@ -1540,6 +1541,11 @@ export const recordSecretSaved = async (
 
 // ---- what this browser keeps for the registry (outbox.ts; round 3, L1, L11, L12) -------------
 
+/** The registry's words for a row locked with another vault key than the holder's rows there. */
+const OTHER_KEY = /different vault key/;
+/** Kept records whose last refusal sending again can't change by itself (unsavedReason says which). */
+const cantSave = new Map<string, 'key' | 'tooLarge'>();
+
 /**
  * After a save: what the registry took is no longer kept here; what was held for the backup,
  * or couldn't be sent (offline, a refusal of the whole save that isn't about the rows: no key
@@ -1547,13 +1553,23 @@ export const recordSecretSaved = async (
  * until the registry has it or the holder lets it go (discardUnsaved).
  */
 const settleOutbox = (result: SaveResult): void => {
-  const landed = (result.accepted ?? []).filter(inOutbox);
+  const here = outboxRecords(); // read once: a save can take hundreds
+  const landed = (result.accepted ?? []).filter((id) => id in here);
   takeFromOutbox(landed);
   if (landed.length) redraw(); // no longer "not saved yet", or "not dated yet"
+  for (const id of landed) cantSave.delete(id);
   // A change the registry refused by id, to a record it has, is its answer: not kept to send
-  // again (the registry's copy is read back). A new record stays kept whatever the answer.
+  // again (the registry's copy is read back). A new record stays kept whatever the answer, and
+  // however often: also once VeilCore has its proof code alone, or a copy this browser can't open.
+  for (const r of result.refused) {
+    const why = r.words === 'app.sealed.refuse.tooLarge' ? 'tooLarge' : OTHER_KEY.test(r.reason) ? 'key' : undefined;
+    if (why) cantSave.set(r.id, why);
+    else cantSave.delete(r.id);
+  }
   const refusedIds = result.refused.filter((r) => r.id !== '*').map((r) => r.id);
-  takeFromOutbox(refusedIds.filter((id) => rowStateOf(RECORDS_KEY, id) !== undefined));
+  takeFromOutbox(
+    refusedIds.filter((id) => registryHasContents(RECORDS_KEY, id) && rowStateOf(RECORDS_KEY, id) !== 'locked'),
+  );
   const transient = result.offline || result.refused.some((r) => r.id === '*');
   const keep = new Set([...(result.held ?? []), ...(transient ? (result.pending ?? []) : [])]);
   putInOutbox(records.filter((r) => keep.has(r.id)));
@@ -1910,11 +1926,13 @@ export const notSentToDate = (id: string): boolean => waitsToBeSent(id) && !regi
  * Whether anything a save refused is still kept here to be sent again (settleOutbox): then the save
  * bar can't say it was put back to what VeilCore holds.
  */
-export const refusedStillKept = (refused: readonly SaveRefusal[]): boolean =>
-  refused.some((r) => (r.id === '*' ? Object.keys(outboxRecords()).length > 0 : inOutbox(r.id)));
+export const refusedStillKept = (refused: readonly SaveRefusal[]): boolean => {
+  const here = outboxRecords();
+  return refused.some((r) => (r.id === '*' ? Object.keys(here).length > 0 : r.id in here));
+};
 
 /** Why a record is shown but not on the registry yet, or undefined when it is. */
-export type UnsavedReason = 'backup' | 'key' | 'retry' | 'linksDeleted';
+export type UnsavedReason = 'backup' | 'key' | 'retry' | 'linksDeleted' | 'tooLarge';
 export const unsavedReason = (id: string): UnsavedReason | undefined => {
   // A correction of a record its holder deleted: VeilCore will never take it.
   if (linksDeletedHere.has(id) && records.some((r) => r.id === id)) return 'linksDeleted';
@@ -1924,7 +1942,7 @@ export const unsavedReason = (id: string): UnsavedReason | undefined => {
   if (!inOutbox(id)) return undefined;
   if (vaultKeyIfAny() && vaultNeedsBackup()) return 'backup';
   if (!vaultKeyIfAny() && lockedRecords().some((l) => l.kid)) return 'key';
-  return 'retry';
+  return cantSave.get(id) ?? 'retry';
 };
 
 /**
@@ -1939,7 +1957,7 @@ export const unsavedReason = (id: string): UnsavedReason | undefined => {
 export type LetGo = 'undo' | 'delete' | 'discard' | 'unknown';
 export const letGoOf = (id: string): LetGo => {
   const row = rowStateOf(RECORDS_KEY, id);
-  if (row !== undefined && row !== 'dating') return 'undo';
+  if (registryHasContents(RECORDS_KEY, id)) return 'undo';
   // A proof code this page saw reach VeilCore needs no read to know it must not be discarded.
   if (row === 'dating' || registryHasProofCode(id)) return 'delete';
   if (!registryReadFor(RECORDS_KEY)) return 'unknown';
@@ -2326,6 +2344,7 @@ export const createRecordSaved = async (
   const refusal = planGate(1, waitingHere());
   if (refusal) throw new Error(enT.t(refusal));
   const record: StrainRecord = withNameSalt({ licenseIds: [], ...input, id: input.id ?? newRecordId() });
+  if (tooLargeToSave(record)) throw new Error(enT.t('app.sealed.tooLarge'));
   keepDataIfFirst(records.length);
   records = [record, ...records];
   holderKey();

@@ -1858,7 +1858,7 @@ export const tiedToPlantLines = (ev: Evidence, sigs: readonly SignatureLine[], d
   if (isTied(tie)) {
     out.push(
       datedBy
-        ? `A separate record, ${datedBy}, dates this DNA report's existence: it holds only the report's SHA-256. Its own evidence bundle has its date.`
+        ? `A separate record, ${datedBy}, dates this DNA report's existence: it holds the report's SHA-256, never the report itself. Its own evidence bundle has its date.`
         : "Nothing dates this DNA report yet: it was saved after sealing, so this record's batch doesn't date it.",
     );
     out.push(dnaTieMeaning(en));

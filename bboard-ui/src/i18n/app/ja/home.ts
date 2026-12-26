@@ -129,7 +129,7 @@ export const home = {
   'app.home.saveProblem.unreachable':
     'VeilCoreに接続できなかったため、最新の{what}はまだそこに保存されていません。このブラウザに保管され、次の保存時にもう一度送信されます。',
   'app.home.saveProblem.kept':
-    'レジストリが{what}の一部を保存しませんでした。新しいものはこのブラウザに残り、もう一度送られます：{list}',
+    'レジストリが{what}の一部を保存しませんでした。新しいものはこのブラウザに残ります：{list}',
   'app.home.saveProblem.text': 'レジストリが{what}の一部を保存しなかったため、レジストリにある内容に戻しました：{list}',
   'app.home.sort.recent': '新しい順',
   'app.home.sort.oldest': '古い順',

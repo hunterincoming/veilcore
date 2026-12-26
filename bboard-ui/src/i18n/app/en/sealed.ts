@@ -202,6 +202,8 @@ export const sealed = {
   'app.sealed.linksDeletedOpen': 'Open it',
   'app.sealed.unsaved.linksDeleted':
     'This correction names a record its holder deleted, so VeilCore won’t save it. It’s kept only in this browser. Let it go here.',
+  'app.sealed.unsaved.tooLarge':
+    'This record is too large for VeilCore to save, so it’s kept only in this browser. To have it saved, make a new one with shorter notes.',
   'app.sealed.unsaved.shortRetry': 'Not saved yet',
   'app.sealed.unsaved.discardConfirm':
     'Let go of what this browser keeps for this record? It isn’t on VeilCore, so it can’t be brought back.',

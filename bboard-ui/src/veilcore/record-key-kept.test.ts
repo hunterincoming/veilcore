@@ -28,6 +28,17 @@ beforeEach(() => {
   stubWebLocks();
 });
 
+const PLANT = {
+  strainName: 'Harbour Pippin',
+  bredBy: 'Test Breeder',
+  dateCreated: '2026-12-01',
+  notes: '',
+  parents: [],
+  photoFingerprints: [],
+  refId: '',
+  taxon: '',
+  breedingMethod: '',
+};
 const SHA = '3f'.repeat(32);
 const answer = (status: number) =>
   new Response(JSON.stringify({ error: `answered ${String(status)}` }), {
@@ -57,17 +68,7 @@ const withPlant = async (name = 'A') => {
     holder = b.m.holder.holderKey();
     b.m.vault.mintVault();
     b.m.vault.markVaultBackedUp();
-    const sealed = await b.m.seal.sealRecord({
-      strainName: 'Harbour Pippin',
-      bredBy: 'Test Breeder',
-      dateCreated: '2026-12-01',
-      notes: '',
-      parents: [],
-      photoFingerprints: [],
-      refId: '',
-      taxon: '',
-      breedingMethod: '',
-    });
+    const sealed = await b.m.seal.sealRecord(PLANT);
     return (await b.m.records.createRecordSaved(sealed)).record;
   });
   const deps = {
@@ -258,12 +259,124 @@ describe('undoing keys (record-keys.ts forgetUnusedKeys)', () => {
   });
 
   it('only a deletion or the holder’s own choice removes keys outright', () => {
+    // The bare name, not a call: the first bug handed it over (`forget: forgetKeys`). Comments may name it.
+    const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
     const src = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
     const users = (fs.readdirSync(src, { recursive: true }) as string[])
       .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
-      .filter((f) => /\bforgetKeys\(/.test(fs.readFileSync(path.join(src, f), 'utf8')))
+      .filter((f) => /\bforgetKeys\b/.test(code(fs.readFileSync(path.join(src, f), 'utf8'))))
       .map((f) => f.replace(/\\/g, '/'))
       .sort();
     expect(users).toEqual(['components/chain/RecordKeysPanel.tsx', 'veilcore/record-keys.ts', 'veilcore/records.ts']);
+  });
+});
+
+describe('a new record VeilCore refuses by row, again and again, is still here', () => {
+  /** Refuse these rows until told otherwise; the proof code alone still goes. */
+  const refuseNew = () => {
+    reg.misbehave.fault = (m, p, body) => {
+      if (isSave(m, p))
+        for (const r of JSON.parse(body) as { id: string }[])
+          if (!reg.records.get(r.id)?.sealed) reg.misbehave.rejectIds.add(r.id);
+      return undefined;
+    };
+  };
+  const again = (b: Browser) =>
+    b.run(async () => {
+      await b.m.records.hydrate();
+      await settle(120);
+    });
+
+  it('a plain new plant, refused four times and reopened: same record, nonce and key, then saved', async () => {
+    const { b } = await withPlant();
+    refuseNew();
+    const sealed = await b.run(() => b.m.seal.sealRecord({ ...PLANT, strainName: 'Second' }));
+    await b.run(async () => {
+      b.m.records.createRecord(sealed);
+      await settle(120);
+    });
+    // The proof code went by itself: VeilCore holds that and nothing else.
+    for (let i = 0; i < 3; i++) await again(b);
+    expect(await b.run(() => b.m.api.rowStateOf('veilcore.records.v1', sealed.id))).toBe('dating');
+    expect(b.m.records.getRecord(sealed.id)?.nonce).toBe(sealed.nonce);
+    expect(await b.run(() => b.m.outbox.inOutbox(sealed.id))).toBe(true);
+    expect(await b.run(() => b.m.records.unsavedReason(sealed.id))).toBe('retry');
+
+    const c = await browser('reopened', {}, 'A');
+    await again(c);
+    await again(c);
+    expect(c.m.records.getRecord(sealed.id)?.nonce).toBe(sealed.nonce);
+    const key = await c.run(() => c.m.keys.keysFor(sealed.id));
+    expect(c.m.keys.keysFitRecord(key!, sealed)).toBe(true);
+    reg.misbehave.fault = null;
+    reg.misbehave.rejectIds.clear();
+    await again(c);
+    await again(c);
+    expect(reg.records.get(sealed.id)?.sealed).toBeTruthy();
+    expect(c.m.records.getRecord(sealed.id)?.nonce).toBe(sealed.nonce);
+    expect(await c.run(() => c.m.records.unsavedReason(sealed.id))).toBeUndefined();
+  });
+
+  it('the record dating a report, refused twice', async () => {
+    const { b, plant, date } = await withPlant();
+    refuseNew();
+    await expect(date()).rejects.toThrow('refused for this test');
+    const kept = (await datingOf(b, plant.id))!;
+    await again(b);
+    await again(b);
+    expect((await datingOf(b, plant.id))?.nonce).toBe(kept.nonce);
+    expect(await b.run(() => b.m.keys.keysFor(kept.id))).toBeDefined();
+  });
+
+  it('a change to a record VeilCore has, refused: its copy there is shown, nothing is kept to send', async () => {
+    const { b, plant } = await withPlant();
+    reg.misbehave.rejectIds.add(plant.id);
+    await b.run(async () => {
+      b.m.records.pairDna(plant.id, 'ab'.repeat(32), 'r.txt');
+      await settle(120);
+    });
+    expect(await b.run(() => b.m.outbox.inOutbox(plant.id))).toBe(false);
+    expect(b.m.records.getRecord(plant.id)).toBeDefined();
+  });
+
+  it('a browser with another vault key: kept, and said as the missing key, not as sent again', async () => {
+    const { b, plant } = await withPlant();
+    const other = await browser('other key');
+    const sealed = await other.run(async () => {
+      other.m.holder.setHolderKey(holder);
+      other.m.vault.mintVault();
+      other.m.vault.markVaultBackedUp();
+      await other.m.records.hydrate();
+      const s = await other.m.seal.sealRecord({ ...PLANT, strainName: 'Made elsewhere' });
+      other.m.records.createRecord(s);
+      await settle(120);
+      return s;
+    });
+    await again(other);
+    await again(other);
+    expect(other.m.records.getRecord(sealed.id)?.nonce).toBe(sealed.nonce);
+    expect(await other.run(() => other.m.records.unsavedReason(sealed.id))).toBe('key');
+    expect(other.m.saveStatus.saveProblemNow()?.refused.map((r) => r.id)).toContain(sealed.id);
+    expect(b.m.records.getRecord(plant.id)).toBeDefined();
+  });
+
+  it('too large once its keys are in it: refused before it is made; one already kept stays, and is said so', async () => {
+    const { b } = await withPlant();
+    const big = await b.run(() => b.m.seal.sealRecord({ ...PLANT, strainName: 'Long', notes: 'x'.repeat(261_789) }));
+    const { nameSalt: _s, ...bare } = big;
+    void _s;
+    expect(b.m.records.tooLargeToSave(bare)).toBe(true);
+    await b.run(() => expect(() => b.m.records.createRecord(big)).toThrow(/too large to save/));
+    await b.run(() => expect(b.m.records.createRecordSaved(big)).rejects.toThrow(/too large to save/));
+    expect(b.m.records.getRecord(big.id)).toBeUndefined();
+    // One an earlier version of the site let through.
+    await b.run(() => b.m.outbox.putInOutbox([{ ...big, licenseIds: [] }]));
+    for (let i = 0; i < 3; i++) await again(b);
+    expect(b.m.records.getRecord(big.id)?.nonce).toBe(big.nonce);
+    expect(await b.run(() => b.m.records.unsavedReason(big.id))).toBe('tooLarge');
+  });
+
+  it('the notice promises only what holds for every one of them', () => {
+    expect(appEn['app.home.saveProblem.kept']).toMatch(/New ones stay in this browser: \{list\}$/);
   });
 });

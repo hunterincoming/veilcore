@@ -196,6 +196,8 @@ export const sealed = {
   'app.sealed.linksDeletedOpen': 'Abrirla',
   'app.sealed.unsaved.linksDeleted':
     'Esta corrección nombra un registro que su titular eliminó, así que VeilCore no la guardará. Solo se guarda en este navegador. Descártela aquí.',
+  'app.sealed.unsaved.tooLarge':
+    'Este registro es demasiado grande para que VeilCore lo guarde, así que solo se conserva en este navegador. Para guardarlo, cree uno nuevo con notas más cortas.',
   'app.sealed.unsaved.shortRetry': 'Aún no se guardó',
   'app.sealed.unsaved.discardConfirm':
     '¿Descartar lo que este navegador conserva para este registro? No está en VeilCore, así que no se puede recuperar.',

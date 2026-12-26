@@ -202,6 +202,8 @@ export const sealed = {
   'app.sealed.linksDeletedOpen': 'Öffnen',
   'app.sealed.unsaved.linksDeleted':
     'Diese Korrektur nennt einen Eintrag, den sein Inhaber gelöscht hat, daher speichert VeilCore sie nicht. Sie ist nur in diesem Browser gespeichert. Verwerfen Sie sie hier.',
+  'app.sealed.unsaved.tooLarge':
+    'Dieser Datensatz ist zu groß für VeilCore und bleibt daher nur in diesem Browser. Damit er gespeichert wird, erstellen Sie einen neuen mit kürzeren Notizen.',
   'app.sealed.unsaved.shortRetry': 'Noch nicht gespeichert',
   'app.sealed.unsaved.discardConfirm':
     'Das, was dieser Browser für diesen Datensatz aufbewahrt, verwerfen? Es ist nicht bei VeilCore und lässt sich nicht zurückholen.',
