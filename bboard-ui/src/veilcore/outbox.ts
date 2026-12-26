@@ -28,9 +28,6 @@ const SAMPLE_NUMBERS = 'veilcore.outbox-sample-numbers.v1';
 
 type PerHolder<T> = Record<string, Record<string, T>>;
 
-/** A browser that keeps nothing: this page's memory only. */
-const memory = new Map<string, unknown>();
-
 /**
  * What storage refused (full): what this page added or changed since, and what it let go, applied
  * over what storage holds at each read, so neither is lost from sight and another tab's writes stay.

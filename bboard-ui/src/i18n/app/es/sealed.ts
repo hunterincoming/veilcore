@@ -82,7 +82,7 @@ export const sealed = {
   'app.sealed.tooLarge':
     'Este registro es demasiado grande para guardarlo. Acorte sus notas e inténtelo de nuevo. No se perdió nada de lo que escribió.',
   'app.sealed.tooLargeForReport':
-    'Este registro está demasiado lleno para añadirle un informe de laboratorio, así que no se cambió nada. Para guardar el informe con él, haga un registro nuevo con notas más cortas.',
+    'Este registro está demasiado lleno para agregarle un informe de laboratorio, así que no se cambió nada. Para guardar el informe con él, haga un registro nuevo con notas más cortas.',
   'app.sealed.size.near': '{used} KB de {max} KB usados.',
   'app.sealed.size.over': 'Demasiado grande para guardarlo. Acorte las notas.',
   'app.sealed.older.pageTitle': 'Una copia anterior de este registro',
