@@ -22,6 +22,10 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   prove on Midnight that they hold it. A key made for a record is now undone only when that record
   is kept nowhere. The notice also no longer says a new record was put back, or that a report waits
   for a batch before its proof code has been sent.
+- A new record VeilCore refuses more than once stays in this browser. After the first refusal its
+  proof code was dated on its own, and the next refusal took that for VeilCore having the record and
+  dropped the only copy. One that is too large, or sealed in a browser with another key than your
+  records, says so instead of promising to send it again.
 - Sending a sample asks first who it is for. A lab gets a random sample number and the species, and no
   name, breeder, date, animal ID, breed, sex, strain reference or deposit number. A breeder or buyer
   gets the names, listed before they go. Either can be switched. When a record has permits or
