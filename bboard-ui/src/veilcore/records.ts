@@ -488,6 +488,15 @@ const notify = () => {
 };
 
 /**
+ * Draw the pages showing records again when only where a record is kept has changed: the same
+ * records, as a new list, or useRecords sees no change.
+ */
+const redraw = () => {
+  records = [...records];
+  notify();
+};
+
+/**
  * A record's keys removed from this browser (record-keys.ts forgetKeys): the same secret comes
  * out of every copy of the record this browser stores readable, so it is in no stored value
  * afterwards (removed-keys.test.ts):
@@ -1538,7 +1547,9 @@ export const recordSecretSaved = async (
  * until the registry has it or the holder lets it go (discardUnsaved).
  */
 const settleOutbox = (result: SaveResult): void => {
-  if (result.accepted?.length) takeFromOutbox(result.accepted);
+  const landed = (result.accepted ?? []).filter(inOutbox);
+  takeFromOutbox(landed);
+  if (landed.length) redraw(); // no longer "not saved yet", or "not dated yet"
   // A change the registry refused by id, to a record it has, is its answer: not kept to send
   // again (the registry's copy is read back). A new record stays kept whatever the answer.
   const refusedIds = result.refused.filter((r) => r.id !== '*').map((r) => r.id);
@@ -1812,7 +1823,7 @@ const dateFirst = (skip: readonly string[] = []): Promise<void> => {
     if ('error' in out) return; // offline or refused now: tried again with the next save or sync
     dropDeleted({ ok: true, refused: out.refused });
     if (await asCopies(out.refused)) notify();
-    if (out.dated.length) notify();
+    if (out.dated.length) redraw();
   })().finally(() => {
     dating = null;
   });
