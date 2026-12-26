@@ -74,13 +74,15 @@ export const sealed = {
     'Este archivo es de antes de que los registros se cifraran, así que no tiene su clave. Los registros cifrados desde entonces seguirán cifrados hasta que abra un archivo de copia de seguridad más reciente.',
   'app.sealed.refuse.backupFirst':
     'se guardó antes de que los registros se cifraran. Guarde una copia de seguridad y compruébela primero; después se podrán guardar los cambios',
-  'app.sealed.refuse.tooLarge': 'es demasiado grande para guardarlo. Acorte sus notas e inténtelo de nuevo',
+  'app.sealed.refuse.tooLarge': 'es demasiado grande para guardarlo. Haga uno nuevo con notas más cortas',
   'app.sealed.refuse.unknown':
     'No se pudo contactar con VeilCore para comprobar sus registros, así que no se guardó nada. Inténtelo de nuevo en un momento.',
   'app.sealed.refuse.cantStore':
     'este navegador no puede conservar la clave que cifra sus registros (una ventana privada o datos del sitio bloqueados), así que no se guardó nada',
   'app.sealed.tooLarge':
     'Este registro es demasiado grande para guardarlo. Acorte sus notas e inténtelo de nuevo. No se perdió nada de lo que escribió.',
+  'app.sealed.tooLargeForReport':
+    'Este registro está demasiado lleno para añadirle un informe de laboratorio, así que no se cambió nada. Para guardar el informe con él, haga un registro nuevo con notas más cortas.',
   'app.sealed.size.near': '{used} KB de {max} KB usados.',
   'app.sealed.size.over': 'Demasiado grande para guardarlo. Acorte las notas.',
   'app.sealed.older.pageTitle': 'Una copia anterior de este registro',
@@ -198,6 +200,8 @@ export const sealed = {
     'Esta corrección nombra un registro que su titular eliminó, así que VeilCore no la guardará. Solo se guarda en este navegador. Descártela aquí.',
   'app.sealed.unsaved.tooLarge':
     'Este registro es demasiado grande para que VeilCore lo guarde, así que solo se conserva en este navegador. Para guardarlo, cree uno nuevo con notas más cortas.',
+  'app.sealed.unsaved.memory':
+    'Aún no se guardó en VeilCore, y el almacenamiento de este navegador está lleno o bloqueado, así que solo está en esta página abierta. No la cierre ni la recargue: lo perdería. Libere espacio para que este navegador pueda conservarlo.',
   'app.sealed.unsaved.shortRetry': 'Aún no se guardó',
   'app.sealed.unsaved.discardConfirm':
     '¿Descartar lo que este navegador conserva para este registro? No está en VeilCore, así que no se puede recuperar.',

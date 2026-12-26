@@ -231,6 +231,18 @@ export const storageKeeps = (): boolean => {
   }
 };
 
+/** Keys storage refused, written down once it takes them. */
+export const keepPageKeys = (): void => {
+  if (Object.keys(sessionOnly).length === 0 || !writeAll(readAll())) return;
+  const stored = readStored();
+  sessionOnly = Object.fromEntries(
+    Object.entries(sessionOnly).filter(([id, k]) => stored[id]?.recordSecret !== k.recordSecret),
+  );
+};
+
+/** Whether this record's keys are only in this page's memory. */
+export const keysOnlyOnPage = (recordId: string): boolean => recordId in sessionOnly;
+
 export const keysFor = (recordId: string): RecordKeys | undefined => readAll()[recordId];
 
 /** The record's keys, made now if it has none. Never replaces existing keys. */

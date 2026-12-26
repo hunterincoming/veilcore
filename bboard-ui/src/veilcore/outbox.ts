@@ -31,24 +31,54 @@ type PerHolder<T> = Record<string, Record<string, T>>;
 /** A browser that keeps nothing: this page's memory only. */
 const memory = new Map<string, unknown>();
 
-const readAll = <T>(storageKey: string): PerHolder<T> => {
+/**
+ * What storage refused (full): what this page added or changed since, and what it let go, applied
+ * over what storage holds at each read, so neither is lost from sight and another tab's writes stay.
+ */
+const unsaved = new Map<string, { readonly set: PerHolder<unknown>; readonly removed: ReadonlySet<string> }>();
+
+const onDisk = <T>(storageKey: string): PerHolder<T> => {
   try {
     const raw = localStorage.getItem(storageKey);
-    if (raw === null) return (memory.get(storageKey) as PerHolder<T> | undefined) ?? {};
-    const v: unknown = JSON.parse(raw);
+    const v: unknown = raw === null ? {} : JSON.parse(raw);
     return isObject(v) ? (v as PerHolder<T>) : {};
   } catch {
-    return (memory.get(storageKey) as PerHolder<T> | undefined) ?? {};
+    return {};
   }
+};
+
+const readAll = <T>(storageKey: string): PerHolder<T> => {
+  const all = onDisk<T>(storageKey);
+  const u = unsaved.get(storageKey);
+  if (!u) return all;
+  for (const [h, m] of Object.entries(u.set)) all[h] = { ...all[h], ...(m as Record<string, T>) };
+  for (const entry of u.removed) {
+    const [h, id] = entry.split('\n');
+    if (all[h]) delete all[h][id];
+  }
+  return all;
 };
 
 const writeAll = <T>(storageKey: string, all: PerHolder<T>): void => {
   try {
     localStorage.setItem(storageKey, JSON.stringify(all));
-    memory.delete(storageKey);
+    unsaved.delete(storageKey);
   } catch {
-    memory.set(storageKey, all);
+    const disk = onDisk<T>(storageKey);
+    const set: PerHolder<unknown> = {};
+    const removed = new Set<string>();
+    for (const [h, m] of Object.entries(all))
+      for (const [id, v] of Object.entries(m)) if (!same(disk[h]?.[id], v)) (set[h] ??= {})[id] = v;
+    for (const [h, m] of Object.entries(disk))
+      for (const id of Object.keys(m)) if (!(all[h] && id in all[h])) removed.add(`${h}\n${id}`);
+    unsaved.set(storageKey, { set, removed });
   }
+};
+
+/** Whether the waiting copy of this record is only in this page's memory: closing the page loses it. */
+export const onlyOnPage = (id: string): boolean => {
+  const h = holderKeyIfAny()?.toLowerCase();
+  return !!h && !!unsaved.get(OUTBOX)?.set[h] && id in unsaved.get(OUTBOX)!.set[h];
 };
 
 /** The per-holder stores of this module, by storage name (all keyed by holder key, lower case). */
@@ -160,8 +190,103 @@ export const putInOutbox = (records: readonly Record<string, unknown>[]): void =
   const sendable = records.filter((r) => !neverSend(r) && !namesDeviceOnly(r));
   if (sendable.length === 0) return;
   const here = outboxRecords();
-  for (const r of sendable) if (isString(r.id)) here[r.id] = scrub(r);
+  for (const r of sendable)
+    if (isString(r.id)) {
+      const kept = scrub(withOtherTabs(r, here[r.id]));
+      here[r.id] = kept;
+      seen.set(r.id, kept);
+    }
   setMine(OUTBOX, here);
+};
+
+// ---- two tabs -------------------------------------------------------------------------------
+//
+// Every tab of this browser shares the queue, and each holds its own copy of the records. A tab
+// must never write its older copy over one another tab put here since, so each remembers the
+// copy it last wrote or took in (seen), and each record as its last load showed it (loaded).
+
+const seen = new Map<string, Record<string, unknown>>();
+const loaded = new Map<string, Record<string, unknown>>();
+
+/** The records as a load just showed them. */
+export const noteLoaded = (records: readonly Record<string, unknown>[]): void => {
+  loaded.clear();
+  for (const r of records) if (isString(r.id)) loaded.set(r.id, r);
+};
+
+/** This page has taken in this kept copy (records.ts mergeOutbox). */
+export const noteTaken = (id: string, kept: Record<string, unknown>): void => {
+  seen.set(id, kept);
+};
+
+/** Fields that only mean something together: a change to one is a change to all. */
+const TOGETHER = [['dnaFingerprint', 'dnaFileName', 'dnaPairedAt', 'dnaFileSha256', 'dnaResultId']];
+/** Lists and maps that only grow: what either tab added is kept. */
+const LISTS = new Set(['claims', 'twoClaims']);
+const MAPS = new Set(['sentTo', 'offerKeys', 'sampleNumbers']);
+
+/**
+ * `mine`, with what another tab changed in the kept copy since this page last had it: a field this
+ * page didn't change takes the kept copy's value; one both changed keeps this page's.
+ */
+const withOtherTabs = (
+  mine: Record<string, unknown>,
+  theirs: Record<string, unknown> | undefined,
+): Record<string, unknown> => {
+  const id = mine.id as string;
+  if (!theirs || same(theirs, seen.get(id))) return mine;
+  const base = seen.get(id) ?? loaded.get(id) ?? {};
+  const out: Record<string, unknown> = { ...mine };
+  const grouped = new Set(TOGETHER.flat());
+  const groups = [
+    ...TOGETHER,
+    ...Object.keys({ ...mine, ...theirs })
+      .filter((k) => !grouped.has(k))
+      .map((k) => [k]),
+  ];
+  for (const keys of groups) {
+    const changedHere = keys.some((k) => !same(mine[k], base[k]));
+    const changedThere = keys.some((k) => !same(theirs[k], base[k]));
+    if (!changedThere) continue;
+    const [k] = keys;
+    if (!changedHere) {
+      for (const f of keys) {
+        if (theirs[f] === undefined) delete out[f];
+        else out[f] = theirs[f];
+      }
+    } else if (LISTS.has(k) && Array.isArray(mine[k]) && Array.isArray(theirs[k])) {
+      const have = new Set((mine[k] as unknown[]).map((x) => JSON.stringify(x)));
+      out[k] = [...(mine[k] as unknown[]), ...(theirs[k] as unknown[]).filter((x) => !have.has(JSON.stringify(x)))];
+    } else if (MAPS.has(k) && isObject(mine[k]) && isObject(theirs[k])) {
+      out[k] = { ...(theirs[k] as object), ...(mine[k] as object) };
+    }
+  }
+  return out;
+};
+
+/**
+ * These records with what other tabs have put in their kept copies since: run before a save, so
+ * what is sent has it. The same list when nothing did.
+ */
+export const takeInOtherTabs = <T extends Record<string, unknown>>(records: T[]): T[] => {
+  const here = outboxRecords();
+  let changed = false;
+  const next = records.map((r) => {
+    const theirs = isString(r.id) ? here[r.id] : undefined;
+    if (!theirs || same(theirs, seen.get(r.id as string))) return r;
+    const merged = scrub(withOtherTabs(r, theirs)) as T;
+    seen.set(r.id as string, theirs);
+    if (same(merged, r)) return r;
+    changed = true;
+    return merged;
+  });
+  return changed ? next : records;
+};
+
+/** takeFromOutbox, only for copies still as they were `then` (when they were sent or examined). */
+export const takeUnchanged = (ids: readonly string[], then: Record<string, Record<string, unknown>>): void => {
+  const here = outboxRecords();
+  takeFromOutbox(ids.filter((id) => id in here && same(here[id], then[id])));
 };
 
 /** The registry has these now (or they were let go): no longer kept here. */

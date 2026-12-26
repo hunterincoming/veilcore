@@ -77,13 +77,16 @@ export const sealed = {
     'Ce fichier date d’avant le verrouillage des enregistrements, il ne contient donc pas leur clé. Les enregistrements verrouillés depuis restent verrouillés jusqu’à ce que vous ouvriez un fichier de sauvegarde plus récent.',
   'app.sealed.refuse.backupFirst':
     'il a été enregistré avant le verrouillage des enregistrements. Enregistrez d’abord une sauvegarde et vérifiez-la ; ses modifications pourront ensuite être enregistrées',
-  'app.sealed.refuse.tooLarge': 'il est trop volumineux pour être enregistré. Raccourcissez ses notes et réessayez',
+  'app.sealed.refuse.tooLarge':
+    'il est trop volumineux pour être enregistré. Créez-en un nouveau avec des notes plus courtes',
   'app.sealed.refuse.unknown':
     'VeilCore n’a pas pu être joint pour vérifier vos enregistrements, donc rien n’a été enregistré. Réessayez dans un instant.',
   'app.sealed.refuse.cantStore':
     'ce navigateur ne peut pas garder la clé qui verrouille vos enregistrements (une fenêtre privée, ou des données de site bloquées), donc rien n’a été enregistré',
   'app.sealed.tooLarge':
     'Cet enregistrement est trop volumineux pour être enregistré. Raccourcissez ses notes et réessayez. Rien de ce que vous avez saisi n’a été perdu.',
+  'app.sealed.tooLargeForReport':
+    'Cette fiche est trop pleine pour recevoir un rapport de laboratoire : rien n’a été modifié. Pour y joindre le rapport, créez une nouvelle fiche avec des notes plus courtes.',
   'app.sealed.size.near': '{used} Ko utilisés sur {max} Ko.',
   'app.sealed.size.over': 'Trop volumineux pour être enregistré. Raccourcissez les notes.',
   'app.sealed.older.pageTitle': 'Une copie plus ancienne de cet enregistrement',
@@ -203,6 +206,8 @@ export const sealed = {
     'Cette correction nomme un enregistrement que son détenteur a supprimé, donc VeilCore ne l’enregistrera pas. Elle n’est gardée que dans ce navigateur. Abandonnez-la ici.',
   'app.sealed.unsaved.tooLarge':
     'Cet enregistrement est trop volumineux pour VeilCore ; il n’est donc gardé que dans ce navigateur. Pour l’enregistrer, créez-en un nouveau avec des notes plus courtes.',
+  'app.sealed.unsaved.memory':
+    'Pas encore enregistré chez VeilCore, et le stockage de ce navigateur est plein ou bloqué : il n’est que sur cette page ouverte. Ne la fermez pas et ne la rechargez pas, vous le perdriez. Libérez de l’espace pour que ce navigateur puisse le conserver.',
   'app.sealed.unsaved.shortRetry': 'Pas encore enregistré',
   'app.sealed.unsaved.discardConfirm':
     'Abandonner ce que ce navigateur garde pour cet enregistrement ? Ce n’est pas sur VeilCore, donc impossible à récupérer.',
