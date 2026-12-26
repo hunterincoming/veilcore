@@ -17,6 +17,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+## 26 Dec 2026: veilcore.org release `27c577d`
+
 - When VeilCore doesn't take a new record that dates a DNA report, the record keeps its key. The
   record stayed in the browser and was sent again, but its key was deleted, so its holder could not
   prove on Midnight that they hold it. A key made for a record is now undone only when that record
