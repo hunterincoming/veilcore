@@ -2301,7 +2301,8 @@ export const createRecord = (input: NewRecordInput): StrainRecord => {
 /**
  * createRecord, with the save awaited: for a caller that must know the registry has the
  * record before it lets another tab go on (lab-report-date.ts). Shown at once, as
- * createRecord does; on a refusal the set is read back from the registry, so it goes.
+ * createRecord does; one the registry refused stays in this browser, with its key, and is sent
+ * again (settleOutbox, mergeOutbox).
  */
 export const createRecordSaved = async (
   input: NewRecordInput,

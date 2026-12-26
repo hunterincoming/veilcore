@@ -7,6 +7,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash, randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { home as homeDe } from '../src/i18n/app/de/home';
+import { home as homeEn } from '../src/i18n/app/en/home';
+import { home as homeEs } from '../src/i18n/app/es/home';
+import { home as homeFr } from '../src/i18n/app/fr/home';
+import { home as homeJa } from '../src/i18n/app/ja/home';
 import { plant as plantDe } from '../src/i18n/app/de/plant';
 import { plant as plantEn } from '../src/i18n/app/en/plant';
 import { plant as plantEs } from '../src/i18n/app/es/plant';
@@ -204,6 +209,7 @@ test('seal, see it is not tied to the plant, save a DNA report, see it tied, dat
   expectNoErrors(errors);
 });
 
+const HOME = { en: homeEn, de: homeDe, es: homeEs, fr: homeFr, ja: homeJa };
 const WORDS = { en: plantEn, de: plantDe, es: plantEs, fr: plantFr, ja: plantJa };
 /**
  * What main (f4e41f9f) showed in this state with the key date stamp landed, the message under the
@@ -288,7 +294,18 @@ test('dating says what is sealed; a refused save is said in the same place, and 
     await expect(refused).toHaveText(said);
     await expect(refused).toBeInViewport();
     // True: one new record, kept here, not at the registry. So there is nothing to date again.
+    const [keptId] = await kept();
     expect(await kept()).toHaveLength(1);
+    // Its key is still here, or nobody could ever prove that record.
+    const keys = await page.evaluate(() => localStorage.getItem('veilcore.record-keys.v1') ?? '{}');
+    expect(Object.keys(JSON.parse(keys) as object)).toContain(keptId);
+    // Its proof code didn't go either: no batch to wait for, and nothing was put back.
+    const row = page.locator('[data-status-row="DNA report"]');
+    await expect(row).toContainText(w['app.plant.tie.sub'].replace('{date}', w['app.plant.tie.notDated']));
+    const [before, after] = HOME[lang]['app.home.saveProblem.kept'].split('{what}');
+    const bar = page.locator('[data-save-problem="refused"]');
+    await expect(bar).toContainText(before);
+    await expect(bar).toContainText(after.replace('{list}', 'practice refusal'));
     expect(held.records.filter((r) => r.id !== id)).toEqual([]);
     await expect(next.getByRole('heading', { name: w['app.plant.next.sample.title'] })).toBeVisible();
     await expect(page.getByRole('button', { name: w['app.plant.dated.action'] })).toHaveCount(0);

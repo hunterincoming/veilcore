@@ -221,7 +221,7 @@ describe('undoing keys (record-keys.ts forgetUnusedKeys)', () => {
         issuer: '',
         reference: '',
         issued: '',
-        files: [],
+        files: [{ name: 'request.txt', sha256: SHA, size: 1 }],
         about: [],
         holder: 'Test Breeder',
         notes: '',
@@ -251,9 +251,9 @@ describe('undoing keys (record-keys.ts forgetUnusedKeys)', () => {
     const { b, plant } = await withPlant();
     reg.misbehave.fault = (m, p) => (isSave(m, p) ? answer(400) : undefined);
     const before = await b.run(() => b.m.keys.allKeys().length);
-    await expect(
-      b.run(() => b.m.records.issueCorrection(plant.id, { refId: 'T4' }, 'ID added')),
-    ).rejects.toThrow('answered 400');
+    await expect(b.run(() => b.m.records.issueCorrection(plant.id, { refId: 'T4' }, 'ID added'))).rejects.toThrow(
+      'answered 400',
+    );
     expect(await b.run(() => b.m.keys.allKeys().length)).toBe(before);
   });
 
