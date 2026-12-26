@@ -1598,7 +1598,7 @@ export const BACKUP_FIRST_REASON =
 export const NAMES_KEPT_REASON =
   'it names a record kept on this device only, so it wasn’t saved. Its locked copy would carry that record’s name and ID';
 /** Said when a record is over the size limit. */
-export const TOO_LARGE_REASON = 'it’s too large to save. Shorten its notes and try again';
+export const TOO_LARGE_REASON = 'it’s too large to save. Make a new one with shorter notes';
 
 /**
  * How long a delete, and the look-up that checks one, wait for the registry. One that is let in
