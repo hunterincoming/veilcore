@@ -92,6 +92,7 @@ import {
 import {
   dropNames,
   dropOfferKeys,
+  dropSampleNumbers,
   deviceOnlyInBackup,
   deviceOnlyRaw,
   deviceOnlyRecords,
@@ -106,8 +107,10 @@ import {
   purgeDeviceOnlyFromOutbox,
   keepName,
   keepOfferKey,
+  keepSampleNumber,
   outboxNames,
   outboxOfferKeys,
+  outboxSampleNumbers,
   outboxRecords,
   putInOutbox,
   scrubBeforeKeeping,
@@ -120,6 +123,7 @@ import { enT, type Translator } from '../i18n/translate';
 import type { AppKey } from '../i18n/app/en';
 import { originNotes, type Origin } from './origin-notes';
 import { hasOriginStep, originFromOffer, receivedOrigin } from './origin-travels';
+import { sampleNumbersOf } from './sample-number';
 
 /**
  * A second party confirming they received this material.
@@ -308,6 +312,12 @@ export type StrainRecord = {
    * offer opened with the code's key; kept in the sealed copy only, never a clear field.
    */
   readonly senderName?: string;
+  /**
+   * The sender holds agreement lines for it (origin-travels.ts AGREEMENT_FIELDS: a permit, a country,
+   * a registration) and didn't send them.
+   * Only that; from inside the sealed offer, kept in the sealed copy only.
+   */
+  readonly agreementsLeftOut?: true;
   /** The lab's own reference or accession number. Not refId: refId is in the fingerprint. */
   readonly labRef?: string;
   /** The breeder's lock for lab reports, from the delivery code (a public key). */
@@ -355,6 +365,12 @@ export type StrainRecord = {
    */
   readonly offerKeys?: Readonly<Record<string, string>>;
   /**
+   * The sample number each delivery of this record went out under, by transfer id
+   * (sample-number.ts): the only place that says which number was which record. Kept here,
+   * locked with the record, so a restore from the backup file brings it back.
+   */
+  readonly sampleNumbers?: Readonly<Record<string, string>>;
+  /**
    * The record's own secrets (record-keys.ts), sealed with the record (round 4, F5): its lab
    * reports are locked to the record secret, which used to live only in this browser and the
    * backup file, so a plant logged after the last checked backup lost it, and its lab reports,
@@ -369,7 +385,14 @@ export type StrainRecord = {
 export type ReceivedNotes = Partial<
   Pick<
     StrainRecord,
-    'deliveryNote' | 'labRef' | 'resultLock' | 'resultLockFrom' | 'receiptRejected' | 'offerKeys' | 'senderName'
+    | 'deliveryNote'
+    | 'labRef'
+    | 'resultLock'
+    | 'resultLockFrom'
+    | 'receiptRejected'
+    | 'offerKeys'
+    | 'senderName'
+    | 'agreementsLeftOut'
   >
 >;
 
@@ -1271,7 +1294,13 @@ registerRecordLookup((id) => getRecord(id));
  * Keep the name the holder gave a delivery's recipient, sealed with the source record
  * (CONTRACT.md #15): the registry has only a tag for it.
  */
-export const noteSentTo = (recordId: string, transferId: string, name: string, offerKey?: string): void => {
+export const noteSentTo = (
+  recordId: string,
+  transferId: string,
+  name: string,
+  offerKey?: string,
+  sampleNumber?: string,
+): void => {
   const label = name.normalize('NFC').trim();
   if ((!label && !offerKey) || !getRecord(recordId)) return;
   records = records.map((r) =>
@@ -1281,6 +1310,8 @@ export const noteSentTo = (recordId: string, transferId: string, name: string, o
           ...(label ? { sentTo: { ...(r.sentTo ?? {}), [transferId]: label } } : {}),
           // The delivery's offer key, sealed with the record (CONTRACT.md #27).
           ...(offerKey ? { offerKeys: { ...(r.offerKeys ?? {}), [transferId]: offerKey } } : {}),
+          // Which number this record went out under (sample-number.ts).
+          ...(sampleNumber ? { sampleNumbers: { ...(r.sampleNumbers ?? {}), [transferId]: sampleNumber } } : {}),
         }
       : r,
   );
@@ -1290,6 +1321,7 @@ export const noteSentTo = (recordId: string, transferId: string, name: string, o
   if (rowStateOf(RECORDS_KEY, recordId) === 'legacy') {
     if (label) keepName(recordId, transferId, label);
     if (offerKey) keepOfferKey(recordId, transferId, offerKey);
+    if (sampleNumber) keepSampleNumber(recordId, transferId, sampleNumber);
     notify();
     return;
   }
@@ -1308,6 +1340,9 @@ export const offerKeyInRecords = (transferId: string): string | undefined => {
   }
   return undefined;
 };
+
+/** Every sample number this holder's records went out under, so none is given twice. */
+export const sampleNumbersUsed = (): string[] => records.flatMap((r) => sampleNumbersOf(r).map(([, n]) => n));
 
 /** The name the holder gave a delivery's recipient, if this browser's records have it. */
 export const sentToName = (sourceRecordId: string | undefined, transferId: string): string | undefined =>
@@ -1631,6 +1666,18 @@ const mergeOutbox = async (): Promise<boolean> => {
       continue;
     }
     records = records.map((x) => (x.id === id ? { ...x, offerKeys: { ...keys, ...has } } : x));
+    if (rowStateOf(RECORDS_KEY, id) === 'open') needsSave = true;
+  }
+  // And for the sample numbers it went out under.
+  for (const [id, keys] of Object.entries(outboxSampleNumbers())) {
+    const r = getRecord(id);
+    if (!r) continue;
+    const has = r.sampleNumbers ?? {};
+    if (Object.entries(keys).every(([t, k]) => has[t] === k)) {
+      if (rowStateOf(RECORDS_KEY, id) === 'open') dropSampleNumbers(id);
+      continue;
+    }
+    records = records.map((x) => (x.id === id ? { ...x, sampleNumbers: { ...keys, ...has } } : x));
     if (rowStateOf(RECORDS_KEY, id) === 'open') needsSave = true;
   }
   return needsSave;
@@ -2494,15 +2541,18 @@ export const exportEnvelope = async (id: string): Promise<void> => {
 /**
  * A record's fields that are the holder's alone, never in a file the holder may hand on:
  * its secrets (round 4, F5: they are in the backup file, which says it is secret), the keys
- * that open its deliveries' sealed offers, the names given to recipients, the holder's
+ * that open its deliveries' sealed offers, the sample numbers it went out under, the names given to
+ * recipients, the holder's
  * sharing choices, a delivery's private notes, and its agreements (sealed terms; a count at
  * most, said by whoever builds the file).
  */
 export const HOLDER_ONLY_FIELDS = [
   'secrets',
   'offerKeys',
+  'sampleNumbers',
   'sentTo',
   'senderName',
+  'agreementsLeftOut',
   'deliveryNote',
   'labRef',
   'resultLock',
@@ -2867,6 +2917,8 @@ export type OfferFields = {
   readonly strain?: { readonly group?: string; readonly deposits?: readonly string[]; readonly generation?: string };
   readonly quantity?: string;
   readonly note?: string;
+  /** The sender left out agreement lines they hold for it (origin-travels.ts AGREEMENT_FIELDS). */
+  readonly agreementsLeftOut?: true;
   /** The sender's name, as they typed it (sealed offers made since 17 Oct). */
   readonly from?: string;
   /**
@@ -2920,6 +2972,7 @@ export const offerFieldsOf = (v: unknown): OfferFields => {
   if (lock && LOCK.test(lock)) out.resultLock = lock;
   const origin = originFromOffer(o.origin);
   if (origin) out.origin = origin;
+  if (o.agreementsLeftOut === true) out.agreementsLeftOut = true;
   return out;
 };
 

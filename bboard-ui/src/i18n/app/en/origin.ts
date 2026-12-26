@@ -156,13 +156,14 @@ export const origin = {
     'Nothing else is affected: this record has no offspring or agreements in this browser. The old version stays on record, and the correction points back to it.',
 
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
-  'app.origin.travel.title': 'Where it came from',
-  'app.origin.travel.help':
-    'Locked like the rest. The person or lab you send it to will see the lines you send, and they can go with it if it’s passed on again.',
   'app.origin.travel.agreements': 'Agreements and permits',
-  'app.origin.travel.agreementsHelp': 'These normally have to go with the material.',
+  'app.origin.travel.askAgreements': 'Send the agreements and permits?',
+  'app.origin.travel.agreementsHelp': 'These normally have to go with the material. They can show who you are.',
+  'app.origin.travel.agreementsLeftOut':
+    'Left out. The record they receive won’t show these, only that something was left out:',
+  'app.origin.travel.receivedWithout':
+    'The sender left out some papers or details about this material. Ask them if you need them.',
   'app.origin.travel.sendAgreements': 'Send these with it',
-  'app.origin.travel.agreementsLeftOut': 'Left out. The record they receive won’t show them.',
   'app.origin.travel.agreementsTyped':
     'Anything written in these lines goes with them, so a community’s name doesn’t belong here.',
   'app.origin.travel.community': 'Community, place and pedigree',

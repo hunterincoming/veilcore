@@ -1118,6 +1118,7 @@ describe('L11: the name given to a recipient of a record saved before sealing is
     const r1 = await plant(A);
     reg.putLegacy(H, r1);
     let id = '';
+    let number = '';
     await A.run(async () => {
       A.m.holder.setHolderKey(H);
       await A.m.records.hydrate();
@@ -1127,6 +1128,7 @@ describe('L11: the name given to a recipient of a record saved before sealing is
       });
       if ('error' in sent) throw new Error(sent.error);
       id = sent.transferId;
+      number = sent.sampleNumber;
       await settle(100);
       expect(A.m.records.sentToName(r1.id, id)).toBe('Dr. Maya at Leaf Lab');
     });
@@ -1134,6 +1136,8 @@ describe('L11: the name given to a recipient of a record saved before sealing is
     await A2.run(async () => {
       await A2.m.records.hydrate();
       expect(A2.m.records.sentToName(r1.id, id)).toBe('Dr. Maya at Leaf Lab');
+      // And which number it went out under, after a reload.
+      expect(A2.m.records.getRecord(r1.id)?.sampleNumbers).toEqual({ [id]: number });
     });
     expect((await backUp(A2)).ok).toBe(true);
     await settle(200);
@@ -1146,6 +1150,7 @@ describe('L11: the name given to a recipient of a record saved before sealing is
       );
       await C.m.records.hydrate();
       expect(C.m.records.sentToName(r1.id, id)).toBe('Dr. Maya at Leaf Lab');
+      expect(C.m.records.getRecord(r1.id)?.sampleNumbers).toEqual({ [id]: number });
     });
   });
 });

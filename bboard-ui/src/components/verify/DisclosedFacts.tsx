@@ -32,6 +32,7 @@ import { useT, type Translator } from '../../i18n/app';
 import { forKind } from '../../i18n/translate';
 import { damOf, isAnimal, sireOf } from '../../veilcore/animal-profile';
 import { isStrain } from '../../veilcore/strain-profile';
+import { NOT_GIVEN } from '../../veilcore/sample-number';
 import { strainParentWords } from '../flow/StrainForm';
 import { parentWords } from '../flow/AnimalForm';
 import type { AppKey } from '../../i18n/app/en';
@@ -316,7 +317,9 @@ export const SharedFacts: React.FC<{ data: SharedFactsData; preview?: boolean }>
       {/* Who bred it, as the holder wrote it: only if the holder shared it. */}
       {shared.has('bredBy') && (
         <Fact ok={false}>
-          {data.bredBy ? t('app.verify.bredByShared', { name: displayName(data.bredBy) }) : t('app.verify.noBredBy')}
+          {data.bredBy && data.bredBy !== NOT_GIVEN
+            ? t('app.verify.bredByShared', { name: displayName(data.bredBy) })
+            : t('app.verify.noBredBy')}
         </Fact>
       )}
 

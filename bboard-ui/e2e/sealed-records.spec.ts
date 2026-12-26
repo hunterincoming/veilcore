@@ -102,10 +102,13 @@ test('(a) a plant with a marker in every field, sent to a lab: no marker is in t
   await b.page.goto(`/record/${recordId}`);
   await expect(b.page.getByRole('heading', { name })).toBeVisible();
   await b.page.getByText('Send it to a lab or breeder').click();
-  await b.page.getByLabel(/Who are you sending it to/).fill('lab@e2e');
+  await b.page.getByLabel('A lab', { exact: true }).check();
+  await b.page.getByLabel('Their name or business').fill('lab@e2e');
+  // The names go too, so the scan below covers everything an offer can carry (by default: a number).
+  await b.page.getByRole('button', { name: 'Add names and details' }).click();
   await b.page.getByLabel(/Quantity/).fill(markers.quantity);
-  await b.page.getByLabel(/Note for the lab/).fill(markers.note);
-  await b.page.getByRole('button', { name: /Make a code for the lab/ }).click();
+  await b.page.getByLabel(/Note for them/).fill(markers.note);
+  await b.page.getByRole('button', { name: /^Make a code$/ }).click();
   const codeEl = b.page.getByText(/^TR-[0-9A-F]{8}\./);
   await expect(codeEl).toBeVisible();
   const code = (await codeEl.innerText()).trim();

@@ -80,6 +80,9 @@ export const custodyDifferences = (sample: SampleDetails, arrival: ArrivalDetail
   return out;
 };
 
+/** Whether a difference line is only a box left empty: nothing differs yet, nothing is confirmed either. */
+export const isUnconfirmed = (d: string): boolean => /^(Sample ID|Seal number) not confirmed on arrival \(/.test(d);
+
 /**
  * What a delivery's sample details amount to, next to the lab's receipt for it:
  *  - `covered`: the receipt's id carries the digest of exactly these values (worked out in

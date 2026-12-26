@@ -258,7 +258,7 @@ describe('nothing private reaches the registry', () => {
       },
     });
     await settle();
-    const offer = await transfersMod.offerTransfer(now, 'lab', { quantity: S.quantity, note: S.note });
+    const offer = await transfersMod.offerTransfer(now, 'lab', { names: true, quantity: S.quantity, note: S.note });
     if ('error' in offer) throw new Error(offer.error);
     const code = transfersMod.shareCodeFor(offer.transferId, offer.claimCode, undefined, offer.offerKey);
     const parsed = transfersMod.parseShareCode(code);

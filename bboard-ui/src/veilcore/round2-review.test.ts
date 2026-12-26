@@ -555,7 +555,10 @@ describe('L4: a received record is finished, or stays a stub that can be finishe
       ready(S);
       const r = await S.m.records.createRecordSaved(rec as never);
       if (!r.result.ok) throw new Error(JSON.stringify(r.result));
-      const o = await S.m.transfers.offerTransfer(S.m.records.getRecord(rec.id)!, 'lab@x', { quantity: '3 clones' });
+      const o = await S.m.transfers.offerTransfer(S.m.records.getRecord(rec.id)!, 'lab@x', {
+        names: true,
+        quantity: '3 clones',
+      });
       if ('error' in o) throw new Error(o.error);
       return S.m.transfers.shareCodeFor(o.transferId, o.claimCode, `age1${'q'.repeat(58)}`, o.offerKey);
     });

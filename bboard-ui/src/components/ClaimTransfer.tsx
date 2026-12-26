@@ -83,7 +83,14 @@ import {
   reportLockFor,
   type LabDelivery,
 } from '../veilcore/lab-results';
-import { arrivalLine, custodyDifferences, differenceWords, sampleLine, type LabReceipt } from '../veilcore/custody';
+import {
+  arrivalLine,
+  custodyDifferences,
+  differenceWords,
+  isUnconfirmed,
+  sampleLine,
+  type LabReceipt,
+} from '../veilcore/custody';
 import { LAB_RESULTS_ENABLED } from '../config/network';
 import { BackupStep } from './flow/BackupStep';
 import { SealConsent } from './flow/SealConsent';
@@ -92,6 +99,7 @@ import { enT, type Translator } from '../i18n/translate';
 import { SupportDetails } from './SupportDetails';
 import { OPEN_SIGNING_KEY_EVENT } from './AttesterSetup';
 import { errorReason } from '../i18n/error-words';
+import { asSentNumber, isSampleNumber, isSampleNumberName } from '../veilcore/sample-number';
 import { CODE_FONT } from '../config/theme';
 import { color, mix } from '../config/tokens';
 import { useWayBack } from './flow/useWayBack';
@@ -106,7 +114,8 @@ export const OPEN_RECEIVE_EVENT = 'veilcore:open-receive';
  */
 export const receiptWords = (subject: CustodySubject, transferId?: string, tr: Translator = enT): string => {
   const qty = quantityPhrase(subject.quantity);
-  return tr.t('app.lab.recv.statement', {
+  // Sent by number: the lab can say what it was sent as, not that anyone saw that on the tube.
+  return tr.t(isSampleNumberName(subject.cultivar) ? 'app.lab.recv.statementNumber' : 'app.lab.recv.statement', {
     label: subject.cultivar || tr.t('app.lab.recv.unlabelled'),
     qty: qty ? tr.t('app.lab.recv.statementQty', { qty }) : '',
     code: transferId ? tr.t('app.lab.recv.statementCode', { code: transferId }) : '',
@@ -166,7 +175,8 @@ type ArrivalInput = Record<'sampleId' | 'sealNumber' | 'arrivedOn' | 'condition'
 
 /**
  * The form starts from what the breeder wrote (the lab confirms or corrects each) and what
- * the lab wrote before. Not from the lab's private reference on the plant page ("Only you
+ * the lab wrote before. A sample number VeilCore filled in (sample-number.ts) is not filled in
+ * again here: the lab would sign that it read it on a tube nobody looked at. Not from the lab's private reference on the plant page ("Only you
  * see this"), and the date isn't filled in: a
  * receipt nobody wrote anything on is signed exactly as before (no sample details, nothing
  * sent to the registry first).
@@ -180,7 +190,7 @@ export const todayLocal = (now = new Date()): string =>
  * the day it arrives.
  */
 export const arrivalStart = (sample: SampleDetails, prior: ArrivalDetails, today?: Date): ArrivalInput => ({
-  sampleId: prior.sampleId ?? sample.sampleId ?? '',
+  sampleId: prior.sampleId ?? (isSampleNumber(sample.sampleId) ? '' : (sample.sampleId ?? '')),
   sealNumber: prior.sealNumber ?? sample.sealNumber ?? '',
   sealIntact: prior.sealIntact ?? '',
   arrivedOn: prior.arrivedOn ?? (today ? todayLocal(today) : ''),
@@ -189,11 +199,13 @@ export const arrivalStart = (sample: SampleDetails, prior: ArrivalDetails, today
 });
 
 /** How the sample arrived: the lab confirms or corrects what the breeder wrote. */
-const ArrivalForm: React.FC<{ value: ArrivalInput; onChange: (v: ArrivalInput) => void; disabled: boolean }> = ({
-  value,
-  onChange,
-  disabled,
-}) => {
+const ArrivalForm: React.FC<{
+  value: ArrivalInput;
+  onChange: (v: ArrivalInput) => void;
+  disabled: boolean;
+  /** The sample ID in the sender's record, shown beside the box. */
+  sentId?: string;
+}> = ({ value, onChange, disabled, sentId }) => {
   const { t } = useT();
   const field = (k: Exclude<keyof ArrivalInput, 'sealIntact'>) => ({
     value: value[k],
@@ -211,6 +223,7 @@ const ArrivalForm: React.FC<{ value: ArrivalInput; onChange: (v: ArrivalInput) =
       </Typography>
       <ScanTextField
         label={t('app.lab.recv.sampleIdOnArrival')}
+        helperText={sentId ? t('app.lab.recv.sampleIdSent', { id: sentId }) : undefined}
         value={value.sampleId}
         onValue={(v) => onChange({ ...value, sampleId: v.slice(0, CUSTODY_LIMITS.arrival.sampleId) })}
         fullWidth
@@ -300,14 +313,21 @@ const ReceiptChoice: React.FC<{
   const [input, setInput] = useState<ArrivalInput>(() =>
     arrivalStart(custody?.sample ?? {}, custody?.arrival ?? {}, dateToday ? new Date() : undefined),
   );
-  const arrival = custody ? arrivalDetailsOf(input) : undefined;
+  // The sent number, however the lab spaced it, is that number: shown below as it will be signed.
+  const arrival = custody
+    ? arrivalDetailsOf({ ...input, sampleId: asSentNumber(input.sampleId, custody.sample.sampleId) })
+    : undefined;
   // A value the registry would refuse (a tab, a hidden character, 31 February) is said here,
   // and nothing is signed until it is fixed: arrivalDetailsOf would otherwise drop it.
   const problems = custody ? custodyProblems('arrival', input, tr) : [];
-  const differs = custody && arrival ? custodyDifferences(custody.sample, arrival) : [];
+  const lines = custody && arrival ? custodyDifferences(custody.sample, arrival) : [];
+  const groups = [
+    ['differs', 'app.lab.recv.differs', lines.filter((d) => !isUnconfirmed(d))],
+    ['empty', 'app.lab.recv.notFilledIn', lines.filter(isUnconfirmed)],
+  ] as const;
   return (
     <Stack spacing={1.5}>
-      {custody && <ArrivalForm value={input} onChange={setInput} disabled={busy} />}
+      {custody && <ArrivalForm value={input} onChange={setInput} disabled={busy} sentId={custody.sample.sampleId} />}
       {problems.length > 0 && (
         <Alert severity="warning" variant="outlined" data-arrival-problem="">
           {problems.map((p) => (
@@ -317,15 +337,18 @@ const ReceiptChoice: React.FC<{
           ))}
         </Alert>
       )}
-      {differs.length > 0 && (
-        <Alert severity="info" variant="outlined" data-arrival-differs="">
-          {t('app.lab.recv.differs')}
-          {differs.map((d) => (
-            <Box key={d} component="span" sx={{ display: 'block' }}>
-              {t('app.lab.custody.line', { v: differenceWords(d, tr) })}
-            </Box>
-          ))}
-        </Alert>
+      {groups.map(
+        ([kind, heading, said]) =>
+          said.length > 0 && (
+            <Alert key={kind} severity="info" variant="outlined" {...{ [`data-arrival-${kind}`]: '' }}>
+              {t(heading)}
+              {said.map((d) => (
+                <Box key={d} component="span" sx={{ display: 'block' }}>
+                  {t('app.lab.custody.line', { v: differenceWords(d, tr) })}
+                </Box>
+              ))}
+            </Alert>
+          ),
       )}
       <Typography variant="body2" color="text.secondary">
         {t('app.lab.recv.exactly')}

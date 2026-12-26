@@ -93,9 +93,9 @@ Stop at the first step that fails (see "If a step fails" at the end).
 
 14. **Send a test sample to the lab.** In the Guest window open https://veilcore.org/new, pick
     **Plants**, name it `TEST lab signing 2`, use made-up details, and finish. Save the backup
-    when it asks. Open the record and press **Send it to a lab or breeder**. Under "Who are you
-    sending it to" type `TEST Lab`. Leave the sample's label and seal out. Press **Make a code
-    for the lab**, copy the code (it starts with `TR-`) into your note, then press **Done**.
+    when it asks. Open the record and press **Send it to a lab or breeder**. Under "Who is it
+    for?" pick **A lab**, and under "Their name or business" type `TEST Lab`. Leave the sample's
+    label and seal out. Press **Make a code**, copy the code (it starts with `TR-`) into your note, then press **Done**.
     **Pass if:** the note holds a code that starts with `TR-`.
 
 15. **Sign the lab's receipt.** In your normal window open https://veilcore.org/records. In the

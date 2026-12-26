@@ -564,6 +564,7 @@ describe.skipIf(!TARGET)('the sealed-records contract against a real registry', 
     const t = A.transfers;
     const source = A.records.getRecord(r1.id)!;
     const offer = await t.offerTransfer(source, 'lab@contract.test', {
+      names: true,
       quantity: P.quantity,
       note: P.offerNote,
       sample: { sampleId: P.sampleId, sealNumber: P.sealSent, takenFrom: P.takenFrom, witness: P.witness },

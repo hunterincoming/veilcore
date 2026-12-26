@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React from 'react';
-import { FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material';
+import { FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
 import {
   BASES_FOR,
   RIGHTS_FOR,
@@ -229,6 +229,10 @@ export const LabTransferFields: React.FC<{ terms: LicenseTerms; set: SetTerm }> 
   const tr = useT();
   return (
     <Stack spacing={2.5}>
+      {/* A sample can go by number (SendToLab.tsx); the agreement about it still names things. */}
+      <Typography variant="body2" color="text.secondary" data-agreement-names="">
+        {tr.t('app.lic.f.labNames')}
+      </Typography>
       <TextField
         label={tr.t('app.lic.f.lab')}
         helperText={tr.t('app.lic.f.labHelp')}

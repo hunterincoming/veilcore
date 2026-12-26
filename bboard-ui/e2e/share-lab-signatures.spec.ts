@@ -91,11 +91,12 @@ test('the holder shows no lab signature, then one lab report: the check page say
   await backupAfterLogging(breeder, recordId);
   await breeder.goto(`/record/${recordId}`);
   await breeder.getByText('Send it to a lab or breeder').click();
-  await breeder.getByLabel(/Who are you sending it to/).fill('lab@e2e');
+  await breeder.getByLabel('A lab', { exact: true }).check();
+  await breeder.getByLabel('Their name or business').fill('lab@e2e');
   await breeder.getByRole('button', { name: /Add the sample.s label and seal/ }).click();
   await breeder.getByLabel(/Sample ID \/ label on the tube or bag/).fill(`S-${u}`);
   await breeder.getByLabel(/Seal or bag number/).fill(`4471${u}`);
-  await breeder.getByRole('button', { name: /Make a code for the lab/ }).click();
+  await breeder.getByRole('button', { name: /^Make a code$/ }).click();
   const codeEl = breeder.getByText(/^TR-[0-9A-F]{8}\./);
   await expect(codeEl).toBeVisible();
   const code = (await codeEl.innerText()).trim();

@@ -77,8 +77,8 @@ describe('the claim’s offer', () => {
     const { offerPlaintext, openClaimOffer } = await import('./transfers');
     const { newOfferKey, sealOffer } = await import('./vault');
     const key = newOfferKey();
-    const plain = offerPlaintext(source, { quantity: '3 cuttings', note: 'hi' });
-    // What crosses: the name, breeder and date, the quantity and note. Not the notes,
+    const plain = offerPlaintext(source, { names: true, quantity: '3 cuttings', note: 'hi' });
+    // What crosses when the sender includes names (sample-number.test.ts: by default none): the name, breeder and date, the quantity and note. Not the notes,
     // parents, method or a plant's own reference.
     expect(plain).toEqual({
       strainName: 'Cut',
@@ -128,7 +128,7 @@ describe('the claim’s offer', () => {
       refId: 'US-840-1',
       animal: { breed: 'Angus', idScheme: 'NAIS', sex: 'female' as const, herd: 'secret herd' },
     };
-    expect(offerPlaintext(animal as never)).toEqual({
+    expect(offerPlaintext(animal as never, { names: true })).toEqual({
       strainName: 'Cut',
       bredBy: 'Hollis',
       dateCreated: '2026-01-02',

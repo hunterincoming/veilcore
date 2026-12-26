@@ -11,6 +11,7 @@ import { getRecord, isKeptOnDeviceOnly, useRecords, useRecordsLoaded, type Strai
 import { isAnimal } from '../../veilcore/animal-profile';
 import { isDocument } from '../../veilcore/document-profile';
 import { isStrain } from '../../veilcore/strain-profile';
+import { NOT_GIVEN } from '../../veilcore/sample-number';
 import { useT } from '../../i18n/app';
 import { forKind, type RecordKind } from '../../i18n/translate';
 import {
@@ -140,7 +141,7 @@ const TermsBuilderFor: React.FC<{ record: StrainRecord }> = ({ record }) => {
     const start = prior?.terms ?? emptyTermsFor(type, kind);
     const named = {
       ...start,
-      licensor: start.licensor ?? record.bredBy ?? '',
+      licensor: start.licensor ?? (record.bredBy === NOT_GIVEN ? '' : (record.bredBy ?? '')),
       // A plant license asks whether it is cannabis; the record's species preselects Yes.
       ...(type === 'license' && kind === 'plant' && start.controlled === undefined && isCannabisRecord(record)
         ? { controlled: true }

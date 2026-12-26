@@ -65,8 +65,9 @@ test.describe('round 6 against a real registry: the lab report hash and the name
     await backupAfterLogging(breeder, recordId);
     await breeder.goto(`/record/${recordId}`);
     await breeder.getByText('Send it to a lab or breeder').click();
-    await breeder.getByLabel(/Who are you sending it to/).fill('lab@round6');
-    await breeder.getByRole('button', { name: /Make a code for the lab/ }).click();
+    await breeder.getByLabel('A lab', { exact: true }).check();
+    await breeder.getByLabel('Their name or business').fill('lab@round6');
+    await breeder.getByRole('button', { name: /^Make a code$/ }).click();
     const codeEl = breeder.getByText(/^TR-[0-9A-F]{8}\./);
     await expect(codeEl).toBeVisible();
     const code = (await codeEl.innerText()).trim();

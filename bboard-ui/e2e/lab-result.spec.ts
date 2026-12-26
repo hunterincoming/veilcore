@@ -75,8 +75,9 @@ test('a lab signs results bound to a record; the breeder checks them, adds one, 
   expect(subject).toMatch(/^[0-9a-f]{64}$/);
   await breeder.goto(`/record/${recordId}`);
   await breeder.getByText('Send it to a lab or breeder').click();
-  await breeder.getByLabel(/Who are you sending it to/).fill('lab@e2e');
-  await breeder.getByRole('button', { name: /Make a code for the lab/ }).click();
+  await breeder.getByLabel('A lab', { exact: true }).check();
+  await breeder.getByLabel('Their name or business').fill('lab@e2e');
+  await breeder.getByRole('button', { name: /^Make a code$/ }).click();
   const code = (await breeder.getByText(/^TR-[0-9A-F]{8}\./).innerText()).trim();
   await breeder.getByRole('button', { name: /^Done$/ }).click();
 

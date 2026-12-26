@@ -24,6 +24,7 @@ import { isObject, isString } from './json';
 const OUTBOX = 'veilcore.outbox.v1';
 const NAMES = 'veilcore.outbox-names.v1';
 const OFFER_KEYS = 'veilcore.outbox-offer-keys.v1';
+const SAMPLE_NUMBERS = 'veilcore.outbox-sample-numbers.v1';
 
 type PerHolder<T> = Record<string, Record<string, T>>;
 
@@ -69,7 +70,7 @@ export const moveHolderStores = (from: string, to: string): void => {
   const f = from.toLowerCase();
   const t = to.toLowerCase();
   if (f === t) return;
-  for (const name of [DEVICE_ONLY_NAME, DEVICE_ONLY_BACKED_NAME, OUTBOX, NAMES, OFFER_KEYS]) {
+  for (const name of [DEVICE_ONLY_NAME, DEVICE_ONLY_BACKED_NAME, OUTBOX, NAMES, OFFER_KEYS, SAMPLE_NUMBERS]) {
     const all = readAll<unknown>(name);
     if (!(f in all)) continue;
     const moved = { ...(isObject(all[f]) ? all[f] : {}), ...(isObject(all[t]) ? all[t] : {}) };
@@ -326,6 +327,15 @@ export const keepOfferKey = (recordId: string, transferId: string, offerKey: str
 
 /** These offer keys are in the record's sealed copy now. */
 export const dropOfferKeys = (recordId: string): void => dropPairs(OFFER_KEYS, recordId);
+
+/** The sample number each delivery went out under (sample-number.ts), waiting the same way. */
+export const outboxSampleNumbers = (): Record<string, Record<string, string>> => pairsIn(SAMPLE_NUMBERS);
+
+export const keepSampleNumber = (recordId: string, transferId: string, sampleNumber: string): void =>
+  keepPair(SAMPLE_NUMBERS, recordId, transferId, sampleNumber);
+
+/** These sample numbers are in the record's sealed copy now. */
+export const dropSampleNumbers = (recordId: string): void => dropPairs(SAMPLE_NUMBERS, recordId);
 
 /**
  * Calls sent from this browser whose sending couldn't be confirmed (chain/pending-calls.ts), by

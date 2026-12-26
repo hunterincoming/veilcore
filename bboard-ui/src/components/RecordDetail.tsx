@@ -77,6 +77,7 @@ import { RecordHistory } from './RecordHistory';
 import { SendToLab } from './SendToLab';
 import { OriginLines } from './flow/OriginStep';
 import { hasOriginStep, sentOriginOf } from '../veilcore/origin-travels';
+import { breederWords, sampleNumbersOf } from '../veilcore/sample-number';
 import { CorrectRecord } from './CorrectRecord';
 import { LicenseStateChip } from './licensing/LicenseStateChip';
 import { AgreementTypeChip } from './licensing/AgreementTypeChip';
@@ -158,7 +159,7 @@ const AnimalFields: React.FC<{ record: NonNullable<ReturnType<typeof getRecord>>
   const dam = damOf(record);
   return (
     <>
-      <Field label={t('app.animal.breeder')}>{record.bredBy}</Field>
+      <Field label={t('app.animal.breeder')}>{breederWords(record, tr)}</Field>
       {record.refId && (
         <Field label={t('app.animal.individualId')}>
           {t('app.animal.idIn', { id: record.refId, scheme: record.animal?.idScheme ?? '' })}
@@ -182,7 +183,7 @@ const StrainFields: React.FC<{ record: NonNullable<ReturnType<typeof getRecord>>
   const parents = (record.parents ?? []).map((p) => strainParentWords(p)).filter(Boolean);
   return (
     <>
-      <Field label={t('app.strain.maker')}>{record.bredBy}</Field>
+      <Field label={t('app.strain.maker')}>{breederWords(record, tr)}</Field>
       {record.refId && <Field label={t('app.strain.designation')}>{record.refId}</Field>}
       <Field label={t('app.strain.k.kindSpecies')}>
         {strainGroupWords(record.strain?.group, tr)} · {record.taxon}
@@ -335,6 +336,7 @@ export const RecordDetail: React.FC = () => {
   // The backup is asked for once (22 Nov: it was the notice, the next step and a row, all on one
   // screen): while it is the next step, the notice's button and "Save a fresh backup" wait.
   const datesReportHere = isLabReportRecord(record);
+  const sampleNumbers = sampleNumbersOf(record);
   const backupIsNext = REAL_CHAIN && !!keys && !covered && !datesReportHere;
   // "Show someone" is the next step until a link is made (flow/share-next.ts); its row in the list
   // below waits meanwhile, so it is said once.
@@ -396,7 +398,7 @@ export const RecordDetail: React.FC = () => {
               ? t('app.home.receivedFromNamed', { name: record.senderName, id: record.receivedFrom })
               : t('app.home.receivedFrom', { name: record.receivedFrom })
             : record.bredBy
-              ? t('app.plant.bredByName', { name: record.bredBy })
+              ? t('app.plant.bredByName', { name: breederWords(record, tr) })
               : t('app.origin.breederNotStated')}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ ...CODE_TEXT, overflowWrap: 'anywhere' }}>
@@ -538,6 +540,7 @@ export const RecordDetail: React.FC = () => {
 
           {/* One thing to do next, worked out from where the plant stands. */}
           <NextStep
+            key={record.id}
             record={record}
             keys={keys}
             onBackup={() => setMode('backup')}
@@ -617,6 +620,7 @@ export const RecordDetail: React.FC = () => {
                   changes (a lab signs, a report arrives) must not close a form being filled in. */}
               {!labOnly && (
                 <SendToLab
+                  key={record.id}
                   record={record}
                   trigger={(open) => {
                     openSend.current = open;
@@ -724,7 +728,9 @@ export const RecordDetail: React.FC = () => {
                       <StrainFields record={record} />
                     ) : (
                       <>
-                        <Field label={t('app.log.bredBy')}>{record.bredBy || t('app.origin.notStated')}</Field>
+                        <Field label={t('app.log.bredBy')}>
+                          {breederWords(record, tr) || t('app.origin.notStated')}
+                        </Field>
                         {record.taxon && <Field label={t('app.log.species')}>{record.taxon}</Field>}
                         {record.breedingMethod && (
                           <Field label={t('app.plant.f.method')}>
@@ -734,11 +740,29 @@ export const RecordDetail: React.FC = () => {
                         {record.parents && record.parents.length > 0 && (
                           <Field label={t('app.log.parents')}>{record.parents.map((p) => p.name).join(' × ')}</Field>
                         )}
-                        <Field label={t('app.plant.f.statedDate')}>{record.dateCreated}</Field>
+                        <Field label={t('app.plant.f.statedDate')}>
+                          {record.dateCreated || t('app.origin.notStated')}
+                        </Field>
                       </>
                     )}
                     <Field label={t('app.plant.f.sealedClock')}>{fmt(record.loggedAt)}</Field>
                     {record.refId && plant && <Field label={t('app.plant.f.ref')}>{record.refId}</Field>}
+                    {/* Which number was this record (sample-number.ts): a report that names only the number. */}
+                    {sampleNumbers.length > 0 && (
+                      <Field label={t('app.lab.send.numbersSent')}>
+                        {sampleNumbers.map(([transferId, number]) => (
+                          <Box key={transferId} component="span" sx={{ display: 'block' }} data-sample-number="">
+                            <Box component="span" sx={CODE_TEXT}>
+                              {number}
+                            </Box>
+                            {` · ${record.sentTo?.[transferId] ?? t('app.lab.send.theLab')} · ${transferId}`}
+                          </Box>
+                        ))}
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                          {t('app.lab.send.numbersSentHelp')}
+                        </Typography>
+                      </Field>
+                    )}
                     {record.photoFingerprints && record.photoFingerprints.length > 0 && (
                       <Field label={t('app.plant.f.photos')}>
                         {t('app.plant.f.photosSealed', { n: record.photoFingerprints.length })}

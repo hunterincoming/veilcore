@@ -104,7 +104,7 @@ export const finishReceiving = async (
   // before offers were sealed) is the registry's copy, so its lock isn't taken.
   const offerLock = sealedOffer ? fields.resultLock : undefined;
   const lock = parsed.resultLock ?? offerLock;
-  const { resultLock: _fromOffer, from: sender, origin: sentOrigin, ...rest } = fields;
+  const { resultLock: _fromOffer, from: sender, origin: sentOrigin, agreementsLeftOut, ...rest } = fields;
   void _fromOffer;
   // Where it came from (summit 5b.4): sealed into the received record as the sender's word, so
   // only from inside the sealed offer, never from a plain offer the registry gave.
@@ -116,6 +116,7 @@ export const finishReceiving = async (
     {
       ...(note ? { deliveryNote: note.slice(0, 2000) } : {}),
       ...(senderName ? { senderName } : {}),
+      ...(sealedOffer && agreementsLeftOut ? { agreementsLeftOut } : {}),
       ...(lock ? { resultLock: lock, resultLockFrom: parsed.resultLock ? ('code' as const) : ('offer' as const) } : {}),
       // The offer key travels in the code too: it opens the delivery's sealed sample details
       // (CONTRACT.md #27) once the code is forgotten, and comes back with a restore from backup.
