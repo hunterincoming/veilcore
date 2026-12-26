@@ -208,7 +208,7 @@ export const plant = {
   'app.plant.next.backup.action': 'Guardar mi copia de seguridad',
   'app.plant.next.dates.title': 'Este registro fecha un informe de ADN',
   'app.plant.next.dates.why':
-    'Solo contiene el SHA-256 del informe, su código de informe de laboratorio y el nombre del laboratorio según su firma, nunca el informe. Cuando su lote se fecha, muestra que el informe existía para entonces, sin mostrarle a nadie los marcadores.',
+    'Contiene un código calculado a partir del archivo del informe, el nombre firmado del laboratorio y el código del informe si los tiene, y el nombre, el ID, el criador u obtentor y la especie del registro al que corresponde, nunca el informe. Cuando su lote se fecha, muestra que el informe existía para entonces, sin mostrarle a nadie los marcadores.',
   'app.plant.next.rejected.title': 'Usted rechazó esta muestra',
   'app.plant.next.rejected.why':
     'No se firmó nada. VeilCore no avisa al obtentor: avísele usted, para que pueda enviar otra.',
@@ -351,7 +351,7 @@ export const plant = {
   'app.plant.dated.why':
     'Para que pueda mostrar que este informe ya existía a esa fecha sin mostrarle a nadie los marcadores.',
   'app.plant.dated.seals':
-    'El nuevo registro contiene un código calculado a partir del archivo del informe, el nombre firmado del laboratorio y el código del informe si los tiene, y el nombre, el ID, el obtentor y la especie de su registro. El informe en sí no se envía.',
+    'El nuevo registro contiene un código calculado a partir del archivo del informe, el nombre firmado del laboratorio y el código del informe si los tiene, y el nombre, el ID, el criador u obtentor y la especie de su registro. El informe no se envía.',
   'app.plant.dated.nameLabel': 'Nombre del nuevo registro',
   'app.plant.dated.nameHelp':
     'Bloqueado como el resto. Un enlace de comprobación lo lleva solo si usted lo activa. Cámbielo si quiere.',
@@ -359,7 +359,7 @@ export const plant = {
     'Este informe de ADN se está fechando en otra pestaña o ventana. Espere un minuto y vuelva a mirar: aparecerá aquí.',
   'app.plant.datingPage.title': 'Este registro fecha un informe de ADN de <plant></plant>',
   'app.plant.datingPage.holds':
-    'Solo contiene el SHA-256 del informe, su código de informe de laboratorio y el nombre del laboratorio según su firma, nunca el informe. Cuando su lote se fecha, muestra que el informe existía para entonces, sin mostrarle a nadie los marcadores.',
+    'Contiene un código calculado a partir del archivo del informe, el nombre firmado del laboratorio y el código del informe si los tiene, y el nombre, el ID, el criador u obtentor y la especie del registro al que corresponde, nunca el informe. Cuando su lote se fecha, muestra que el informe existía para entonces, sin mostrarle a nadie los marcadores.',
   'app.plant.datingPage.recordDated': 'Registro fechado: {value}',
   'app.plant.datingPage.backup':
     '<b>Guarde su copia de seguridad.</b> La clave de este registro está solo en este dispositivo.',

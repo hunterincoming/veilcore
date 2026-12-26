@@ -305,6 +305,23 @@ describe('Date this lab report: what the page says about it, in five languages (
     expect(appEn['app.plant.dated.seals']).toMatch(/name, ID, breeder and species/);
     expect(appEn['app.plant.dated.seals']).not.toMatch(/\bonly\b/);
     expect(source('NextStep.tsx')).toContain(appEn['app.plant.dated.seals']);
+    // The dating record's own page and its next step say the same, in every language.
+    const details = {
+      en: ['the name, ID, breeder and species of', /\bonly\b/],
+      de: ['Name, ID, Züchter und Art', /\bnur\b/],
+      es: ['el nombre, el ID, el criador u obtentor y la especie de', /\bsolo\b/i],
+      fr: ['le nom, l’identifiant, l’éleveur ou l’obtenteur et l’espèce de', /ne contient que/],
+      ja: ['名前・ID・生産者または育成者・種名', /だけ/],
+    } as const;
+    for (const [lang, [says, only]] of Object.entries(details)) {
+      const w = words[lang as keyof typeof words];
+      for (const key of ['app.plant.datingPage.holds', 'app.plant.next.dates.why'] as const) {
+        expect(w[key], `${lang} ${key}`).toContain(says);
+        expect(w[key], `${lang} ${key}`).not.toMatch(only);
+      }
+      // The button's line names the breeder in words that fit an animal too.
+      if (lang !== 'en') expect(w['app.plant.dated.seals']).toContain(says);
+    }
   });
 });
 

@@ -209,7 +209,7 @@ export const plant = {
   'app.plant.next.backup.action': 'Enregistrer ma sauvegarde',
   'app.plant.next.dates.title': 'Cet enregistrement date un rapport ADN',
   'app.plant.next.dates.why':
-    'Il ne contient que le SHA-256 du rapport, son code de rapport de laboratoire et le nom du laboratoire tel que signé, jamais le rapport. Quand son lot est daté, il montre que le rapport existait déjà à ce moment-là, sans montrer les marqueurs à personne.',
+    'Il contient un code calculé à partir du fichier du rapport, le nom signé du laboratoire et le code du rapport s’il en a, et le nom, l’identifiant, l’éleveur ou l’obtenteur et l’espèce de l’enregistrement concerné, jamais le rapport. Quand son lot est daté, il montre que le rapport existait déjà à ce moment-là, sans montrer les marqueurs à personne.',
   'app.plant.next.rejected.title': 'Vous avez refusé cet échantillon',
   'app.plant.next.rejected.why':
     'Rien n’a été signé. VeilCore ne prévient pas l’obtenteur : informez-le vous-même, pour qu’il puisse en envoyer un autre.',
@@ -354,7 +354,7 @@ export const plant = {
   'app.plant.dated.why':
     'Pour pouvoir montrer que ce rapport existait déjà à cette date sans montrer les marqueurs à personne.',
   'app.plant.dated.seals':
-    'Le nouvel enregistrement contient un code calculé à partir du fichier du rapport, le nom signé du laboratoire et le code du rapport s’il en a, ainsi que le nom, l’identifiant, l’obtenteur et l’espèce de votre enregistrement. Le rapport lui-même n’est pas envoyé.',
+    'Le nouvel enregistrement contient un code calculé à partir du fichier du rapport, le nom signé du laboratoire et le code du rapport s’il en a, et le nom, l’identifiant, l’éleveur ou l’obtenteur et l’espèce de votre enregistrement. Le rapport n’est pas envoyé.',
   'app.plant.dated.nameLabel': 'Nom du nouvel enregistrement',
   'app.plant.dated.nameHelp':
     'Verrouillé comme le reste. Un lien de vérification ne le porte que si vous l’activez. Modifiez-le si vous le souhaitez.',
@@ -362,7 +362,7 @@ export const plant = {
     'Ce rapport ADN est en train d’être daté dans un autre onglet ou une autre fenêtre. Attendez une minute, puis regardez de nouveau : il apparaîtra ici.',
   'app.plant.datingPage.title': 'Cet enregistrement date un rapport ADN pour <plant></plant>',
   'app.plant.datingPage.holds':
-    'Il ne contient que le SHA-256 du rapport, son code de rapport de laboratoire et le nom du laboratoire tel que signé, jamais le rapport. Quand son lot est daté, il montre que le rapport existait déjà à ce moment-là, sans montrer les marqueurs à personne.',
+    'Il contient un code calculé à partir du fichier du rapport, le nom signé du laboratoire et le code du rapport s’il en a, et le nom, l’identifiant, l’éleveur ou l’obtenteur et l’espèce de l’enregistrement concerné, jamais le rapport. Quand son lot est daté, il montre que le rapport existait déjà à ce moment-là, sans montrer les marqueurs à personne.',
   'app.plant.datingPage.recordDated': 'Enregistrement daté : {value}',
   'app.plant.datingPage.backup':
     '<b>Enregistrez votre sauvegarde.</b> La clé de cet enregistrement n’est que sur cet appareil.',

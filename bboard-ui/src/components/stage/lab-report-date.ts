@@ -10,6 +10,8 @@
 //   Result: LR-…
 //   Lab: <the name as signed>
 //
+// Its other fields are the plant's: name and ID (the parent), breeder and species.
+//
 // That record is batch-dated like any other, which dates the report's existence. The report
 // itself never leaves the breeder: anyone later shown the file can hash it and match.
 // One record per report: asking again for the same plant and file gives the same record.

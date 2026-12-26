@@ -212,7 +212,7 @@ export const plant = {
   'app.plant.next.backup.action': 'Meine Sicherungskopie speichern',
   'app.plant.next.dates.title': 'Dieser Datensatz datiert einen DNA-Bericht',
   'app.plant.next.dates.why':
-    'Er enthält nur den SHA-256 des Berichts, seinen Laborberichtscode und den Namen des Labors wie signiert, nie den Bericht. Wenn sein Stapel datiert ist, zeigt er, dass der Bericht bis dahin existierte, ohne jemandem die Marker zu zeigen.',
+    'Er enthält einen aus der Berichtsdatei berechneten Code, den signierten Namen des Labors und den Berichtscode, falls vorhanden, sowie Name, ID, Züchter und Art des Datensatzes, für den er gilt, nie den Bericht. Wenn sein Stapel datiert ist, zeigt er, dass der Bericht bis dahin existierte, ohne jemandem die Marker zu zeigen.',
   'app.plant.next.rejected.title': 'Sie haben diese Probe abgelehnt',
   'app.plant.next.rejected.why':
     'Es wurde nichts signiert. VeilCore benachrichtigt den Züchter nicht: Sagen Sie es ihm selbst, damit er eine andere senden kann.',
@@ -365,7 +365,7 @@ export const plant = {
     'Dieser DNA-Bericht wird gerade in einem anderen Tab oder Fenster datiert. Warten Sie eine Minute und sehen Sie dann wieder nach: Er wird hier erscheinen.',
   'app.plant.datingPage.title': 'Dieser Datensatz datiert einen DNA-Bericht für <plant></plant>',
   'app.plant.datingPage.holds':
-    'Er enthält nur den SHA-256 des Berichts, seinen Laborberichtscode und den Namen des Labors wie signiert, nie den Bericht. Wenn sein Stapel datiert ist, zeigt er, dass der Bericht bis dahin existierte, ohne jemandem die Marker zu zeigen.',
+    'Er enthält einen aus der Berichtsdatei berechneten Code, den signierten Namen des Labors und den Berichtscode, falls vorhanden, sowie Name, ID, Züchter und Art des Datensatzes, für den er gilt, nie den Bericht. Wenn sein Stapel datiert ist, zeigt er, dass der Bericht bis dahin existierte, ohne jemandem die Marker zu zeigen.',
   'app.plant.datingPage.recordDated': 'Datensatz datiert: {value}',
   'app.plant.datingPage.backup':
     '<b>Speichern Sie Ihre Sicherungskopie.</b> Der Schlüssel dieses Datensatzes ist nur auf diesem Gerät.',

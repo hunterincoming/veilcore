@@ -208,7 +208,7 @@ export const plant = {
   'app.plant.next.backup.action': 'Save my backup',
   'app.plant.next.dates.title': 'This record dates a DNA report',
   'app.plant.next.dates.why':
-    'It holds only the report’s SHA-256, its lab report code and the lab’s name as signed, never the report. When its batch is dated, it shows the report existed by then, without showing anyone the markers.',
+    'It holds a code worked out from the report file, the lab’s signed name and report code if it has them, and the name, ID, breeder and species of the record it is for, never the report. When its batch is dated, it shows the report existed by then, without showing anyone the markers.',
   'app.plant.next.rejected.title': 'You turned this sample away',
   'app.plant.next.rejected.why':
     'Nothing was signed. VeilCore doesn’t tell the breeder: let them know yourself, so they can send another.',
@@ -361,7 +361,7 @@ export const plant = {
   // stage/LabReportOverview.tsx: the page of a record that dates a lab report.
   'app.plant.datingPage.title': 'This record dates a DNA report for <plant></plant>',
   'app.plant.datingPage.holds':
-    "It holds only the report's SHA-256, its lab report code and the lab's name as signed, never the report. When its batch is dated, it shows the report existed by then, without showing anyone the markers.",
+    'It holds a code worked out from the report file, the lab’s signed name and report code if it has them, and the name, ID, breeder and species of the record it is for, never the report. When its batch is dated, it shows the report existed by then, without showing anyone the markers.',
   'app.plant.datingPage.recordDated': 'Record dated: {value}',
   'app.plant.datingPage.backup': "<b>Save your backup.</b> This record's key is only on this device.",
   'app.plant.datingPage.sealedBy': 'Sealed by',
