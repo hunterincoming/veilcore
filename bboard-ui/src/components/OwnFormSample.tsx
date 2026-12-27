@@ -52,13 +52,13 @@ export const OwnFormSample: React.FC<{
   // The record as it is now: a number just made, named or removed shows at once.
   const now = useRecords().find((r) => r.id === record.id) ?? record;
   const waiting = openOwnFormSamples(now);
+  const [busy, setBusy] = useState(false);
   // Which number is on screen: the newest one waiting, unless a new one was asked for.
   const [shownKey, setShownKey] = useState<string>();
   const [fresh, setFresh] = useState(false);
   // Never while one is being made: it shows only once it is kept.
   const shown = fresh || busy ? undefined : (waiting.find((s) => s.key === shownKey) ?? waiting[waiting.length - 1]);
   const [lab, setLab] = useState('');
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [copied, setCopied] = useState(false);
 
