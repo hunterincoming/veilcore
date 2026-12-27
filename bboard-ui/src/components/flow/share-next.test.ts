@@ -220,7 +220,7 @@ describe('waiting for a sample sent to a lab’s own form (sample-number.ts)', (
   const none: SavedReport = { kind: 'none' };
   const o = { backupIsNext: false, labOnly: false, saved: none, waiting: 0, shareIsNext: false };
   it('before a report: it is the step, which saves one, so the DNA step’s rows stay hidden', () => {
-    const r = { id: 'VEIL-W', ...out } as StrainRecord;
+    const r = { id: 'VEIL-W', ...out } as unknown as StrainRecord;
     expect(ownWaitingIsNext(r, o, [])).toBe(true);
     expect(dnaIsNext(r, o)).toBe(true);
     expect(ownWaitingIsNext({ ...r, sampleNumbers: {} }, o, [])).toBe(false);
@@ -234,7 +234,7 @@ describe('waiting for a sample sent to a lab’s own form (sample-number.ts)', (
       expect(ownWaitingIsNext(r, { ...o, ...not }, []), JSON.stringify(not)).toBe(false);
   });
   it('after a report: once it is dated, before sending or licensing', () => {
-    const r = { id: 'VEIL-T', dnaFingerprint: 'ef'.repeat(32), ...out } as StrainRecord;
+    const r = { id: 'VEIL-T', dnaFingerprint: 'ef'.repeat(32), ...out } as unknown as StrainRecord;
     const saved: SavedReport = { kind: 'self', sha };
     const withReport = { ...o, saved };
     const dated = [
