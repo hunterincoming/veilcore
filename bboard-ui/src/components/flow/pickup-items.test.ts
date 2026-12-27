@@ -150,3 +150,36 @@ describe("a record's next stage on Home (nextStage)", () => {
     for (const p of [unchecked, notBatched, pending]) expect(nextStage('dated', p, true)).toBe('dated');
   });
 });
+
+describe('a sample sent to a lab’s own form', () => {
+  const now = Date.UTC(2027, 0, 10);
+  const day = 24 * 60 * 60 * 1000;
+  const sample = (key: string, madeAt: number, lab?: string) => ({
+    recordId: 'A',
+    key,
+    number: '48271-95306',
+    madeAt,
+    ...(lab ? { lab } : {}),
+  });
+  it('one row each, named by the plant, until 120 days have gone by', () => {
+    const { items } = pickUpItems({
+      ...none,
+      now,
+      own: [{ id: 'A', name: 'Harbour Mist' }],
+      ownSamples: [sample('OWN-1-00000001', now - 3 * day, 'Leaf Lab'), sample('OWN-2-00000002', now - 121 * day)],
+    });
+    expect(items).toEqual([
+      {
+        kind: 'own-sample',
+        recordId: 'A',
+        name: 'Harbour Mist',
+        key: 'OWN-1-00000001',
+        number: '48271-95306',
+        lab: 'Leaf Lab',
+      },
+    ]);
+  });
+  it('none: nothing', () => {
+    expect(pickUpItems({ ...none, now, ownSamples: [] }).items).toEqual([]);
+  });
+});

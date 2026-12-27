@@ -49,6 +49,7 @@ import { recovery } from './recovery';
 import { watch } from './watch';
 import { errors } from './errors';
 import { discard } from './discard';
+import { ownSample } from './own-sample';
 
 export const appEn = {
   ...common,
@@ -95,6 +96,7 @@ export const appEn = {
   ...watch,
   ...errors,
   ...discard,
+  ...ownSample,
 };
 
 export type AppKey = keyof typeof appEn;

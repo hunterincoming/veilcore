@@ -73,7 +73,9 @@ export const SendToLab: React.FC<{
   record: StrainRecord;
   /** Draw the opener yourself (the plant page's action list); default is a button. */
   trigger?: (open: () => void) => React.ReactNode;
-}> = ({ record, trigger }) => {
+  /** Most labs have their own form: the sample number for it instead (OwnFormSample.tsx). */
+  onOwnForm?: () => void;
+}> = ({ record, trigger, onOwnForm }) => {
   const [open, setOpen] = useState(false);
   const [handle, setHandle] = useState('');
   // Asked first, nothing picked, never guessed from the name typed. A lab is told a sample number and
@@ -350,6 +352,19 @@ export const SendToLab: React.FC<{
               <Typography variant="body2" color="text.secondary">
                 {t('app.lab.send.intro')}
               </Typography>
+              {onOwnForm && !busy && (
+                <Button
+                  variant="text"
+                  onClick={() => {
+                    setOpen(false);
+                    onOwnForm();
+                  }}
+                  sx={{ minHeight: 44, alignSelf: 'flex-start' }}
+                  data-own-from-send=""
+                >
+                  {t('app.ownlab.fromSend')}
+                </Button>
+              )}
               <Choice
                 name="for-whom"
                 label={t('app.lab.send.forWhom')}

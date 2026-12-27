@@ -58,7 +58,15 @@ export type PickUpItem =
   | { readonly kind: 'deliveries-unsigned'; readonly count: number; readonly recordId?: string }
   | { readonly kind: 'lab-unsigned'; readonly count: number; readonly recordId?: string }
   | { readonly kind: 'results'; readonly count: number; readonly recordId?: string }
-  | { readonly kind: 'agreements'; readonly count: number };
+  | { readonly kind: 'agreements'; readonly count: number }
+  | {
+      readonly kind: 'own-sample';
+      readonly recordId: string;
+      readonly name: string;
+      readonly key: string;
+      readonly number: string;
+      readonly lab?: string;
+    };
 
 export type PickUpFacts = {
   /** The holder's own records (not received ones), newest first. */
@@ -82,7 +90,26 @@ export type PickUpFacts = {
   readonly labUnsigned: readonly string[];
   /** Agreements issued here and waiting for a countersignature. */
   readonly agreementsWaiting: number;
+  /**
+   * Samples sent to a lab's own form with a number from here, no report saved for them yet
+   * (sample-number.ts openOwnFormSamples), newest first.
+   */
+  readonly ownSamples?: readonly {
+    readonly recordId: string;
+    readonly key: string;
+    readonly number: string;
+    readonly madeAt: number;
+    readonly lab?: string;
+  }[];
+  /** Now, for how long a sample has been out. */
+  readonly now?: number;
 };
+
+/**
+ * How long Home keeps reminding about a sample's report: a lab takes weeks, and one never sent would
+ * stay for ever. The number stays on the record after that, so a late report still finds it.
+ */
+export const OWN_SAMPLE_REMINDER_MS = 120 * 24 * 60 * 60 * 1000;
 
 /** At most this many records each for dates and stamps; the rest are counted. */
 export const PICKUP_MAX_RECORDS = 5;
@@ -124,6 +151,19 @@ export const pickUpItems = (f: PickUpFacts): { items: PickUpItem[]; moreDating: 
   if (results.length)
     items.push({ kind: 'results', count: results.reduce((a, [, n]) => a + n, 0), recordId: results[0][0] });
   if (f.agreementsWaiting > 0) items.push({ kind: 'agreements', count: f.agreementsWaiting });
+
+  // Reports to save when the lab sends them, one row per sample: the holder knows plants, not numbers.
+  const now = f.now ?? Date.now();
+  const samples = (f.ownSamples ?? []).filter((x) => now - x.madeAt < OWN_SAMPLE_REMINDER_MS);
+  for (const x of samples.slice(0, PICKUP_MAX_RECORDS))
+    items.push({
+      kind: 'own-sample',
+      recordId: x.recordId,
+      name: nameOf(x.recordId),
+      key: x.key,
+      number: x.number,
+      ...(x.lab ? { lab: x.lab } : {}),
+    });
 
   return { items, moreDating: Math.max(undated.length - PICKUP_MAX_RECORDS, 0) };
 };

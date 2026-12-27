@@ -262,10 +262,6 @@ export const plant = {
   'app.plant.next.dna.why':
     'Un enregistrement daté montre qu’une description existait. Un rapport ADN (l’empreinte génétique de la plante faite par un laboratoire) est ce qui lie votre enregistrement à la plante réelle.',
   'app.plant.next.dna.labTitle': 'Envoyer un échantillon à un laboratoire',
-  'app.plant.next.dna.labText':
-    'Le rapport ADN du laboratoire revient ici, verrouillé pour que vous seul puissiez l’ouvrir.',
-  'app.plant.next.dna.labSoon':
-    'Recevoir ici le rapport ADN du laboratoire, verrouillé pour que vous seul puissiez l’ouvrir, arrive bientôt sur ce site. Pour l’instant, demandez le rapport à votre laboratoire et enregistrez-le ici.',
   'app.plant.next.dna.haveTitle': 'Vous avez déjà un rapport ADN ?',
   'app.plant.next.dna.haveText': 'Il est lu sur votre appareil ; le fichier n’est jamais envoyé.',
   'app.plant.next.dna.haveAction': 'Enregistrer un rapport ADN',

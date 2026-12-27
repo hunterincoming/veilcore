@@ -261,10 +261,6 @@ export const plant = {
   'app.plant.next.dna.why':
     'Un registro fechado muestra que existía una descripción. Un informe de ADN (la huella de ADN que hace un laboratorio) es lo que vincula su registro con la planta real.',
   'app.plant.next.dna.labTitle': 'Enviar una muestra a un laboratorio',
-  'app.plant.next.dna.labText':
-    'El informe de ADN del laboratorio vuelve aquí, cifrado para que solo usted pueda abrirlo.',
-  'app.plant.next.dna.labSoon':
-    'Recibir aquí el informe de ADN del laboratorio, cifrado para que solo usted pueda abrirlo, llegará pronto a este sitio. Por ahora, pida el informe a su laboratorio y guárdelo aquí.',
   'app.plant.next.dna.haveTitle': '¿Ya tiene un informe de ADN?',
   'app.plant.next.dna.haveText': 'Se lee en su dispositivo; el archivo nunca se sube.',
   'app.plant.next.dna.haveAction': 'Guardar un informe de ADN',

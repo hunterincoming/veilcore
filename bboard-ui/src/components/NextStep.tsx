@@ -33,9 +33,10 @@ import type { SavedReport } from '../veilcore/saved-report';
 import { useNavigate } from 'react-router-dom';
 import { isLabReportRecord } from './stage/lab-report-notes';
 import { DatingNameField, dateErrorWords, useDateReport } from './stage/DateLabReport';
-import { useRecordT } from '../i18n/app';
+import { useRecordT, type Translator } from '../i18n/app';
 import { SealConsent } from './flow/SealConsent';
 import { recipientName } from '../veilcore/transfers';
+import { openOwnFormSamples, type OwnFormSample } from '../veilcore/sample-number';
 
 type Step = {
   /** Some steps render their own control rather than a plain button. */
@@ -55,6 +56,8 @@ export const NextStep: React.FC<{
   onPairDna: () => void;
   /** Opens the send form (RecordDetail.tsx keeps it, so it outlives this step). */
   onSendToLab: () => void;
+  /** Opens the sample number for a lab's own form (OwnFormSample.tsx). */
+  onGetNumber: () => void;
   onAgreement: () => void;
   /** This record's keys in this browser, on builds that use them (test networks). */
   keys?: RecordKeys;
@@ -82,6 +85,7 @@ export const NextStep: React.FC<{
   record,
   onPairDna,
   onSendToLab,
+  onGetNumber,
   onAgreement,
   keys,
   onBackup,
@@ -123,6 +127,15 @@ export const NextStep: React.FC<{
   // the page has to know which side of the delivery the reader is on.
   const isReceived = Boolean(record.receivedFrom);
   const firstWaiting = waiting?.[0];
+  // Samples sent to a lab's own form with a number from here, no report saved for them yet.
+  const ownWaiting = isReceived || datesReport || labOnly ? [] : openOwnFormSamples(record);
+  const waitingStep = (): Step => ({
+    title: t('app.ownlab.next.title'),
+    why: ownWaitingWhy(ownWaiting, tr),
+    action: t('app.ownlab.next.action'),
+    icon: <ScienceIcon />,
+    onClick: onPairDna,
+  });
 
   // Keys that live only in this browser come first: everything else can wait, a lost
   // browser can't be undone. Then showing it to someone.
@@ -266,6 +279,9 @@ export const NextStep: React.FC<{
       icon: <ScienceIcon />,
       onClick: onPairDna,
     };
+  } else if (!record.dnaFingerprint && ownWaiting.length > 0) {
+    // A sample is with a lab that has its own form, under a number from here: its report is next.
+    step = waitingStep();
   } else if (!record.dnaFingerprint) {
     // Sealed, and nothing ties the record to the plant yet. A dated record proves a
     // description existed; a DNA report is what ties it to the material. Two ways to one:
@@ -280,16 +296,21 @@ export const NextStep: React.FC<{
             <Typography variant="subtitle2" component="h3">
               {t('app.plant.next.dna.labTitle')}
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: LAB_RESULTS_ENABLED ? 1 : 0 }}>
-              {LAB_RESULTS_ENABLED ? t('app.plant.next.dna.labText') : t('app.plant.next.dna.labSoon')}
+            {/* Most labs have their own form and don't use VeilCore: a number for it, on every build
+                (OwnFormSample.tsx). A lab that uses VeilCore is offered from there, and the list's
+                "Send to a lab" row stays (RecordDetail.tsx stepSends), for a breeder too. */}
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              {t('app.ownlab.path.text')}
             </Typography>
-            {/* Named as the row it stands in for (RecordDetail.tsx stepSends): the same screen sends
-                to a breeder too, so a breeder's way in is said here. */}
-            {LAB_RESULTS_ENABLED && (
-              <Button variant="outlined" startIcon={<SendIcon />} onClick={onSendToLab} sx={{ minHeight: 44 }}>
-                {t('app.plant.action.sendToLab')}
-              </Button>
-            )}
+            <Button
+              variant="outlined"
+              startIcon={<SendIcon />}
+              onClick={onGetNumber}
+              sx={{ minHeight: 44 }}
+              data-own-form-open=""
+            >
+              {t('app.ownlab.path.action')}
+            </Button>
           </Box>
           <Box>
             <Typography variant="subtitle2" component="h3">
@@ -340,6 +361,9 @@ export const NextStep: React.FC<{
         </Stack>
       ),
     };
+  } else if (ownWaiting.length > 0) {
+    // A report is saved, and another sample is with a lab under a number from here.
+    step = waitingStep();
   } else if ((receipt as BreederReceipt | null | undefined)?.kind !== 'signed') {
     // A DNA report is saved but no lab has signed for a sample: a report the holder saved
     // is still the holder's own statement, and a used code is nobody's statement.
@@ -399,4 +423,14 @@ export const NextStep: React.FC<{
       </Stack>
     </Paper>
   );
+};
+
+/** Which samples wait, and where: one by its lab's name when the holder gave one. */
+export const ownWaitingWhy = (waiting: readonly OwnFormSample[], { t }: Pick<Translator, 't'>): string => {
+  if (waiting.length > 1) return t('app.ownlab.next.whyMany', { numbers: waiting.map((s) => s.number).join(', ') });
+  const one = waiting[0];
+  if (!one) return '';
+  return one.lab
+    ? t('app.ownlab.next.why', { number: one.number, lab: one.lab })
+    : t('app.ownlab.next.whyNoLab', { number: one.number });
 };
