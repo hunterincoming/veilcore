@@ -197,14 +197,16 @@ for (const stampLands of [true, false])
       await expect(nextStep(page).getByRole('heading', { name: 'Get a DNA report for this plant' })).toBeVisible();
       await expect(page.getByRole('button', { name: /^Show someone/ })).toHaveCount(1);
       await expect(stampRow(page)).toHaveCount(stampLands ? 0 : 1);
-      // The step's own buttons send to a lab or a breeder and save a report: each is said once.
-      await expect(nextStep(page).getByRole('button', { name: 'Send it to a lab or breeder' })).toBeVisible();
+      // The step's own buttons get a sample number for a lab's own form and save a report; sending
+      // (a lab that uses VeilCore, or a breeder) is the list's row. Each is said once.
+      await expect(nextStep(page).getByRole('button', { name: 'Get a sample number' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Send it to a lab or breeder' })).toBeVisible();
       await expect(page.getByRole('button', { name: /^(Send it|Send to)/ })).toHaveCount(1);
       await expect(page.getByRole('button', { name: /^Save a DNA report/ })).toHaveCount(1);
       await page.goto(`/record/${id}`);
     }
-    // The button opens the same screen the row did, which names both.
-    await nextStep(page).getByRole('button', { name: 'Send it to a lab or breeder' }).click();
+    // The row opens the send screen, which names both.
+    await page.getByRole('button', { name: 'Send it to a lab or breeder' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     // A step that changes under it (a report arrives) doesn't close a form being filled in.
     const transfer = {

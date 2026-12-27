@@ -91,6 +91,7 @@ const OTHER_SENDS: Record<string, string> = {
   'components/licensing/TermsBuilder.tsx': 'terms',
   'components/request/AnswerRequest.tsx': 'prove',
   'components/SendToLab.tsx': 'send',
+  'components/OwnFormSample.tsx': 'keep',
   'components/flow/BackupStep.tsx': 'copy',
   'components/flow/KeepSafe.tsx': 'copyHere',
   'components/flow/AppHome.tsx': 'import',

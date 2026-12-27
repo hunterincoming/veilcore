@@ -38,6 +38,7 @@ export const ownSample = {
   'app.ownlab.next.whyNoLab': 'Sample {number} is with the lab. When the lab sends the report, save it here.',
   'app.ownlab.next.whyMany': 'Samples {numbers} are with labs. When a report comes, save it here.',
   'app.ownlab.next.action': 'Save the report',
+  'app.ownlab.next.see': 'See the number',
   'app.ownlab.fromSend': 'Lab has its own form? Get a sample number instead',
   // Home
   'app.ownlab.pickup.line': '{name}: waiting for the DNA report on sample {number}.',
@@ -54,4 +55,7 @@ export const ownSample = {
   'app.ownlab.details.made': 'made {date}',
   'app.ownlab.details.saved': 'report saved {date}',
   'app.ownlab.details.help': 'Only you see these. A lab report that names one of these numbers is for this record.',
+  // The line by the button that makes it (components/flow/SealConsent.tsx)
+  'app.consent.keep':
+    'By making it, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
 };

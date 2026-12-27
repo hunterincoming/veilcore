@@ -96,6 +96,8 @@ export type PickUpFacts = {
    */
   readonly ownSamples?: readonly {
     readonly recordId: string;
+    /** The record's name, when the record may not be in `own` (one restored from a backup). */
+    readonly name?: string;
     readonly key: string;
     readonly number: string;
     readonly madeAt: number;
@@ -159,7 +161,7 @@ export const pickUpItems = (f: PickUpFacts): { items: PickUpItem[]; moreDating: 
     items.push({
       kind: 'own-sample',
       recordId: x.recordId,
-      name: nameOf(x.recordId),
+      name: x.name ?? nameOf(x.recordId),
       key: x.key,
       number: x.number,
       ...(x.lab ? { lab: x.lab } : {}),

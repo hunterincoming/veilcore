@@ -122,8 +122,10 @@ export const PickUp: React.FC<{
     resultsWaiting: Object.fromEntries(Object.entries(waiting).map(([id, list]) => [id, list.length])),
     labUnsigned,
     agreementsWaiting: licenses.filter((l) => effectiveState(l) === 'sent').length,
-    ownSamples: own
-      .flatMap((r) => openOwnFormSamples(r).map((x) => ({ ...x, recordId: r.id })))
+    // Every own record, one restored from a backup too: the numbers are kept to survive just that.
+    ownSamples: records
+      .filter((r) => !r.receivedFrom && !(r.copy === true && !!r.labSignature))
+      .flatMap((r) => openOwnFormSamples(r).map((x) => ({ ...x, recordId: r.id, name: recordTitle(r) })))
       .sort((a, b) => b.madeAt - a.madeAt),
   });
   if (items.length === 0) return null;

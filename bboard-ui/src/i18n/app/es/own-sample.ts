@@ -36,6 +36,7 @@ export const ownSample = {
     'La muestra {number} está en el laboratorio. Cuando el laboratorio envíe el informe, guárdelo aquí.',
   'app.ownlab.next.whyMany': 'Las muestras {numbers} están en laboratorios. Cuando llegue un informe, guárdelo aquí.',
   'app.ownlab.next.action': 'Guardar el informe',
+  'app.ownlab.next.see': 'Ver el número',
   'app.ownlab.fromSend': '¿El laboratorio tiene su propio formulario? Obtener un número de muestra en su lugar',
   'app.ownlab.pickup.line': '{name}: esperando el informe de ADN de la muestra {number}.',
   'app.ownlab.pickup.lineLab': '{name}: esperando el informe de ADN de la muestra {number} de {lab}.',
@@ -50,4 +51,7 @@ export const ownSample = {
   'app.ownlab.details.saved': 'informe guardado el {date}',
   'app.ownlab.details.help':
     'Solo usted los ve. Un informe de laboratorio que nombre uno de estos números es de este registro.',
+  // The line by the button that makes it (components/flow/SealConsent.tsx)
+  'app.consent.keep':
+    'Al crearlo, acepta que sus datos se traten en los Estados Unidos, como explica la <link>política de privacidad</link>.',
 };

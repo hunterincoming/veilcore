@@ -39,6 +39,7 @@ export const ownSample = {
   'app.ownlab.next.whyMany':
     'Les échantillons {numbers} sont dans des laboratoires. Quand un rapport arrive, enregistrez-le ici.',
   'app.ownlab.next.action': 'Enregistrer le rapport',
+  'app.ownlab.next.see': 'Voir le numéro',
   'app.ownlab.fromSend': 'Le laboratoire a son propre formulaire ? Obtenir plutôt un numéro d’échantillon',
   'app.ownlab.pickup.line': '{name} : en attente du rapport ADN de l’échantillon {number}.',
   'app.ownlab.pickup.lineLab': '{name} : en attente du rapport ADN de l’échantillon {number} de {lab}.',
@@ -53,4 +54,7 @@ export const ownSample = {
   'app.ownlab.details.saved': 'rapport enregistré le {date}',
   'app.ownlab.details.help':
     'Vous seul les voyez. Un rapport de laboratoire qui cite un de ces numéros concerne cet enregistrement.',
+  // The line by the button that makes it (components/flow/SealConsent.tsx)
+  'app.consent.keep':
+    'En le créant, vous acceptez que vos données soient traitées aux États-Unis, comme l’explique la <link>politique de confidentialité</link>.',
 };

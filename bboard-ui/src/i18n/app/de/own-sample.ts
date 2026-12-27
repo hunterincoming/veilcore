@@ -39,6 +39,7 @@ export const ownSample = {
     'Probe {number} ist beim Labor. Wenn das Labor den Bericht schickt, speichern Sie ihn hier.',
   'app.ownlab.next.whyMany': 'Die Proben {numbers} sind bei Laboren. Wenn ein Bericht kommt, speichern Sie ihn hier.',
   'app.ownlab.next.action': 'Den Bericht speichern',
+  'app.ownlab.next.see': 'Nummer ansehen',
   'app.ownlab.fromSend': 'Hat das Labor ein eigenes Formular? Stattdessen eine Probennummer erhalten',
   'app.ownlab.pickup.line': '{name}: Warten auf den DNA-Bericht zu Probe {number}.',
   'app.ownlab.pickup.lineLab': '{name}: Warten auf den DNA-Bericht zu Probe {number} von {lab}.',
@@ -53,4 +54,7 @@ export const ownSample = {
   'app.ownlab.details.saved': 'Bericht gespeichert am {date}',
   'app.ownlab.details.help':
     'Nur Sie sehen diese. Ein Laborbericht, der eine dieser Nummern nennt, gehört zu diesem Datensatz.',
+  // The line by the button that makes it (components/flow/SealConsent.tsx)
+  'app.consent.keep':
+    'Mit dem Erstellen stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
 };

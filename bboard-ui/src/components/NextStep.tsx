@@ -132,9 +132,17 @@ export const NextStep: React.FC<{
   const waitingStep = (): Step => ({
     title: t('app.ownlab.next.title'),
     why: ownWaitingWhy(ownWaiting, tr),
-    action: t('app.ownlab.next.action'),
-    icon: <ScienceIcon />,
-    onClick: onPairDna,
+    // Saving the report, and the number itself again: to copy, or to remove one never sent.
+    custom: (
+      <Stack spacing={1} sx={{ alignItems: { xs: 'flex-start', sm: 'flex-end' } }}>
+        <Button variant="contained" startIcon={<ScienceIcon />} onClick={onPairDna} sx={{ minHeight: 44 }}>
+          {t('app.ownlab.next.action')}
+        </Button>
+        <Button variant="text" onClick={onGetNumber} sx={{ minHeight: 44 }} data-own-see="">
+          {t('app.ownlab.next.see')}
+        </Button>
+      </Stack>
+    ),
   });
 
   // Keys that live only in this browser come first: everything else can wait, a lost

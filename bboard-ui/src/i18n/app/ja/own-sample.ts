@@ -36,6 +36,7 @@ export const ownSample = {
   'app.ownlab.next.whyNoLab': 'サンプル{number}はラボにあります。ラボから報告書が届いたら、ここに保存してください。',
   'app.ownlab.next.whyMany': 'サンプル{numbers}はラボにあります。報告書が届いたら、ここに保存してください。',
   'app.ownlab.next.action': '報告書を保存する',
+  'app.ownlab.next.see': '番号を見る',
   'app.ownlab.fromSend': 'ラボ独自の依頼書を使う場合は、代わりにサンプル番号をもらう',
   'app.ownlab.pickup.line': '{name}：サンプル{number}のDNA報告書を待っています。',
   'app.ownlab.pickup.lineLab': '{name}：{lab}のサンプル{number}のDNA報告書を待っています。',
@@ -50,4 +51,7 @@ export const ownSample = {
   'app.ownlab.details.saved': '{date}に報告書を保存',
   'app.ownlab.details.help':
     'これらはあなただけに表示されます。これらの番号が書かれたラボの報告書は、この記録のものです。',
+  // The line by the button that makes it (components/flow/SealConsent.tsx)
+  'app.consent.keep':
+    '作成すると、<link>プライバシーポリシー</link>のとおりデータが米国で処理されることに同意したものとします。',
 };

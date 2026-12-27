@@ -55,7 +55,8 @@ export const OwnFormSample: React.FC<{
   // Which number is on screen: the newest one waiting, unless a new one was asked for.
   const [shownKey, setShownKey] = useState<string>();
   const [fresh, setFresh] = useState(false);
-  const shown = fresh ? undefined : (waiting.find((s) => s.key === shownKey) ?? waiting[waiting.length - 1]);
+  // Never while one is being made: it shows only once it is kept.
+  const shown = fresh || busy ? undefined : (waiting.find((s) => s.key === shownKey) ?? waiting[waiting.length - 1]);
   const [lab, setLab] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -101,7 +102,12 @@ export const OwnFormSample: React.FC<{
 
   const copy = async () => {
     if (!shown) return;
-    await navigator.clipboard.writeText(shown.number);
+    try {
+      await navigator.clipboard.writeText(shown.number);
+    } catch {
+      // No clipboard here (a setting or an old browser): the number is on screen to write down.
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -205,7 +211,7 @@ export const OwnFormSample: React.FC<{
               </Button>
             </Box>
             {/* The number goes into the record's locked copy on VeilCore's US hosts. */}
-            <SealConsent id="seal-consent-own-form" mt={0} action="send" />
+            <SealConsent id="seal-consent-own-form" mt={0} action="keep" />
             {onUseVeilCore && (
               <Button
                 variant="text"

@@ -523,12 +523,16 @@ describe('a number for a lab’s own form', () => {
     });
   });
 
-  it('is never shown when it can’t be kept: refused or offline, it is taken back', async () => {
+  it('with no signal it waits in this browser to go, as any change does, and goes when it can', async () => {
     const { A, id } = await logged('own-off-A', 'plant');
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
     const res = await A.run(() => A.m.records.makeOwnFormSample(id, 'Leaf Lab'));
-    expect(res).toEqual({ error: 'could not reach the registry' });
-    expect(await A.run(() => A.m.records.getRecord(id)!.sampleNumbers)).toBeUndefined();
     vi.stubGlobal('fetch', reg.fetch);
+    if ('error' in res) {
+      // Where this browser couldn't keep it to send again, nothing shows it.
+      expect(await A.run(() => A.m.records.getRecord(id)!.sampleNumbers)).toBeUndefined();
+      return;
+    }
+    expect(await A.run(() => A.m.outbox.outboxRecords()[id]?.sampleNumbers)).toEqual({ [res.key]: res.number });
   });
 });

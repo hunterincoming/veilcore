@@ -1409,21 +1409,31 @@ export const makeOwnFormSample = async (
     notify();
     return { key, number };
   }
-  notify();
+  // No notify before the answer: nothing shows the number until it is kept.
   const result = await saveAll();
   const now = getRecord(recordId);
   const kept = now?.sampleNumbers?.[key] === number;
+  // Kept means VeilCore has it, or it waits in this browser to go, as any change does with no
+  // signal or before the backup is checked (held).
+  const waits = result.offline === true && !!result.pending?.includes(recordId) && recordId in outboxRecords();
   if (
     kept &&
     now &&
-    (result.accepted?.includes(recordId) || result.held?.includes(recordId) || (await isStoredAsIs(RECORDS_KEY, now)))
-  )
+    (result.accepted?.includes(recordId) ||
+      result.held?.includes(recordId) ||
+      waits ||
+      (await isStoredAsIs(RECORDS_KEY, now)))
+  ) {
+    notify();
     return { key, number };
-  // Not saved: taken back here too, so nothing shows it.
+  }
+  // Not saved: taken back here, and in the copy this browser keeps to send again, so nothing shows it.
   if (kept) {
     records = records.map((r) => (r.id === recordId ? withoutEntries(r, new Set([key])) : r));
-    notify();
+    const back = getRecord(recordId);
+    if (back && recordId in outboxRecords()) putInOutbox([back as unknown as Record<string, unknown>]);
   }
+  notify();
   const refusedHere = result.refused.filter((x) => x.id === '*' || x.id === recordId);
   return {
     error: result.offline
@@ -1438,8 +1448,17 @@ export const makeOwnFormSample = async (
 export const nameOwnFormSample = (recordId: string, key: string, labName: string): void => {
   const name = labName.normalize('NFC').trim();
   const r = getRecord(recordId);
-  if (!name || !r || !isOwnFormKey(key) || r.sentTo?.[key] === name) return;
-  addOwnFormEntries(recordId, {}, { [key]: name });
+  if (!r || !isOwnFormKey(key) || (r.sentTo?.[key] ?? '') === name) return;
+  if (!name) {
+    // Cleared: the name taken off, the number kept.
+    if (rowStateOf(RECORDS_KEY, recordId) === 'legacy') return;
+    const { [key]: _gone, ...rest } = r.sentTo ?? {};
+    records = records.map((x) => {
+      if (x.id !== recordId) return x;
+      const { sentTo: _was, ...without } = x;
+      return Object.keys(rest).length ? { ...without, sentTo: rest } : without;
+    });
+  } else addOwnFormEntries(recordId, {}, { [key]: name });
   persist();
 };
 
@@ -1448,6 +1467,9 @@ export const markOwnFormAnswered = (recordId: string, key: string): void => {
   const r = getRecord(recordId);
   const number = r?.sampleNumbers?.[key];
   if (!r || !number || !isOwnFormKey(key)) return;
+  // A record saved before locking can't take the report itself until it is locked (a change to it
+  // waits for the backup), so its sample isn't marked answered by a report that may not be kept.
+  if (rowStateOf(RECORDS_KEY, recordId) === 'legacy') return;
   if (ownFormSamplesOf(r).find((s) => s.key === key)?.reportSavedAt !== undefined) return;
   addOwnFormEntries(recordId, { [ownFormDoneKey(key)]: number }, {});
   persist();
@@ -1471,6 +1493,9 @@ export const removeOwnFormSample = (recordId: string, key: string): void => {
     notify();
     return;
   }
+  // The copy this browser keeps to send again would put it back.
+  const back = getRecord(recordId);
+  if (back && recordId in outboxRecords()) putInOutbox([back as unknown as Record<string, unknown>]);
   persist();
 };
 
