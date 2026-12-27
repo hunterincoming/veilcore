@@ -77,7 +77,7 @@ import { RecordHistory } from './RecordHistory';
 import { SendToLab } from './SendToLab';
 import { OriginLines } from './flow/OriginStep';
 import { hasOriginStep, sentOriginOf } from '../veilcore/origin-travels';
-import { breederWords, deliveryNumbersOf, ownFormSamplesOf } from '../veilcore/sample-number';
+import { breederWords, deliveryNumbersOf, openOwnFormSamples, ownFormSamplesOf } from '../veilcore/sample-number';
 import { OwnFormSample } from './OwnFormSample';
 import { CorrectRecord } from './CorrectRecord';
 import { LicenseStateChip } from './licensing/LicenseStateChip';
@@ -355,9 +355,11 @@ export const RecordDetail: React.FC = () => {
   const dateNext = dateIsNext(record, stepFacts, heldRecords);
   const receiptFacts = { ...stepFacts, receipt: received ? null : breederReceipt };
   const readyNext = readyIsNext(record, receiptFacts, heldRecords);
-  // The step's own button sends only once a report is saved; before that its button is the number for
-  // a lab's own form, and the list keeps "Send to a lab" (a lab using VeilCore, or a breeder).
-  const stepSends = sampleIsNext(record, receiptFacts, heldRecords);
+  // Before a report, the step's button is the number for a lab's own form, whose screen also sends
+  // (a breeder, or a lab that uses VeilCore): the list's "Send to a lab" row waits meanwhile, so the
+  // page is no busier than before (record-page-busy.spec.ts). After one, the step's button sends.
+  const stepOffersNumber = dnaNext && openOwnFormSamples(record).length === 0 && breederReceipt?.kind !== 'signed';
+  const stepSends = stepOffersNumber || sampleIsNext(record, receiptFacts, heldRecords);
   // The key date stamp sealing starts by itself, when it didn't land: a row in that list.
   const stampOffered = REAL_CHAIN && !backupIsNext && !datesReportHere && !record.receivedFrom && !keys?.anchor;
 

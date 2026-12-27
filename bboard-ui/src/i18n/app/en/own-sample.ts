@@ -13,7 +13,7 @@ export const ownSample = {
   'app.ownlab.make': 'Make my sample number',
   'app.ownlab.making': 'Making your sample number…',
   'app.ownlab.failed': 'Nothing to write down yet: the number couldn’t be kept ({error}). Try again.',
-  'app.ownlab.veilcore': 'Lab uses VeilCore? Send it a code instead',
+  'app.ownlab.veilcore': 'Sending to a breeder, or a lab that uses VeilCore? Send a code instead',
   // The number
   'app.ownlab.title': 'Your sample number',
   'app.ownlab.copy': 'Copy number',

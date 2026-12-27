@@ -133,11 +133,11 @@ test('seal, see it is not tied to the plant, save a DNA report, see it tied, dat
   await expect(next).toContainText('is what ties your record to the actual plant.');
   const paths = next.locator('[data-dna-paths]');
   await expect(paths).toContainText('Send a sample to a lab');
-  // Most labs have their own form: a sample number for it (OwnFormSample.tsx). Sending to a lab that
-  // uses VeilCore, or to a breeder, stays the list's row.
+  // Most labs have their own form: a sample number for it (OwnFormSample.tsx). Its screen sends to a
+  // breeder or a lab that uses VeilCore too, so the list's send row waits (said once).
   await expect(paths).toContainText('Write a sample number on the lab’s form instead of the name.');
   await expect(paths.getByRole('button', { name: 'Get a sample number' })).toBeVisible();
-  await expect(page.getByText('Send it to a lab or breeder', { exact: true })).toBeVisible();
+  await expect(page.getByText('Send it to a lab or breeder', { exact: true })).toHaveCount(0);
   await expect(paths).toContainText('Already have a DNA report?');
   await shot(page, 'dna-1-not-tied');
 

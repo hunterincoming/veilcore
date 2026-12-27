@@ -12,7 +12,7 @@ export const ownSample = {
   'app.ownlab.make': 'Crear mi número de muestra',
   'app.ownlab.making': 'Creando su número de muestra…',
   'app.ownlab.failed': 'Todavía no hay nada que anotar: no se pudo guardar el número ({error}). Inténtelo de nuevo.',
-  'app.ownlab.veilcore': '¿El laboratorio usa VeilCore? Envíele un código en su lugar',
+  'app.ownlab.veilcore': '¿Lo envía a un obtentor o a un laboratorio que usa VeilCore? Envíe un código en su lugar',
   'app.ownlab.title': 'Su número de muestra',
   'app.ownlab.copy': 'Copiar el número',
   'app.ownlab.copied': 'Copiado',

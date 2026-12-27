@@ -13,7 +13,7 @@ export const ownSample = {
   'app.ownlab.making': 'サンプル番号を作っています…',
   'app.ownlab.failed':
     'まだ書き留めるものはありません。番号を保存できませんでした（{error}）。もう一度お試しください。',
-  'app.ownlab.veilcore': 'ラボがVeilCoreを使っている場合は、代わりにコードを送る',
+  'app.ownlab.veilcore': '育成者やVeilCoreを使うラボに送る場合は、代わりにコードを送る',
   'app.ownlab.title': 'あなたのサンプル番号',
   'app.ownlab.copy': '番号をコピー',
   'app.ownlab.copied': 'コピーしました',

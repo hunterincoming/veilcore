@@ -12,7 +12,7 @@ export const ownSample = {
   'app.ownlab.make': 'Créer mon numéro d’échantillon',
   'app.ownlab.making': 'Création de votre numéro d’échantillon…',
   'app.ownlab.failed': 'Rien à noter pour l’instant : le numéro n’a pas pu être gardé ({error}). Réessayez.',
-  'app.ownlab.veilcore': 'Le laboratoire utilise VeilCore ? Envoyez-lui plutôt un code',
+  'app.ownlab.veilcore': 'Pour un obtenteur ou un laboratoire qui utilise VeilCore ? Envoyez plutôt un code',
   'app.ownlab.title': 'Votre numéro d’échantillon',
   'app.ownlab.copy': 'Copier le numéro',
   'app.ownlab.copied': 'Copié',

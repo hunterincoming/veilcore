@@ -1431,7 +1431,7 @@ export const makeOwnFormSample = async (
   if (kept) {
     records = records.map((r) => (r.id === recordId ? withoutEntries(r, new Set([key])) : r));
     const back = getRecord(recordId);
-    if (back && recordId in outboxRecords()) putInOutbox([back as unknown as Record<string, unknown>]);
+    if (back && recordId in outboxRecords()) putInOutbox([back]);
   }
   notify();
   const refusedHere = result.refused.filter((x) => x.id === '*' || x.id === recordId);
@@ -1495,7 +1495,7 @@ export const removeOwnFormSample = (recordId: string, key: string): void => {
   }
   // The copy this browser keeps to send again would put it back.
   const back = getRecord(recordId);
-  if (back && recordId in outboxRecords()) putInOutbox([back as unknown as Record<string, unknown>]);
+  if (back && recordId in outboxRecords()) putInOutbox([back]);
   persist();
 };
 

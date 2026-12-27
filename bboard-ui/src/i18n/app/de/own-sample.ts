@@ -13,7 +13,7 @@ export const ownSample = {
   'app.ownlab.making': 'Ihre Probennummer wird erstellt…',
   'app.ownlab.failed':
     'Noch nichts aufzuschreiben: Die Nummer konnte nicht gespeichert werden ({error}). Versuchen Sie es erneut.',
-  'app.ownlab.veilcore': 'Nutzt das Labor VeilCore? Senden Sie ihm stattdessen einen Code',
+  'app.ownlab.veilcore': 'An einen Züchter oder ein Labor mit VeilCore? Stattdessen einen Code senden',
   'app.ownlab.title': 'Ihre Probennummer',
   'app.ownlab.copy': 'Nummer kopieren',
   'app.ownlab.copied': 'Kopiert',
