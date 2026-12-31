@@ -8,17 +8,23 @@
 //     when it is pressed, typing sends nothing and keeps nothing, and with no answer it says so.
 // ASK_SHOTS=<dir> saves everywhere-*.png for review.
 // SPDX-License-Identifier: Apache-2.0
+import fs from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { REAL_REGISTRY, expectNoErrors, isolate, watch } from './helpers';
-import { en } from '../src/i18n/en';
-import { de } from '../src/i18n/de';
-import { es } from '../src/i18n/es';
-import { fr } from '../src/i18n/fr';
-import { ja } from '../src/i18n/ja';
 
 test.skip(REAL_REGISTRY, 'this uses the stand-in registry');
 
-const WORDS = { en, de, es, fr, ja } as Record<string, Record<string, string>>;
+const LANGS = ['en', 'de', 'es', 'fr', 'ja'];
+/** A line of the site's words, read from its file (which needs Vite to load). */
+const words = (lang: string, key: string): string => {
+  const src = fs.readFileSync(new URL(`../src/i18n/${lang}.ts`, import.meta.url), 'utf8');
+  const m = new RegExp(
+    `^  '${key.replaceAll('.', '\\.')}':\\s*(?:'((?:[^'\\\\]|\\\\.)*)'|"((?:[^"\\\\]|\\\\.)*)")`,
+    'm',
+  ).exec(src);
+  if (!m) throw new Error(`${lang} has no ${key}`);
+  return (m[1] ?? m[2]).replace(/\\(.)/g, '$1');
+};
 const PUBLIC = ['/', '/how-it-works', '/help', '/verify', '/verify/example', '/for-labs'];
 const APP = ['/records', '/restore', '/new', '/documents/new', '/records/import'];
 
@@ -55,13 +61,15 @@ const look = (page: Page) =>
       mark: box(header.querySelector('a[href="/"]')),
       menu: box(header.querySelector('[data-site-menu-button]')),
       language: box(header.querySelector('[data-language-picker]')),
-      mainRight: document.querySelector('main')!.getBoundingClientRect().right,
+      mainRight: ((m) => m.getBoundingClientRect().right - parseFloat(getComputedStyle(m).paddingRight))(
+        document.querySelector('main')!,
+      ),
       sideways: document.documentElement.scrollWidth - innerWidth,
     };
   });
 
 for (const width of [360, 390, 1280])
-  for (const lang of Object.keys(WORDS))
+  for (const lang of LANGS)
     test(`${width}px, ${lang}: Ask is on every page, covers nothing and doesn't break the header's line`, async ({
       page,
     }) => {
@@ -76,7 +84,7 @@ for (const width of [360, 390, 1280])
         await expect(ask, where).toHaveCount(1);
         await expect(ask, where).toBeInViewport({ ratio: 1 });
         await expect(ask, where).toHaveAccessibleName(
-          phone || PUBLIC.includes(path) ? WORDS[lang]['m.ask.title'] : /\S/,
+          phone || PUBLIC.includes(path) ? words(lang, 'm.ask.title') : /\S/,
         );
         await expect(page.locator('[data-site-header] [data-language-picker]'), where).toBeVisible();
         const seen = await look(page);
@@ -150,22 +158,22 @@ test('on the landing page: fetched only when pressed; answers in the site’s ow
     await sheet.locator('[data-ask-input]').fill(text);
     await sheet.locator('[data-ask-input]').press('Enter');
   };
-  for (const [text, id, words] of [
-    ['what is this?', 'start.1', en['m.help.start.1a']],
-    ['How do I check a record?', 'check.1', en['m.help.check.1a']],
-    ['Is my data private?', 'privacy', en['m.trust.code']],
-    ['What does it cost?', 'start.3', en['m.help.start.3a']],
+  for (const [text, id, says] of [
+    ['what is this?', 'start.1', words('en', 'm.help.start.1a')],
+    ['How do I check a record?', 'check.1', words('en', 'm.help.check.1a')],
+    ['Is my data private?', 'privacy', words('en', 'm.trust.code')],
+    ['What does it cost?', 'start.3', words('en', 'm.help.start.3a')],
     ['Does it prove I own the plant?', 'check.3', "It doesn't show who has rights in the material"],
   ]) {
     await ask(text);
     await expect(answer).toHaveAttribute('data-ask-answer', id);
-    await expect(answer).toContainText(words);
+    await expect(answer).toContainText(says);
   }
   await shot(page, 'answer');
   // No answer: it says so, and Help is one tap away.
   await ask('Who will win the football?');
   await expect(answer).toHaveAttribute('data-ask-answer', 'none');
-  await expect(answer).toHaveText(en['m.ask.none']);
+  await expect(answer).toHaveText(words('en', 'm.ask.none'));
   await shot(page, 'no-answer');
   await expect(sheet.locator('[data-ask-help]')).toBeVisible();
   // The buttons answer too.
