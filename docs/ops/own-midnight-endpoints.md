@@ -1,7 +1,60 @@
 # Getting VeilCore off Blockfrost
 
-The current plan, as of Sunday 13 December 2026. It replaces the plan written on 2 December,
-which was never merged.
+The plan of Sunday 13 December 2026, **updated on Thursday 31 December 2026** (the next section;
+where it and a later part differ, it is the one to follow). It replaces the plan written on
+2 December, which was never merged.
+
+## Update, 31 December 2026
+
+**We have not moved.** veilcore.org and test.veilcore.org still reach Midnight through Blockfrost.
+We have opened no account with another provider and run nothing against one. We still plan as if
+Blockfrost's Midnight mainnet ends on 31 January 2027; no date for it has been published.
+
+**What is new: a hosted Midnight indexer and node with public documentation**, for mainnet and
+preprod: Demeter [18]. This is what its page says, read on 30 December 2026. None of it is tested.
+
+| | What the page says | What it means here |
+|---|---|---|
+| The key | In a `dmtr-api-key` header, or as the first part of the host name: `<key>.midnight-mainnet.midnight-graphql-m1.dmtr.host`. One key for the indexer and another for the node, each for one network | It fits: the wallet can't send a header, but it can be given an address. The key then sits in a host name, which our tools now hide |
+| Limits | Per key. Free: 300 requests a minute, 432,000 a day, 5 open connections. Flexible: 1,200, 1,728,000 and 10. Pro I: 3,000, 4,320,000 and 25. Pro II: 6,000, 8,640,000 and 50 | Small beside a first wallet sync (below) |
+| What counts | Every message sent, and **every event pushed on a subscription** | A wallet sync is one event after another |
+| Over the limit | HTTP: 429 with `Retry-After`. A message on a socket: an error for that message. A pushed event: it is delivered, then the socket closes with 1008 | The wallet is cut off about once a minute while it catches up, and carries on by itself |
+| Switched off | `connect`, `disconnect`, `shieldedTransactions` | Nothing of ours uses them (part 3) |
+| The node | An archive node. No batched requests. 64 KiB at most for one message | A transaction is sent as text, two characters a byte, so one over about 32 KB can't be sent. The sponsor accepts up to `MAX_TX_BYTES`, 64,000 by default. The size of our own largest is **not measured** |
+| Indexer version | The v4 interface; no exact version given | To be seen from the check below |
+
+**The question that decides how the move goes: does the wallet's saved place carry over?** The
+place is a number in the indexer's own list, and each indexer numbers its own. If two number alike,
+the sponsor moves by its settings and carries on. If not, its wallet has to read the chain again:
+about 2.5 million DUST events (our count, December 2026). `npm run check-endpoints -w sponsor --
+--saved-progress` now answers it, reading only.
+
+**How long a sync from the start would take on such a limit.** Measured on 31 December 2026 with the
+sponsor's real wallet and real Ledger 9 events, against a stand-in that keeps the limits above, on
+one computer with no network in between: (measurement running; the figures are filled in before review).
+
+The wallet gets about half of what the limit allows, because it waits longer after each time it is
+cut off, up to two minutes, and does not shorten the wait again (wallet SDK 2.0.1, its own rule; we
+have not changed it). These are worked out from a short run, not from a full sync, and leave out
+shielded events, the network, and anything else on the same key. Take them as the least it takes.
+
+**What was built for the move** (one pull request; none of it is deployed, and with no setting
+changed everything works as before):
+
+- the saved-progress check above;
+- `SPONSOR_SYNC_ONLY`: a second sponsor that only syncs, so the first one keeps paying and dating
+  while the second catches up, and a guard against two paying sponsors on one wallet
+  ([sponsor/README.md](../../sponsor/README.md), "A second sponsor that only syncs");
+- the relay stays inside a small allowance, no visitor can use it all up, and "try again later"
+  reaches the page as that (same file, "The read-only indexer relay");
+- a key in a host name is hidden in everything the sponsor, the relay and the command-line tools
+  print, crash reports included, and `MAINNET_ENDPOINT_HOSTS` takes `*` in its place, so the key is
+  never typed on a command line.
+
+**What the maintainer decides:** whether to use this provider, on which plan, or to wait for the
+successor Midnight may name. A paid plan is a new monthly cost. Part 7 has the steps for either.
+
+## The plan of 13 December 2026
 
 **What is live and what is not.** Today veilcore.org and test.veilcore.org reach Midnight
 through Blockfrost, as they have since Midnight closed its own endpoints (mainnet on
@@ -22,7 +75,8 @@ are numbered in square brackets and listed at the end.
    the only provider for mainnet and preprod and say nothing about it closing [3][4][5]. **We
    plan as if Midnight preprod ends on 30 December 2026 and Midnight mainnet ends on
    31 January 2027.**
-3. **No hosted replacement exists today.** VeilCore needs a Midnight *indexer* as well as a
+3. **No hosted replacement exists today** (13 December; one is documented since, see the update
+   above). VeilCore needs a Midnight *indexer* as well as a
    node. As of 13 December 2026 we found no hosted Midnight mainnet indexer other than
    Blockfrost's. One provider sells Midnight mainnet node access but no indexer [6][7].
    Another's page still describes a test network only [8]. One Cardano provider has started
@@ -131,9 +185,13 @@ These hold for VeilCore's own switch and for anyone following
   compressed protocol first. The indexer supports it; a proxy in front may not, and then the
   socket closes right after opening. `VEILCORE_MIDNIGHT_WS_COMPRESSION=off` fixes that with no
   code change ([sponsor/README.md](../../sponsor/README.md)).
-- **The wallet syncs from the start again** on a new indexer. Allow hours for the sponsor.
-- **Limits.** The sponsor holds several long-lived subscriptions. The relay opens one upstream
-  socket for each browser socket. Ask a provider for its limits per key.
+- **The wallet syncs from the start again** on a new indexer, unless it numbers events as the old
+  one did (`npm run check-endpoints -w sponsor -- --saved-progress`). Allow hours for the sponsor,
+  or days on a small allowance.
+- **Limits.** The sponsor's wallet holds three long-lived subscriptions, and a few more sockets for
+  moments. The relay opens one upstream socket for each browser socket, up to
+  `RELAY_UPSTREAM_SOCKETS` when that is set. Ask a provider for its limits per key, and whether
+  events pushed on a subscription count.
 - **A host or path that names another network is refused** by the sponsor and the tools, so a
   mainnet address must not contain `preprod`, `preview` or `testnet`.
 - **Check before switching.** `npm run check-endpoints -w sponsor` asks all three endpoints
@@ -145,7 +203,8 @@ These hold for VeilCore's own switch and for anyone following
 2. Can the key go in the address, for the indexer and the node, HTTP and websocket?
 3. Is the indexer version 4.4.101, read from the first block?
 4. Does the websocket proxy pass the compressed protocol?
-5. The limits per key on requests and on open sockets.
+5. The limits per key on requests and on open sockets, and whether pushed events count as requests.
+6. The largest message the node takes.
 
 ## 4. If nothing exists by 3 January: our own node and indexer, as a bridge
 
@@ -335,9 +394,10 @@ bridge; and the day of the switch, once the new source passes the check in part 
 | 6 | A note that Blockfrost takes no new accounts | [SELF-HOSTING.md](../SELF-HOSTING.md) | Done with this file. The witness guide in `veilcore-api` still needs the same note. |
 | 7 | Only if the bridge is chosen: a machine kit with the set-up files for the Cardano node, db-sync, the Midnight archive node, the indexer, the TLS proxy and the monitors, versions pinned | New folder | Not started. Waits for the maintainer's merge. |
 | 8 | A local test that runs the sponsor and relay against a real standalone indexer on a local chain, to prove the settings path end to end | `sponsor/` | Not started. Waits for the maintainer's merge. |
-| 9 | The known gap in part 8: scrub a key carried in a host name | `sponsor/` | Fixed on main; takes effect when the sponsor is redeployed. |
+| 9 | The known gap in part 8: scrub a key carried in a host name | `sponsor/` | Fixed on main; takes effect when the sponsor is redeployed. Crash reports and the command-line tools: row 12. |
 | 10 | Cardano lookup: a base-address setting. Low priority: nothing live uses it. | `sponsor/` | Not started. Waits for the maintainer's merge. |
 | 11 | After the switch: the second indexer in `deployments/*.json`, and the ops pages that name Blockfrost | `deployments/`, `docs/ops/` | After the switch |
+| 12 | What a provider with a small allowance and its key in the host name needs (the update at the top) | `sponsor/`, `scripts/` | A draft pull request opened 31 Dec 2026. Waits for the maintainer. |
 
 A dry run against another preprod endpoint is **not possible** today: we found no preprod
 indexer anywhere that works without a key.
@@ -359,21 +419,43 @@ indexer anywhere that works without a key.
    read -s INDEXER_URL; export INDEXER_URL
    read -s INDEXER_WS_URL; export INDEXER_WS_URL
    read -s NODE_WS_URL; export NODE_WS_URL
-   export MAINNET_ENDPOINT_HOSTS=<the host names of those three, comma-separated>
-   npm run check-endpoints -w sponsor
-   unset INDEXER_URL INDEXER_WS_URL NODE_WS_URL MAINNET_ENDPOINT_HOSTS; pbcopy < /dev/null
+   read -s MAINNET_ENDPOINT_HOSTS; export MAINNET_ENDPOINT_HOSTS
+   read -s BLOCKFROST_PROJECT_ID; export BLOCKFROST_PROJECT_ID
+   npm run check-endpoints -w sponsor -- --saved-progress
+   unset INDEXER_URL INDEXER_WS_URL NODE_WS_URL MAINNET_ENDPOINT_HOSTS BLOCKFROST_PROJECT_ID; pbcopy < /dev/null
    ```
 
-   After each `read -s`, paste the address and press Enter (nothing shows). It must end
-   `RESULT: PASS`. The part in angle brackets is a placeholder and will not run as typed: the
-   real host names are written into this step once the source exists. The same command run
-   today with only `BLOCKFROST_PROJECT_ID` set shows what a pass looks like.
-2. **Relay first.** In Railway, on the service `veilcore-indexer-relay`, add the variables
-   `INDEXER_URL` and `INDEXER_WS_URL`. Then open
+   At each `read -s`, paste the value and press Enter (nothing shows). The first three are whole
+   addresses, the key in them; the fourth is the host names of those three, comma-separated; the
+   fifth is today's mainnet Blockfrost id. **Never type an address with a key in it after
+   `export NAME=`, or after a command: the shell keeps it.** For the provider in the update at the
+   top, `<key>` being the indexer's key in the first two and the node's in the third:
+
+   | At | Paste |
+   |---|---|
+   | `INDEXER_URL` | `https://<key>.midnight-mainnet.midnight-graphql-m1.dmtr.host/api/v4/graphql` |
+   | `INDEXER_WS_URL` | `wss://<key>.midnight-mainnet.midnight-graphql-m1.dmtr.host/api/v4/graphql/ws` |
+   | `NODE_WS_URL` | `wss://<key>.midnight-mainnet.midnight-rpc-m1.dmtr.host/` |
+   | `MAINNET_ENDPOINT_HOSTS` | `*.midnight-mainnet.midnight-graphql-m1.dmtr.host,*.midnight-mainnet.midnight-rpc-m1.dmtr.host` (exactly this, with the `*`: no key) |
+
+   It must say `RESULT: PASS`, and then `SAVED PROGRESS: PASS`, `FAIL` or `NOT CHECKED`, which
+   decides step 3. On a small allowance it stops for a minute now and then. The first half alone, on
+   today's endpoints: `npm run check-endpoints -w sponsor` with only `BLOCKFROST_PROJECT_ID` set.
+2. **Relay first, code before variables**: from current `main`, `npm run stage -w sponsor`, then
+   `railway up "<stage folder>" --path-as-root --service veilcore-indexer-relay`. Then in Railway, on
+   the service `veilcore-indexer-relay`, add the variables `INDEXER_URL` and `INDEXER_WS_URL`, with a
+   key of its own, not the sponsor's, and `RELAY_UPSTREAM_PER_MINUTE` and `RELAY_UPSTREAM_SOCKETS`
+   with the plan's two numbers. Then open
    `https://veilcore-indexer-relay-production.up.railway.app/health` and `/alerts` (it must say
-   `{"ok":true,"problems":[]}`), and one check page on veilcore.org. To go back: remove the two
+   `{"ok":true,"problems":[]}`), and one check page on veilcore.org. To go back: remove the
    variables.
-3. **Sponsor second. Code before variables.** A sponsor running code older than 3 December
+3. **Sponsor second. Code before variables.**
+
+   **If step 1 said `SAVED PROGRESS: PASS`**, do 3a. **If `FAIL`** (or still `NOT CHECKED`), do 3b.
+   Moving the running sponsor by its settings after a `FAIL` would stop it for as long as the sync
+   takes.
+
+   **3a. The same sponsor, new settings.** A sponsor running code older than 3 December
    2026 refuses these variables and stops. So first deploy it from current `main`:
 
    ```
@@ -385,9 +467,28 @@ indexer anywhere that works without a key.
    `INDEXER_URL`, `INDEXER_WS_URL`, `NODE_WS_URL` and `MAINNET_ENDPOINT_HOSTS` in Railway. A
    Restart does not apply new variables. Wait until
    `https://veilcore-sponsor-mainnet-production.up.railway.app/sponsor/status` says
-   `"synced": true` and `"endpoints": "settings"`. The wallet syncs from the start again, so
-   this can take hours. Meanwhile records are still saved and still get their Bitcoin and
-   timestamp-service dates, and the waiting batches are dated on Midnight afterwards.
+   `"synced": true` and `"endpoints": "settings"`. Meanwhile records are still saved and still get
+   their Bitcoin and timestamp-service dates, and the waiting batches are dated on Midnight
+   afterwards. To go back: remove the four variables.
+
+   **3b. A second sponsor syncs first, the running one keeps working.**
+   1. In Railway, make a new empty service, `veilcore-sponsor-sync`, with a volume at `/data`. Add
+      **`SPONSOR_SYNC_ONLY=1` first**, then `SPONSOR_NETWORK`, `SPONSOR_SEED`,
+      `SPONSOR_FORBIDDEN_ADDRESSES`, `VEILCORE_CONTRACT_ADDRESS`, `STATE_DIR=/data`, a
+      `SPONSOR_STATUS_TOKEN` of its own, and the four variables of step 1. **Not**
+      `REGISTRY_OPERATOR_TOKEN`: it refuses it. Generate a domain.
+   2. Upload the same staged folder to it: `railway up "<stage folder>" --path-as-root --service veilcore-sponsor-sync`.
+   3. Its `/sponsor/status` says `"syncOnly": true` and how far it is. Wait for `"synced": true`. Its
+      log gives the `SPONSOR_TAKE_OVER` code.
+   4. The change-over, when `/sponsor/status` of the running sponsor, asked with the operator token,
+      shows nothing `inFlight`: deploy current code to `veilcore-sponsor-mainnet`, **stop it**, and stop
+      `veilcore-sponsor-sync`. Detach the running sponsor's volume and keep it. Attach the synced
+      volume to `veilcore-sponsor-mainnet`, add the four variables of step 1 and `SPONSOR_TAKE_OVER`
+      there, and start it. Its address stays the same, so the site needs no change for this. Moving a
+      volume between Railway services is in Railway's documentation (`railway volume detach`,
+      `attach`); **we have not tried it**: practise on the test services first.
+   5. Then delete `veilcore-sponsor-sync`. To go back: put the old volume back and remove the five
+      variables. The day's spending count starts again at zero with the new volume.
 4. **Site last**, with the privacy wording for the route taken merged (row 4 above):
 
    ```
@@ -397,7 +498,8 @@ indexer anywhere that works without a key.
    then, only after the output says `veilcore.org is live` (the list is written only after a
    successful upload), commit `releases/` and `CHANGELOG.md` ("Release list: mainnet") and push,
    best chained onto the deploy command with `&&`.
-5. Command-line tools: set the four `VEILCORE_MIDNIGHT_MAINNET_*` addresses with `read -s`
+5. Command-line tools (each syncs a wallet of its own, so on a small allowance the first run can take
+   as long as the sponsor's): set the four `VEILCORE_MIDNIGHT_MAINNET_*` addresses with `read -s`
    ([runbook.md](runbook.md), step 4), then `npm run verify:deployment -- --network mainnet`.
 6. After a week with no trouble: remove `BLOCKFROST_PROJECT_ID` from the relay and the sponsor.
 
@@ -413,9 +515,12 @@ indexer anywhere that works without a key.
 
 ## 8. A key in the host name (fixed)
 
-Fixed on main; takes effect when the sponsor is redeployed (step 9 above). Until that
-redeploy, the running sponsor does not scrub a key carried in a host name
-(`https://<key>.example.org`), so do not move it to a key-in-host address before then.
+Takes effect when the sponsor and the relay are redeployed (rows 9 and 12 above). Until that
+redeploy, the running ones do not scrub a key carried in a host name
+(`https://<key>.example.org`) everywhere, so do not move them to a key-in-host address before then.
+The command-line tools follow the same rule (`scripts/v2/midnight-endpoints.mjs`; a test keeps the
+two the same), and `verify:deployment` shows such a part as `[hidden]`. The partner kit
+(`partner-kit/`) does not cover a key in a host name yet.
 
 `endpointSecrets` in `sponsor/src/config.ts` keeps a key out of the sponsor's and the relay's
 logs, errors and `/sponsor/status` when it is a query value, a user name or password, the
@@ -437,8 +542,8 @@ own, for example in a provider's error message, it can show. A key that is the r
 domain itself is not covered. So: **use keys of 20 or more characters, or with a digit in them**, in the query or the
 path where the provider allows it.
 
-A key-in-host address also has to be typed into `MAINNET_ENDPOINT_HOSTS`, which is a setting
-like the address itself: keep it as private.
+In `MAINNET_ENDPOINT_HOSTS` write `*` in place of the key. If the whole host is typed there
+instead, it is hidden from the logs too, and is as private as the address.
 
 ## 9. The question for Midnight
 
@@ -454,6 +559,11 @@ documentation issue on the subject [13]:
 ## What we could not find out
 
 - Any date for Blockfrost's Midnight endpoints.
+- On the provider in the update at the top (31 December): whether its indexer numbers events as
+  Blockfrost's does; its exact version; whether its minute is a fixed or a moving one; whether pings
+  count; whether our transactions fit its 64 KiB; whether its limit on how deep and how large a
+  question may be (15 and 200) lets all of ours through. The check in part 7, step 1, answers the
+  first and part of the last. The rest shows only in use.
 - Whether the public issue [13] has an answer. The copy we could read was from 2 December, with
   no replies.
 - Whether the provider working on a Midnight indexer will offer a service, when, at what
@@ -488,3 +598,4 @@ Read on 13 December 2026 unless a line says otherwise.
 15. Midnight, compatibility matrix (read 2 Dec 2026). https://docs.midnight.network/relnotes/support-matrix
 16. db-sync-alt, experimental (read 2 Dec 2026). https://github.com/midnight-experiments/db-sync-alt
 17. midnight-indexer README (read 2 Dec 2026). https://github.com/midnightntwrk/midnight-indexer
+18. Demeter, Midnight (a copy of 30 Dec 2026). https://demeter.run/docs/midnight

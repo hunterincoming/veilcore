@@ -105,6 +105,10 @@ Variables (Railway → the service → Variables):
 | `ALLOWED_ORIGINS` | `https://veilcore.org,https://www.veilcore.org` |
 | `TRUST_PROXY_HOPS` | `1` |
 
+Another provider in place of Blockfrost: `INDEXER_URL` and `INDEXER_WS_URL` instead of the id, and
+on a small allowance `RELAY_UPSTREAM_PER_MINUTE` and `RELAY_UPSTREAM_SOCKETS`
+([sponsor/README.md](../sponsor/README.md), "The read-only indexer relay").
+
 Nothing else. Do not copy the sponsor's variables: the relay refuses to start if it sees a
 seed, a mnemonic, a private key, a maintenance setting or an operator token.
 
