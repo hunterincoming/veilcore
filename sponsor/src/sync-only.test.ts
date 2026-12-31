@@ -11,11 +11,12 @@ import { claimStateDir, INSTANCE_FILE } from './instance-role.js';
 import { scrubber } from './log.js';
 import { NotSentError } from './sponsor.js';
 import { syncOnlyStatus } from './sync-only.js';
+import { madeUpKey } from './test-provider.js';
 import { SETTINGS } from './unchanged.settings.js';
 import { FacadeWallet, SYNC_ONLY_REFUSAL } from './wallet.js';
 
-const KEY = 'midnightgraphql1qqtestkey0123';
-const NODE = 'midnightrpc1qqtestkey4567';
+const KEY = madeUpKey('graphql', 'testkey');
+const NODE = madeUpKey('rpc', 'testkey');
 const { BLOCKFROST_PROJECT_ID: _id, REGISTRY_OPERATOR_TOKEN: _token, REGISTRY_URL: _url, ...rest } = SETTINGS.mainnetSponsor;
 /** A mainnet sponsor on a provider that takes the key as the first part of the host name. */
 const second: Record<string, string> = {

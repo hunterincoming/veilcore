@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { compareSavedProgress, type CompareOptions } from './compare-indexers.js';
-import { startProvider, type LedgerEvent, type Provider, type ProviderConfig, type ProviderTx } from './test-provider.js';
+import { madeUpKey, startProvider, type LedgerEvent, type Provider, type ProviderConfig, type ProviderTx } from './test-provider.js';
 
 const list = (n: number, over: (i: number) => Partial<LedgerEvent> = () => ({})): LedgerEvent[] =>
   Array.from({ length: n }, (_, i) => ({
@@ -18,8 +18,8 @@ const txs =
   (h: number): ProviderTx[] =>
     h % 5 === 0 ? [{ id: h * 2 + shift, hash: createHash('sha256').update(`tx ${h}`).digest('hex') }] : [];
 
-const OLD_KEY = 'midnightgraphql1qqoldkey0001';
-const NEW_KEY = 'midnightgraphql1qqnewkey0002';
+const OLD_KEY = madeUpKey('graphql', 'oldkey');
+const NEW_KEY = madeUpKey('graphql', 'newkey');
 const open: Provider[] = [];
 afterEach(async () => {
   for (const p of open.splice(0)) await p.close();
@@ -27,7 +27,7 @@ afterEach(async () => {
 const provider = async (indexerKey: string, over: Partial<ProviderConfig>): Promise<Provider> => {
   const p = await startProvider({
     indexerKey,
-    nodeKey: 'midnightrpc1qqtestkey',
+    nodeKey: madeUpKey('rpc', 'testkey'),
     perMinute: 1_000_000,
     maxSockets: 5,
     dust: list(2_000),

@@ -12,10 +12,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FacadeWallet } from './wallet.js';
-import { dustEvents, startProvider, type Provider } from './test-provider.js';
+import { dustEvents, madeUpKey, startProvider, type Provider } from './test-provider.js';
 
 const SEED = '07'.repeat(32);
-const KEYS = { indexerKey: 'midnightgraphql1qqtestkey0123', nodeKey: 'midnightrpc1qqtestkey4567' };
+const KEYS = { indexerKey: madeUpKey('graphql', 'testkey'), nodeKey: madeUpKey('rpc', 'testkey') };
 
 let dir = '';
 let provider: Provider | undefined;

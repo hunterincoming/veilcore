@@ -9,7 +9,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { relayAllowance } from './config.js';
 import { createIndexerRelay, loadReadRelayConfig, readRelayHandler, type RelayConfig } from './indexer-relay.js';
 import { clientIp } from './server.js';
-import { startProvider, type LedgerEvent, type Provider } from './test-provider.js';
+import { madeUpKey, startProvider, type LedgerEvent, type Provider } from './test-provider.js';
 import { retryAfterSeconds, UpstreamBudget } from './upstream-budget.js';
 
 const SITE = 'https://veilcore.org';
@@ -121,7 +121,7 @@ const watch = (port: number, visitor: string): Promise<Ended> =>
   });
 const events = (n: number): LedgerEvent[] => Array.from({ length: n }, (_, i) => ({ id: i + 1, raw: 'ab', protocolVersion: 2_001_000 }));
 const providerWith = async (perMinute: number, maxSockets: number, dust: LedgerEvent[] = []): Promise<Provider> => {
-  const p = await startProvider({ indexerKey: 'midnightgraphql1qqrelaykey01', nodeKey: 'midnightrpc1qqtest', perMinute, maxSockets, windowMs: 3_600_000, dust });
+  const p = await startProvider({ indexerKey: madeUpKey('graphql', 'relaykey'), nodeKey: madeUpKey('rpc', 'relaykey'), perMinute, maxSockets, windowMs: 3_600_000, dust });
   providers.push(p);
   return p;
 };

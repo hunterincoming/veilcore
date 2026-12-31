@@ -14,10 +14,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ContractState } from '@midnight-ntwrk/compact-runtime';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { dustEvents, startProvider, type LedgerEvent, type Provider } from './test-provider.js';
+import { dustEvents, madeUpKey, startProvider, type LedgerEvent, type Provider } from './test-provider.js';
 
-const INDEXER_KEY = 'midnightgraphql1qqsecretkey0123';
-const NODE_KEY = 'midnightrpc1qqsecretkey4567';
+const INDEXER_KEY = madeUpKey('graphql', 'secretkey');
+const NODE_KEY = madeUpKey('rpc', 'secretkey');
 const KEYS = /midnightgraphql1qq|midnightrpc1qq|qqsecretkey/i;
 const CONTRACT = 'ab'.repeat(32);
 

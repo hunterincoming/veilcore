@@ -106,6 +106,9 @@ export const dustEvents = (count: number, step = 1, firstId = 1): LedgerEvent[] 
   return raws.slice(0, count).map((raw, i) => ({ id: firstId + i * step, raw, protocolVersion: 2_001_000 }));
 };
 
+/** A made-up key in the shape the provider's have, for the tests: nothing accepts it but the stand-in below. */
+export const madeUpKey = (port: 'graphql' | 'rpc', name: string): string => `midnight${port}1qq${name}0`;
+
 export type ProviderConfig = {
   readonly indexerKey: string;
   readonly nodeKey: string;
