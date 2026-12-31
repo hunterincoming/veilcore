@@ -38,7 +38,7 @@ export const ja: Strings = {
   'footer.help': 'ヘルプ',
   'm.ask.button': 'VeilCoreに聞く',
   'm.ask.title': 'VeilCoreに聞く',
-  'm.ask.lede': '答えはこのサイトのページにあるものです。入力した内容は、この端末の外に出ません。',
+  'm.ask.lede': '答えはこのサイトのページにあるものです。ここに入力しても何も送信されません。',
   'm.ask.label': '質問',
   'm.ask.go': '実行',
   'm.ask.close': '閉じる',

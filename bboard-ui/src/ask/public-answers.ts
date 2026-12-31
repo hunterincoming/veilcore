@@ -265,7 +265,7 @@ const RULES: readonly Rule[] = [
       'lab, labs, laborator*, dna, licen*, agreement*, royalt*, contract*',
       'labor, labore, laboren, dna, dns, lizenz*, vereinbarung*, vertrag, vertrage',
       'laboratorio*, adn, licencia*, acuerdo*, regalia*, contrato*',
-      'labo, labos, laboratoire*, adn, licence*, accord*, redevance*, contrat*',
+      'labo, labos, laboratoire*, adn, accord*, redevance*, contrat*',
       'ラボ, 検査, dna, ライセンス, 契約, ロイヤリティ',
     ),
   ],
