@@ -325,8 +325,9 @@ export const isSettledElsewhere = (id: string): boolean => settledElsewhere.has(
 /**
  * Bring the page and the queue in step: each of these records that waits here is joined with its
  * waiting copy (kept-copy.ts), and the result is both the page's and the queue's. Every save starts
- * and ends with it (records.ts joinQueue), so what a tab adds is in the queue before it is sent, and
- * no tab ever writes or sends a copy that lacks what another added. One another tab settled is put
+ * and ends with it (records.ts joinQueue), so what a tab adds to a waiting record is in the queue before
+ * it is sent, and the next tab to write here joins it. (Two tabs writing in the very same instant can
+ * still miss each other: browser storage has no lock for this.) One another tab settled is put
  * back only if this page has something of its own to add to it. `skip`: ids whose row at VeilCore
  * stands as it is. The same list when nothing changed.
  */
