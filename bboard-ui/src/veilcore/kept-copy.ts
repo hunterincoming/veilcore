@@ -130,10 +130,13 @@ const sharingOf = (mine: Copy, theirs: Copy): Copy => {
   };
 };
 
-/** Whether `copy` has every addition `other` has (rule 1): then it can go on top of it. */
+/** Whether `copy` has every addition `other` has and shares the same: then it can go on top of it. */
 export const hasAllOf = (copy: Copy, other: Copy): boolean => {
   const joined = joinCopies(copy, copy, other);
-  return [...REPORT, ...LAB, ...LISTS, ...MAPS].every((k) => same(joined[k], copy[k]));
+  return (
+    [...REPORT, ...LAB, ...LISTS, ...MAPS].every((k) => same(joined[k], copy[k])) &&
+    SHARING.every((k) => same(other[k], copy[k]))
+  );
 };
 
 /**

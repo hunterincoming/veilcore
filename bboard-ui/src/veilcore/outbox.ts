@@ -311,6 +311,11 @@ export const noteLoaded = (records: readonly Record<string, unknown>[]): void =>
   noteWaiting();
 };
 
+/** VeilCore refused this page's copy as an older one: not sent again until VeilCore is read. */
+export const noteOlder = (id: string): void => {
+  if (!settledElsewhere.has(id)) settledElsewhere.set(id, held.get(id));
+};
+
 /** Whether another tab settled this record since VeilCore was last read here: this page's copy isn't sent. */
 export const isSettledElsewhere = (id: string): boolean => settledElsewhere.has(id);
 
