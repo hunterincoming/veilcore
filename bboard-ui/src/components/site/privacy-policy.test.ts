@@ -79,7 +79,7 @@ describe('the privacy policy in every language', () => {
           .map(([k]) => k);
         for (const k of same)
           expect(k, `${lang} ${k} is still English`).toMatch(
-            /\.(vercel|railway|blockfrost|backblaze)\.n$|^m\.pp\.col\.service$/,
+            /\.(vercel|railway|demeter|backblaze)\.n$|^m\.pp\.col\.service$/,
           );
         if (lang === 'ja')
           for (const [k, v] of Object.entries(dict))
@@ -90,7 +90,7 @@ describe('the privacy policy in every language', () => {
           const facts = (s: string) =>
             [
               ...s.matchAll(
-                /\b\d+\b|hunter@veilcore\.org|mempool\.space|blockstream\.info|FreeTSA|DigiCert|Backblaze B2|Railway|Vercel|Blockfrost|OpenTimestamps|ICAR|veilcore[.-][\w<>-]+(?:\.[\w<>-]+)*/g,
+                /\b\d+\b|hunter@veilcore\.org|mempool\.space|blockstream\.info|FreeTSA|DigiCert|Backblaze B2|Railway|Vercel|Demeter \(TxPipe\)|OpenTimestamps|ICAR|veilcore[.-][\w<>-]+(?:\.[\w<>-]+)*/g,
               ),
             ].map((m) => m[0]);
           // Every one the English states is there (a language may add a digit of its own: 1日1回).
@@ -242,7 +242,7 @@ describe('what the English says', () => {
     for (const name of [
       'Vercel',
       'Railway',
-      'Blockfrost',
+      'Demeter (TxPipe)',
       'Midnight',
       'OpenTimestamps',
       'FreeTSA',
@@ -255,6 +255,35 @@ describe('what the English says', () => {
       'A lab’s own website',
     ])
       expect(all, name).toContain(name);
+  });
+
+  // The switch off Blockfrost (docs/ops/own-midnight-endpoints.md): the fee sponsor and the relay
+  // reach Midnight through Demeter, on veilcore.org and on the test site. Not to be released
+  // before both services have moved.
+  it('names Demeter, and no longer Blockfrost, in every language', () => {
+    for (const [lang, dict] of Object.entries({ en: EN, ...TRANSLATIONS })) {
+      expect(Object.values(dict).join('\n'), lang).not.toMatch(/blockfrost/i);
+      expect(dict['m.pp.others.demeter.n'], lang).toBe('Demeter (TxPipe)');
+      for (const part of ['does', 'gets']) expect(dict[`m.pp.others.demeter.${part}`], lang).toBeTruthy();
+    }
+    // The hosting note: how many forms of it each file holds (mainnet's two, the test site's one;
+    // Japanese keeps all three in one file).
+    const notes = {
+      'en-mainnet': 2,
+      'de-mainnet': 2,
+      'es-mainnet': 2,
+      'fr-mainnet': 2,
+      'en-testchain': 1,
+      de: 1,
+      es: 1,
+      fr: 1,
+      ja: 3,
+    };
+    for (const [file, n] of Object.entries(notes)) {
+      const text = read(`../../i18n/${file}.ts`);
+      expect(text, file).not.toMatch(/blockfrost/i);
+      expect(text.match(/Demeter/g), file).toHaveLength(n);
+    }
   });
 
   it('lists the hosts the security policy lets a page reach, and no others', () => {

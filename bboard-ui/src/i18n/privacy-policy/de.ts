@@ -206,9 +206,9 @@ export const policyDe: PolicyStrings = {
     'Betreibt unser Register, den Gebührendienst und das Relais, über das Ihr Browser Midnight liest',
   'm.pp.others.railway.gets':
     'Ihre IP-Adresse und Ihre Anfragen an diese Dienste (das Prüfen eines Datensatzes nennt seine ID), und die gespeicherten Daten des Registers. Railway führt Anfrageprotokolle, mit Ihrer IP-Adresse.',
-  'm.pp.others.blockfrost.n': 'Blockfrost',
-  'm.pp.others.blockfrost.does': 'Verbindet unseren Gebührendienst und unser Relais mit Midnight',
-  'm.pp.others.blockfrost.gets':
+  'm.pp.others.demeter.n': 'Demeter (TxPipe)',
+  'm.pp.others.demeter.does': 'Verbindet unseren Gebührendienst und unser Relais mit Midnight',
+  'm.pp.others.demeter.gets':
     'Die Transaktionen, die der Gebührendienst sendet, und die Fragen des Relais (was die App und Prüfseiten auf Midnight nachschlagen). Sie kommen von unserem Dienst, nicht von Ihrem Browser.',
   'm.pp.others.midnight.n': 'Das Midnight-Netzwerk',
   'm.pp.others.midnight.does': 'Datiert Stapel und hält fest, was Ihr Browser sendet',

@@ -48,7 +48,7 @@ export const SERVER_ROWS = [
 export const OTHER_ROWS = [
   'vercel',
   'railway',
-  'blockfrost',
+  'demeter',
   'midnight',
   'ots',
   'tsa',
