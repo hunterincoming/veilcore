@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeRegistry, type FakeRegistry } from './fixtures/fake-registry';
 import { browser, installStorage, settle, stores, type Browser } from './fixtures/browsers';
 import { stubWebLocks } from './fixtures/web-locks';
+import { joinCopies } from './kept-copy';
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 let reg: FakeRegistry;
@@ -192,7 +193,7 @@ describe('two tabs add to the same waiting record', () => {
     expect(slots(end)).toEqual([1, 2]);
   });
 
-  it('both tabs opened with no connection, and one replaces what a choice was', async () => {
+  it('both tabs opened with no connection, and one replaces the report', async () => {
     const first = await start();
     net.down = true;
     const id = await make(first, 'Waiting');
@@ -224,5 +225,92 @@ describe('two tabs add to the same waiting record', () => {
     const end = await inTheEnd(id, one, two);
     expect(end.dnaFileName).toBe('new.vcf');
     expect(slots(end)).toEqual([1, 2]);
+  });
+
+  it('one tab’s save landed; the other, still showing the older copy, adds to it', async () => {
+    const one = await start();
+    const id = await make(one, 'Waiting', true);
+    const two = await tab('two');
+    reg.misbehave.rejectIds.clear();
+    await addClaim(one, id, 1);
+    expect(await queued(one, id)).toBeUndefined(); // VeilCore has it, with the claim
+    await addClaim(two, id, 2);
+    await report(two, id);
+    const end = await inTheEnd(id, two, one);
+    expect(slots(end)).toEqual([1, 2]);
+    expect(end.dnaFileName).toBe('report.vcf');
+  });
+
+  it('one tab’s save landed; the other saves something else and doesn’t put the older copy back', async () => {
+    const one = await start();
+    const id = await make(one, 'Waiting', true);
+    const two = await tab('two');
+    reg.misbehave.rejectIds.clear();
+    await addClaim(one, id, 1);
+    const rev = (reg.records.get(id) as { rev?: number }).rev;
+    await make(two, 'Something else');
+    expect((reg.records.get(id) as { rev?: number }).rev).toBe(rev);
+    expect(slots(two.m.records.getRecord(id) as never)).toEqual([1]);
+    expect(slots(await inTheEnd(id, two))).toEqual([1]);
+  });
+
+  it('storage was full in one tab, and the other tab’s newer copy reached VeilCore', async () => {
+    const one = await start();
+    const id = await make(one, 'Waiting', true);
+    const two = await tab('two');
+    stores.get('A')!.throwOnSet = true;
+    await addClaim(one, id, 1);
+    stores.get('A')!.throwOnSet = false;
+    reg.misbehave.rejectIds.clear();
+    await report(two, id);
+    expect(reg.records.get(id)?.sealed).toBeTruthy();
+    const end = await inTheEnd(id, one, two);
+    expect(slots(end)).toEqual([1]);
+    expect(end.dnaFileName).toBe('report.vcf');
+  });
+});
+
+describe('joining two copies', () => {
+  const r = (over: object = {}) => ({ id: 'VEIL-1', recordFingerprint: 'f', nonce: 'n', ...over });
+
+  it('a copy without an addition never takes it off, whatever this page last held', () => {
+    const full = r({
+      claims: [claim(1)],
+      dnaFingerprint: 'a',
+      dnaPairedAt: 1,
+      labSignature: { key: 'k' },
+      labOnChain: { txId: 't' },
+      sentTo: { d1: 'Lab' },
+      copy: true,
+    });
+    for (const base of [undefined, r(), full]) {
+      expect(joinCopies(base, r(), full)).toEqual(full);
+      expect(joinCopies(base, full, r())).toEqual(full);
+    }
+  });
+
+  it('what stopped being shared stays so, whichever tab did it', () => {
+    const was = r({ grant: ['name'], sharedAttestations: ['s'] });
+    const stopped = r({ grant: [] });
+    expect(joinCopies(was, was, stopped)).toEqual(stopped);
+    expect(joinCopies(was, stopped, was)).toEqual(stopped);
+  });
+
+  it('two reports: the later one whole; the same claim under both names of its transaction: once', () => {
+    const a = r({
+      dnaFingerprint: 'a',
+      dnaPairedAt: 1,
+      dnaResultId: 'from-lab',
+      claims: [{ slot: 1, txId: 'x'.repeat(66) }],
+    });
+    const b = r({ dnaFingerprint: 'b', dnaPairedAt: 2, claims: [{ slot: 1, txId: 'y'.repeat(64) }] });
+    expect(joinCopies(undefined, a, b)).toMatchObject({ dnaFingerprint: 'b', dnaPairedAt: 2 });
+    expect(joinCopies(undefined, a, b)).not.toHaveProperty('dnaResultId');
+    expect(joinCopies(undefined, b, a)).toEqual(b);
+  });
+
+  it('two records that aren’t the same one are never mixed', () => {
+    const other = r({ recordFingerprint: 'g', claims: [claim(1)] });
+    expect(joinCopies(undefined, r(), other)).toEqual(r());
   });
 });

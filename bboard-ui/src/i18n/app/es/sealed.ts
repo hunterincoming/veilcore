@@ -201,7 +201,7 @@ export const sealed = {
   'app.sealed.unsaved.tooLarge':
     'Este registro es demasiado grande para que VeilCore lo guarde, así que solo se conserva en este navegador. Para guardarlo, cree uno nuevo con notas más cortas.',
   'app.sealed.unsaved.memory':
-    'Aún no se guardó en VeilCore, y el almacenamiento de este navegador está lleno o bloqueado, así que solo está en esta página abierta. No la cierre ni la recargue: lo perdería. Libere espacio para que este navegador pueda conservarlo.',
+    'Aún no se guardó en VeilCore, y el almacenamiento de este navegador está lleno o bloqueado, así que solo está en esta página abierta. Guarde ahora su copia de seguridad: contiene este registro y su clave. Hasta entonces, no cierre ni recargue la página.',
   'app.sealed.unsaved.shortRetry': 'Aún no se guardó',
   'app.sealed.unsaved.discardConfirm':
     '¿Descartar lo que este navegador conserva para este registro? No está en VeilCore, así que no se puede recuperar.',

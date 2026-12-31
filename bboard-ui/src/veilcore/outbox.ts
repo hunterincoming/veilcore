@@ -210,6 +210,7 @@ export const scrubBeforeKeeping = (f: Scrub): void => {
 export const putInOutbox = (records: readonly Record<string, unknown>[]): void => {
   const sendable = records.filter((r) => !neverSend(r) && !namesDeviceOnly(r));
   if (sendable.length === 0) return;
+  noteSettled();
   const here = outboxRecords();
   for (const r of sendable)
     if (isString(r.id)) here[r.id] = scrub(here[r.id] ? joinCopies(held.get(r.id), r, here[r.id]) : r);
@@ -239,6 +240,12 @@ const waitingInStorage = (): Record<string, unknown> => {
 const noteWaiting = (): void => {
   for (const id of Object.keys(waitingInStorage())) seenWaiting.add(id);
 };
+/** Before every write to the queue: a write can put back, from this page's memory, what another tab took out. */
+const noteSettled = (): void => {
+  const stored = waitingInStorage();
+  for (const id of seenWaiting)
+    if (!(id in stored) && !settledElsewhere.has(id)) settledElsewhere.set(id, held.get(id));
+};
 
 /** The page shows these copies now, from this browser's storage. */
 export const noteHeld = (records: readonly Record<string, unknown>[]): void => {
@@ -266,21 +273,17 @@ export const isSettledElsewhere = (id: string): boolean => settledElsewhere.has(
  * stands as it is. The same list when nothing changed.
  */
 export const joinWaiting = <T extends Record<string, unknown>>(records: T[], skip: (id: string) => boolean): T[] => {
+  noteSettled();
   const here = outboxRecords();
-  const stored = waitingInStorage();
-  const refused = unsaved.get(OUTBOX);
-  let write = refused !== undefined; // refused before: tried again, there may be room now
+  let write = unsaved.has(OUTBOX); // refused before: tried again, there may be room now
   let changed = false;
   const next = records.map((r) => {
     if (!isString(r.id) || skip(r.id)) return r;
     const id = r.id;
-    if (seenWaiting.has(id) && !(id in stored) && !settledElsewhere.has(id)) {
-      const base = held.get(id);
-      settledElsewhere.set(id, base);
-      if (!(id in here) && base && !same(base, r)) {
-        here[id] = scrub(r);
-        write = true;
-      }
+    const base = settledElsewhere.get(id);
+    if (base && !(id in here) && !same(base, r)) {
+      here[id] = scrub(r);
+      write = true;
     }
     const waiting = here[id];
     if (!waiting || waiting.recordFingerprint !== r.recordFingerprint) return r;
@@ -308,6 +311,7 @@ export const takeUnchanged = (ids: readonly string[], then: Record<string, Recor
 
 /** The registry has these now (or they were let go): no longer kept here. */
 export const takeFromOutbox = (ids: readonly string[]): void => {
+  noteSettled();
   const here = outboxRecords();
   let changed = false;
   for (const id of ids) {

@@ -86,7 +86,7 @@ export const sealed = {
   'app.sealed.tooLarge':
     'Cet enregistrement est trop volumineux pour être enregistré. Raccourcissez ses notes et réessayez. Rien de ce que vous avez saisi n’a été perdu.',
   'app.sealed.tooLargeForReport':
-    'Cette fiche est trop pleine pour recevoir un rapport de laboratoire : rien n’a été modifié. Pour y joindre le rapport, créez une nouvelle fiche avec des notes plus courtes.',
+    'Cet enregistrement est trop plein pour recevoir un rapport de laboratoire : rien n’a été modifié. Pour y joindre le rapport, créez un nouvel enregistrement avec des notes plus courtes.',
   'app.sealed.size.near': '{used} Ko utilisés sur {max} Ko.',
   'app.sealed.size.over': 'Trop volumineux pour être enregistré. Raccourcissez les notes.',
   'app.sealed.older.pageTitle': 'Une copie plus ancienne de cet enregistrement',
@@ -207,7 +207,7 @@ export const sealed = {
   'app.sealed.unsaved.tooLarge':
     'Cet enregistrement est trop volumineux pour VeilCore ; il n’est donc gardé que dans ce navigateur. Pour l’enregistrer, créez-en un nouveau avec des notes plus courtes.',
   'app.sealed.unsaved.memory':
-    'Pas encore enregistré chez VeilCore, et le stockage de ce navigateur est plein ou bloqué : il n’est que sur cette page ouverte. Ne la fermez pas et ne la rechargez pas, vous le perdriez. Libérez de l’espace pour que ce navigateur puisse le conserver.',
+    'Pas encore enregistré chez VeilCore, et le stockage de ce navigateur est plein ou bloqué : il n’est que sur cette page ouverte. Enregistrez votre sauvegarde maintenant : elle contient cet enregistrement et sa clé. D’ici là, ne fermez pas la page et ne la rechargez pas.',
   'app.sealed.unsaved.shortRetry': 'Pas encore enregistré',
   'app.sealed.unsaved.discardConfirm':
     'Abandonner ce que ce navigateur garde pour cet enregistrement ? Ce n’est pas sur VeilCore, donc impossible à récupérer.',

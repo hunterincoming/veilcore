@@ -106,7 +106,8 @@ export const RecordSaveNotices: React.FC<{
           variant="outlined"
           data-unsaved={shown}
           action={
-            shown === 'backup' ? (
+            // Only on this open page: the backup file is what saves it, so that is the way offered.
+            shown === 'backup' || shown === 'memory' ? (
               <Button
                 color="inherit"
                 variant="outlined"

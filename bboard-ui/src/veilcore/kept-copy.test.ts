@@ -176,6 +176,9 @@ describe('a browser whose storage is full', () => {
     expect(await b.run(() => b.m.keys.keysFor(id))).toBeDefined();
     expect(await b.run(() => b.m.records.unsavedReason(id))).toBe('memory');
     expect(await b.run(() => b.m.outbox.onlyOnPage(id))).toBe(true);
+    const refused = b.m.saveStatus.saveProblemNow()!.refused;
+    expect(await b.run(() => b.m.records.refusedOnlyOnPage(refused))).toBe(true);
+    expect((await b.run(() => b.m.records.recordsForBackup())).map((r) => r.id)).toContain(id);
     // Room again: written down, and no longer only on the page.
     stores.get('A')!.throwOnSet = false;
     await reload(b);

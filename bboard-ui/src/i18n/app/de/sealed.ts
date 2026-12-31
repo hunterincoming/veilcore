@@ -85,7 +85,7 @@ export const sealed = {
   'app.sealed.tooLarge':
     'Dieser Datensatz ist zu groß zum Speichern. Kürzen Sie die Notizen und versuchen Sie es erneut. Nichts, was Sie eingegeben haben, ging verloren.',
   'app.sealed.tooLargeForReport':
-    'Dieser Eintrag ist zu voll für einen Laborbericht, daher wurde nichts geändert. Damit der Bericht dabei ist, legen Sie einen neuen Eintrag mit kürzeren Notizen an.',
+    'Dieser Datensatz ist zu voll für einen Laborbericht, daher wurde nichts geändert. Damit der Bericht dabei ist, erstellen Sie einen neuen Datensatz mit kürzeren Notizen.',
   'app.sealed.size.near': '{used} KB von {max} KB belegt.',
   'app.sealed.size.over': 'Zu groß zum Speichern. Kürzen Sie die Notizen.',
   'app.sealed.older.pageTitle': 'Eine ältere Kopie dieses Datensatzes',
@@ -207,7 +207,7 @@ export const sealed = {
   'app.sealed.unsaved.tooLarge':
     'Dieser Datensatz ist zu groß für VeilCore und bleibt daher nur in diesem Browser. Damit er gespeichert wird, erstellen Sie einen neuen mit kürzeren Notizen.',
   'app.sealed.unsaved.memory':
-    'Noch nicht bei VeilCore gespeichert, und der Speicher dieses Browsers ist voll oder gesperrt. Der Eintrag ist deshalb nur auf dieser offenen Seite. Schließen Sie sie nicht und laden Sie sie nicht neu, sonst geht er verloren. Schaffen Sie Speicherplatz, damit der Browser ihn behalten kann.',
+    'Noch nicht bei VeilCore gespeichert, und der Speicher dieses Browsers ist voll oder gesperrt. Der Datensatz ist deshalb nur auf dieser offenen Seite. Speichern Sie jetzt Ihre Sicherungskopie: Sie enthält diesen Datensatz und seinen Schlüssel. Schließen Sie die Seite bis dahin nicht und laden Sie sie nicht neu.',
   'app.sealed.unsaved.shortRetry': 'Noch nicht gespeichert',
   'app.sealed.unsaved.discardConfirm':
     'Das, was dieser Browser für diesen Datensatz aufbewahrt, verwerfen? Es ist nicht bei VeilCore und lässt sich nicht zurückholen.',

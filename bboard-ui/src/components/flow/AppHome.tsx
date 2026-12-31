@@ -241,7 +241,10 @@ export const AppHome: React.FC = () => {
   const legacyWaiting = records.some((r) => rowStateOf(RECORDS_KEY, r.id) === 'legacy');
   const { vaultProblem } = useSealedView();
   // Records kept here whose locked copy waits for a checked backup ("Pick up" says so).
-  const waitingForBackup = Object.keys(outboxRecords()).some((id) => unsavedReason(id) === 'backup');
+  const waitingForBackup = Object.keys(outboxRecords()).some((id) => {
+    const why = unsavedReason(id);
+    return why === 'backup' || (why === 'memory' && vaultUnbacked);
+  });
   const labOnly = isLab(role) && !isBreeder(role);
   // The pack for the authority: once there is a grow batch or a harvest lot to make it from; on
   // Home by name in Spanish, under More otherwise (pack-placement.ts).

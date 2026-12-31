@@ -2037,6 +2037,12 @@ export const refusedStillKept = (refused: readonly SaveRefusal[]): boolean => {
   return refused.some((r) => (r.id === '*' ? Object.keys(here).length > 0 : r.id in here));
 };
 
+/** The same, when one of them is only on this open page (storage full or blocked): never said to stay in this browser. */
+export const refusedOnlyOnPage = (refused: readonly SaveRefusal[]): boolean => {
+  const here = Object.keys(outboxRecords()).filter(isOnlyOnPage);
+  return refused.some((r) => (r.id === '*' ? here.length > 0 : here.includes(r.id)));
+};
+
 /** Why a record is shown but not on the registry yet, or undefined when it is. */
 export type UnsavedReason = 'backup' | 'key' | 'retry' | 'linksDeleted' | 'tooLarge' | 'memory';
 /** Whether closing this page would lose the waiting record or its key (storage full or blocked). */

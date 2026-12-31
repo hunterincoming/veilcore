@@ -137,6 +137,8 @@ export const home = {
     'VeilCore war nicht erreichbar, daher sind Ihre neuesten {what} dort noch nicht gespeichert. Sie bleiben in diesem Browser und werden mit dem nächsten Speichern erneut gesendet.',
   'app.home.saveProblem.kept':
     'Das Register hat einige Ihrer {what} nicht gespeichert. Neue bleiben in diesem Browser: {list}',
+  'app.home.saveProblem.onPage':
+    'Das Register hat einige Ihrer {what} nicht gespeichert. Der Speicher dieses Browsers ist voll oder gesperrt, neue sind daher nur auf dieser offenen Seite: {list}',
   'app.home.saveProblem.text':
     'Das Register hat einige Ihrer {what} nicht gespeichert, daher wurden sie auf den dort gespeicherten Stand zurückgesetzt: {list}',
   'app.home.sort.recent': 'Neueste zuerst',

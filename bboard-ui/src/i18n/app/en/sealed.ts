@@ -207,7 +207,7 @@ export const sealed = {
   'app.sealed.unsaved.tooLarge':
     'This record is too large for VeilCore to save, so it’s kept only in this browser. To have it saved, make a new one with shorter notes.',
   'app.sealed.unsaved.memory':
-    'Not saved on VeilCore yet, and this browser’s storage is full or blocked, so it’s only on this open page. Don’t close or reload it: you would lose it. Free up some storage so this browser can keep it.',
+    'Not saved on VeilCore yet, and this browser’s storage is full or blocked, so it’s only on this open page. Save your backup file now: it holds this record and its key. Until then, don’t close or reload the page.',
   'app.sealed.unsaved.shortRetry': 'Not saved yet',
   'app.sealed.unsaved.discardConfirm':
     'Let go of what this browser keeps for this record? It isn’t on VeilCore, so it can’t be brought back.',
