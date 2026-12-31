@@ -1694,11 +1694,8 @@ const mergeOutbox = async (): Promise<boolean> => {
     // Joined with VeilCore's copy where it sent one (kept-copy.ts): what either has added stays, the
     // locked copy's secrets too when the kept one was left without them (scrubBeforeKeeping).
     const at = records.findIndex((r) => r.id === id);
-    if (at < 0) {
-      records = [kept, ...records];
-      noteHeld([kept]);
-    } else if (records[at].recordFingerprint !== kept.recordFingerprint) {
-      records = records.map((r, i) => (i === at ? kept : r));
+    if (at < 0 || records[at].recordFingerprint !== kept.recordFingerprint) {
+      records = at >= 0 ? records.map((r, i) => (i === at ? kept : r)) : [kept, ...records];
       noteHeld([kept]);
     }
     needsSave = true;

@@ -232,17 +232,25 @@ const seenWaiting = new Set<string>();
  */
 const settledElsewhere = new Map<string, Record<string, unknown> | undefined>();
 
-const waitingInStorage = (): Record<string, unknown> => {
+/** What waits in storage itself for this holder; undefined when storage can't be read, which says nothing. */
+const waitingInStorage = (): Record<string, unknown> | undefined => {
   const h = holderKeyIfAny()?.toLowerCase();
-  const all = h ? onDisk<unknown>(OUTBOX)[h] : undefined;
-  return isObject(all) ? all : {};
+  if (!h) return undefined;
+  try {
+    const all: unknown = JSON.parse(localStorage.getItem(OUTBOX) ?? '{}');
+    const mine = isObject(all) ? all[h] : undefined;
+    return isObject(mine) ? mine : {};
+  } catch {
+    return undefined;
+  }
 };
 const noteWaiting = (): void => {
-  for (const id of Object.keys(waitingInStorage())) seenWaiting.add(id);
+  for (const id of Object.keys(waitingInStorage() ?? {})) seenWaiting.add(id);
 };
 /** Before every write to the queue: a write can put back, from this page's memory, what another tab took out. */
 const noteSettled = (): void => {
   const stored = waitingInStorage();
+  if (!stored) return;
   for (const id of seenWaiting)
     if (!(id in stored) && !settledElsewhere.has(id)) settledElsewhere.set(id, held.get(id));
 };
