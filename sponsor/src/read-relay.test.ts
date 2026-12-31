@@ -82,7 +82,7 @@ describe("read-only relay: only its own settings", () => {
 
   it("lists exactly the settings loadReadRelayConfig reads", () => {
     expect([...READ_RELAY_SETTINGS].sort()).toEqual(
-      ["ALLOWED_ORIGINS", "BLOCKFROST_PROJECT_ID", "CARDANO_BLOCKFROST_PROJECT_ID", "INDEXER_URL", "INDEXER_WS_URL", "PORT", "RELAY_NETWORK", "TRUST_PROXY_HOPS"],
+      ["ALLOWED_ORIGINS", "BLOCKFROST_PROJECT_ID", "CARDANO_BLOCKFROST_PROJECT_ID", "INDEXER_URL", "INDEXER_WS_URL", "PORT", "RELAY_NETWORK", "RELAY_UPSTREAM_PER_MINUTE", "RELAY_UPSTREAM_SOCKETS", "TRUST_PROXY_HOPS"],
     );
     // All of them set, nothing else: it starts.
     expect(
@@ -91,6 +91,8 @@ describe("read-only relay: only its own settings", () => {
         ALLOWED_ORIGINS: "https://veilcore.org",
         PORT: "8081",
         TRUST_PROXY_HOPS: "1",
+        RELAY_UPSTREAM_PER_MINUTE: "300",
+        RELAY_UPSTREAM_SOCKETS: "5",
       }).ok,
     ).toBe(true);
   });

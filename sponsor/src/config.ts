@@ -111,7 +111,7 @@ const valueForms = (raw: string): string[] => {
 /**
  * Host-name labels that are plainly not a key: the words providers use for these services,
  * their regions and their parts. A label made only of these, joined by "-"
- * (midnight-mainnet, us-east-1), is one; so is a version (v4) or a small number (node-1).
+ * (midnight-mainnet, us-east-1), is one; so is a version (v4, m1) or a small number (node-1).
  */
 const PLAIN_HOST_WORDS = new Set(
   (
@@ -127,7 +127,7 @@ const PLAIN_HOST_WORDS = new Set(
   ).split(" "),
 );
 const plainWord = (w: string): boolean =>
-  PLAIN_HOST_WORDS.has(w) || /^v\d{1,2}$/.test(w) || /^\d{1,2}$/.test(w);
+  PLAIN_HOST_WORDS.has(w) || /^[vm]\d{1,2}$/.test(w) || /^\d{1,2}$/.test(w);
 const plainLabel = (label: string): boolean => label.split("-").every(plainWord);
 
 /**
@@ -143,7 +143,7 @@ const ANSWER_FIELD_NAMES = new Set(
     "lastAnchoredBatch consecutiveFailures alert inFlight batchId txId stage nextTryAt " +
     "budgetRemainingSpecks budgetDailySpecks budgetSpentTodaySpecks dustBalanceSpecks counters " +
     "lastFeeSpecks maxFeeSpecks problems fuel-low readsOnly identifiers circuit code reason " +
-    "challenge difficulty expiresAt"
+    "challenge difficulty expiresAt syncOnly syncProgress shielded unshielded applied"
   )
     .split(" ")
     .map((w) => w.toLowerCase()),
@@ -216,11 +216,16 @@ export const endpointSecrets = (urls: readonly string[]): string[] => {
     try {
       url = new URL(u);
     } catch {
-      continue;
+      // Typed without its scheme, it is refused, and it still holds the key.
+      try {
+        url = new URL(`https://${u}`);
+      } catch {
+        continue;
+      }
     }
     // The address as written: URL lower-cases the host and re-encodes some characters.
     // Slashes optional and either way round, as URL reads them (wss:host/, https:\\host).
-    const authority = /^[a-z][a-z0-9+.-]*:[\\/]*([^\\/?#]*)/i.exec(u)?.[1] ?? "";
+    const authority = (/^[a-z][a-z0-9+.-]*:[\\/]*([^\\/?#]*)/i.exec(u) ?? /^([^\\/?#]*)/.exec(u))?.[1] ?? "";
     const at = authority.lastIndexOf("@");
     const rawUserinfo = at >= 0 ? authority.slice(0, at) : "";
     const rawHostPort = at >= 0 ? authority.slice(at + 1) : authority;
@@ -274,7 +279,8 @@ export const endpointSecrets = (urls: readonly string[]): string[] => {
  *  - all three addresses are given together, or none (never half Blockfrost, half not);
  *  - https:// and wss:// only;
  *  - every host is also listed in MAINNET_ENDPOINT_HOSTS, typed on its own, so one pasted
- *    address is not enough to move a mainnet sponsor;
+ *    address is not enough to move a mainnet sponsor ("*." in front stands for one label, the
+ *    provider's key; at least three labels must follow it);
  *  - no host or path that names a test network, and the indexer's two addresses on one host;
  *  - and before the wallet is built, main.ts asks all three endpoints themselves whether they
  *    are mainnet with VeilCore's contracts on it (endpoint-check.ts).
@@ -302,6 +308,14 @@ const mainnetOwnEndpoints = (
       "On mainnet, endpoints of your own also need MAINNET_ENDPOINT_HOSTS: the host names you mean them to have (comma-separated, for example indexer.example.org,rpc.example.org), typed separately from the addresses.",
     );
   let ok = hosts.length > 0;
+  // "*.rest.of.the.host": a host with one more label in front, for a provider that puts the key
+  // there. The key then has to be typed in one place only, and this setting is not a secret.
+  const listed = (host: string): boolean =>
+    hosts.some((h) =>
+      h.startsWith("*.")
+        ? /^[^.]+(\.[^.]+){2,}$/.test(h.slice(2)) && host.slice(host.indexOf(".") + 1) === h.slice(2)
+        : h === host,
+    );
   for (const k of OWN_ENDPOINT_SETTINGS) {
     const scheme = k === "INDEXER_URL" ? "https:" : "wss:";
     let url: URL | undefined;
@@ -328,7 +342,7 @@ const mainnetOwnEndpoints = (
         `On mainnet ${k} cannot point at a test network or this machine: its host or path names one.`,
       );
       ok = false;
-    } else if (hosts.length > 0 && !hosts.includes(host)) {
+    } else if (hosts.length > 0 && !listed(host)) {
       problems.push(
         `The host of ${k} is not in MAINNET_ENDPOINT_HOSTS. Add it there only if that is the host you mean.`,
       );
@@ -404,6 +418,8 @@ export const endpointLogSecrets = (
     ...endpointSecrets(
       OWN_ENDPOINT_SETTINGS.map((k) => env[k]?.trim() ?? ""),
     ).filter((v) => v !== blockfrostId),
+    // Host names typed on their own, for a provider that puts the key there.
+    ...(env.MAINNET_ENDPOINT_HOSTS ?? "").split(",").flatMap((h) => hostSecrets(h.trim())),
   ];
 };
 
@@ -461,6 +477,15 @@ export type Config = {
    * the library's own offer; unset, plain to Blockfrost's hosts only (ws-diagnostics.ts).
    */
   readonly indexerWsCompression?: "on" | "off";
+  /**
+   * SPONSOR_SYNC_ONLY=1: only follow the chain with the wallet and save progress (sync-only.ts).
+   * Absent otherwise.
+   */
+  readonly syncOnly?: true;
+  /** SPONSOR_TAKE_OVER: the code from this STATE_DIR that lets it start paying (instance-role.ts). */
+  readonly takeOver?: string;
+  /** What the relay may use of a small upstream allowance (relayAllowance); absent: as before. */
+  readonly relayUpstream?: UpstreamAllowance;
   readonly anchorer:
     | { readonly enabled: false; readonly why: string }
     | {
@@ -622,6 +647,69 @@ export const proofServerRefusal = (url: string, mainnet: boolean): string | unde
   return "On mainnet PROOF_SERVER_URL must be a private *.railway.internal address (or https): the proof server sees the sponsor wallet's DUST secret key, so plain http over the open internet is refused.";
 };
 
+/**
+ * SPONSOR_SYNC_ONLY: "1" is on; not set, empty or "0" is off. Anything else is refused, and so is
+ * a name that looks like it but isn't: a second sponsor that was meant only to sync must never
+ * start paying because of a typing mistake. The registry's operator token is refused beside it,
+ * so a sync-only sponsor does not even hold what anchoring needs.
+ */
+const syncOnlySetting = (
+  env: Record<string, string | undefined>,
+  problems: string[],
+): boolean => {
+  const near = Object.keys(env).filter(
+    (k) => k !== "SPONSOR_SYNC_ONLY" && env[k]?.trim() && /SYNC[\W_]*ONLY|ONLY[\W_]*SYNC/i.test(k),
+  );
+  if (near.length > 0)
+    problems.push(
+      `${near.join(", ")} is not a setting. The sync-only setting is SPONSOR_SYNC_ONLY=1.`,
+    );
+  const v = (env.SPONSOR_SYNC_ONLY ?? "").trim();
+  if (v === "" || v === "0") return false;
+  if (v !== "1")
+    problems.push(
+      "SPONSOR_SYNC_ONLY must be 1 (only sync), or 0 or not set (a full sponsor).",
+    );
+  if (env.REGISTRY_OPERATOR_TOKEN?.trim())
+    problems.push(
+      "Remove REGISTRY_OPERATOR_TOKEN: a sync-only sponsor never dates batches, so it must not hold the registry's token.",
+    );
+  return true;
+};
+
+/** True when the indexer's two addresses are the operator's own settings, not Blockfrost's. */
+export const endpointsFromSettings = (env: Record<string, string | undefined>): boolean =>
+  Boolean(env.INDEXER_URL?.trim() && env.INDEXER_WS_URL?.trim());
+
+/** What the indexer relay may use of its provider's allowance (indexer-relay.ts). */
+export type UpstreamAllowance = {
+  /** Requests a minute, counted as the provider counts them: every message sent, every event pushed. */
+  readonly perMinute: number;
+  /** Open sockets to the provider. */
+  readonly sockets: number;
+};
+
+/**
+ * RELAY_UPSTREAM_PER_MINUTE and RELAY_UPSTREAM_SOCKETS, for a provider with a small allowance:
+ * both, or neither (then the relay limits each visitor only, as before).
+ */
+export const relayAllowance = (
+  env: Record<string, string | undefined>,
+  problems: string[],
+): UpstreamAllowance | undefined => {
+  const names = ["RELAY_UPSTREAM_PER_MINUTE", "RELAY_UPSTREAM_SOCKETS"] as const;
+  const given = names.filter((n) => env[n]?.trim());
+  if (given.length === 0) return undefined;
+  if (given.length < names.length) {
+    problems.push("RELAY_UPSTREAM_PER_MINUTE and RELAY_UPSTREAM_SOCKETS are set together or not at all.");
+    return undefined;
+  }
+  return {
+    perMinute: int(env.RELAY_UPSTREAM_PER_MINUTE, 0, 20, 1_000_000, "RELAY_UPSTREAM_PER_MINUTE", problems),
+    sockets: int(env.RELAY_UPSTREAM_SOCKETS, 0, 1, 10_000, "RELAY_UPSTREAM_SOCKETS", problems),
+  };
+};
+
 export const loadConfig = (env: Record<string, string | undefined>): Config => {
   const problems: string[] = [];
 
@@ -644,12 +732,12 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
       ),
       "preprod");
   const mainnet = network === "mainnet";
+  const syncOnly = syncOnlySetting(env, problems);
   // Mainnet spends real DUST: every limit is the operator's own number, never a test default.
   if (mainnet) {
     const unset = [
-      "DAILY_BUDGET_DUST",
-      "MAX_FEE_DUST",
-      "LIMIT_PER_NETWORK_DAY",
+      // A sync-only sponsor spends nothing, so it has no spending limits to set.
+      ...(syncOnly ? [] : ["DAILY_BUDGET_DUST", "MAX_FEE_DUST", "LIMIT_PER_NETWORK_DAY"]),
       "SPONSOR_STATUS_TOKEN",
     ].filter((k) => !env[k]?.trim());
     if (unset.length > 0)
@@ -714,7 +802,8 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
   }
 
   const proofServer = (env.PROOF_SERVER_URL ?? "").trim();
-  const proofServerProblem = proofServerRefusal(proofServer, mainnet);
+  // A sync-only sponsor proves nothing and is never given the proof server.
+  const proofServerProblem = syncOnly ? undefined : proofServerRefusal(proofServer, mainnet);
   if (proofServerProblem) problems.push(proofServerProblem);
 
   let allowedCircuits: ReadonlySet<string> = new Set(defaultCircuits(mainnet));
@@ -782,6 +871,7 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
   const wsCompression = (env.VEILCORE_MIDNIGHT_WS_COMPRESSION ?? "").trim().toLowerCase();
   if (wsCompression && wsCompression !== "on" && wsCompression !== "off")
     problems.push("VEILCORE_MIDNIGHT_WS_COMPRESSION must be on or off (or not set).");
+  const relayUpstream = relayAllowance(env, problems);
   const powDifficulty = int(env.POW_DIFFICULTY, 18, 0, 28, "POW_DIFFICULTY", problems);
   // Four more bits is 16 times the work: a few seconds on a phone becomes under half a minute.
   const powMaxDifficulty = int(
@@ -915,35 +1005,40 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
     ...(wsCompression === "on" || wsCompression === "off"
       ? { indexerWsCompression: wsCompression }
       : {}),
-    anchorer: anchorerOff
-      ? { enabled: false, why: "ANCHORER_ENABLED=0" }
-      : !registryUrl || !operatorToken
-        ? {
-            enabled: false,
-            why: "REGISTRY_URL or REGISTRY_OPERATOR_TOKEN is not set",
-          }
-        : {
-            enabled: true,
-            registryUrl,
-            operatorToken,
-            everyMs:
-              int(
-                env.ANCHOR_EVERY_MINUTES,
-                60,
-                5,
-                24 * 60,
-                "ANCHOR_EVERY_MINUTES",
+    ...(syncOnly ? { syncOnly: true as const } : {}),
+    ...(env.SPONSOR_TAKE_OVER?.trim() ? { takeOver: env.SPONSOR_TAKE_OVER.trim() } : {}),
+    ...(relayUpstream ? { relayUpstream } : {}),
+    anchorer: syncOnly
+      ? { enabled: false, why: "SPONSOR_SYNC_ONLY=1" }
+      : anchorerOff
+        ? { enabled: false, why: "ANCHORER_ENABLED=0" }
+        : !registryUrl || !operatorToken
+          ? {
+              enabled: false,
+              why: "REGISTRY_URL or REGISTRY_OPERATOR_TOKEN is not set",
+            }
+          : {
+              enabled: true,
+              registryUrl,
+              operatorToken,
+              everyMs:
+                int(
+                  env.ANCHOR_EVERY_MINUTES,
+                  60,
+                  5,
+                  24 * 60,
+                  "ANCHOR_EVERY_MINUTES",
+                  problems,
+                ) * 60_000,
+              sealAtPending: int(
+                env.ANCHOR_AT_PENDING,
+                25,
+                1,
+                100_000,
+                "ANCHOR_AT_PENDING",
                 problems,
-              ) * 60_000,
-            sealAtPending: int(
-              env.ANCHOR_AT_PENDING,
-              25,
-              1,
-              100_000,
-              "ANCHOR_AT_PENDING",
-              problems,
-            ),
-          },
+              ),
+            },
   };
   if (problems.length > 0) throw new ConfigError(problems);
   return cfg;

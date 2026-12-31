@@ -187,7 +187,31 @@ export type WalletEndpoints = {
    * Ledger 9 fork is not resumed on a forked network. Undefined: not known, resume as before.
    */
   readonly chainEra?: Era;
+  /**
+   * SPONSOR_SYNC_ONLY (sync-only.ts): follow the chain and save progress, and nothing else. The
+   * wallet is built with nothing that can prove or send, so no code path can.
+   */
+  readonly syncOnly?: boolean;
 };
+
+/** What every refused call says on a sync-only wallet. Nothing was made, proved or sent. */
+export const SYNC_ONLY_REFUSAL = 'This sponsor only syncs its wallet (SPONSOR_SYNC_ONLY). It never pays, proves or sends anything.';
+
+/**
+ * What a sync-only wallet has in place of the wallet SDK's connection to the node for sending
+ * and its connection to the proof server: both refuse. The SDK's registration of NIGHT for DUST,
+ * its transfers and its fee payments all go through these two, so all of them end here.
+ */
+export const refusingServices = {
+  submissionService: () => ({
+    submitTransaction: () => Promise.reject(new Error(SYNC_ONLY_REFUSAL)),
+    close: () => Promise.resolve(),
+  }),
+  provingService: () => ({ prove: () => Promise.reject(new Error(SYNC_ONLY_REFUSAL)) }),
+};
+
+/** How far one part of the wallet has read, and how far there is to read (as the indexer last said). */
+export type PartProgress = { readonly applied: string; readonly of: string; readonly done: boolean };
 
 /**
  * Whether saved progress can be resumed on a network on `chainEra`: not progress saved before
@@ -262,6 +286,8 @@ export class FacadeWallet implements PayingWallet {
     private readonly network: string = 'undeployed',
     /** The check before sending; tests hand in a stand-in. */
     private readonly check: typeof preflight = preflight,
+    /** Built to follow the chain only: paying, proving and sending are refused here too. */
+    readonly syncOnly: boolean = false,
   ) {
     this.era = chainEra;
   }
@@ -326,7 +352,7 @@ export class FacadeWallet implements PayingWallet {
     // 9.0.2 is the next move.
     const config = WalletFacade.resolveConfiguration({
       indexerClientConnection: { indexerHttpUrl: ep.indexer, indexerWsUrl: ep.indexerWS },
-      provingServerUrl: new URL(ep.proofServer),
+      provingServerUrl: new URL(ep.syncOnly ? 'http://127.0.0.1:9' : ep.proofServer),
       networkId: ep.network,
       relayURL: new URL(ep.nodeWS),
       txHistoryStorage: new InMemoryTransactionHistoryStorage(WalletEntrySchema, mergeWalletEntries),
@@ -374,6 +400,7 @@ export class FacadeWallet implements PayingWallet {
       shielded: () => p.shielded as never,
       unshielded: () => p.unshielded as never,
       dust: () => p.dust as never,
+      ...(ep.syncOnly ? (refusingServices as never) : {}),
     });
     const dustKey = DustSecretKey.fromSeed(seeds.dust);
     const forks = (config as { forks?: { v9?: bigint | number } }).forks;
@@ -392,7 +419,34 @@ export class FacadeWallet implements PayingWallet {
       BigInt(forks?.v9 ?? 2_000_000),
       ep.chainEra,
       ep.network,
+      preflight,
+      ep.syncOnly === true,
     );
+  }
+
+  /** On a sync-only wallet, the end of every call that would lead to a payment. */
+  private refuseIfSyncOnly(): void {
+    if (this.syncOnly) throw new NotSentError(SYNC_ONLY_REFUSAL, true);
+  }
+
+  /** How far each part has read; undefined before the first state. Chain positions only. */
+  syncProgress(): { readonly dust: PartProgress; readonly shielded: PartProgress; readonly unshielded: PartProgress } | undefined {
+    const s = this.latest;
+    if (!s) return undefined;
+    const events = (p: unknown): PartProgress => {
+      const x = p as { appliedIndex?: bigint; highestRelevantWalletIndex?: bigint };
+      return { applied: String(x.appliedIndex ?? 0n), of: String(x.highestRelevantWalletIndex ?? 0n), done: isStrictlyComplete(p) };
+    };
+    const u = s.unshielded.progress as unknown as { appliedId?: bigint; highestTransactionId?: bigint };
+    return {
+      dust: events(s.dust.progress),
+      shielded: events(s.shielded.progress),
+      unshielded: {
+        applied: String(u.appliedId ?? 0n),
+        of: String(u.highestTransactionId ?? 0n),
+        done: isStrictlyComplete(s.unshielded.progress),
+      },
+    };
   }
 
   async start(): Promise<void> {
@@ -520,9 +574,13 @@ export class FacadeWallet implements PayingWallet {
     return this.facade.estimateTransactionFee(this.adopt(tx));
   }
 
-  private sign = (payload: Uint8Array) => Promise.resolve(this.keystore.signData(payload));
+  private sign = (payload: Uint8Array) => {
+    this.refuseIfSyncOnly();
+    return Promise.resolve(this.keystore.signData(payload));
+  };
 
   async payAndSubmit(tx: SealedTx, ttl: Date, approveFee: (fee: bigint) => void): Promise<{ txId: string; fee: bigint }> {
+    this.refuseIfSyncOnly();
     let recipe;
     try {
       recipe = await this.facade.balanceFinalizedTransaction(this.adopt(tx), { ttl, tokenKindsToBalance: ['dust'] });
@@ -593,6 +651,7 @@ export class FacadeWallet implements PayingWallet {
 
   /** Submit; a node refusal (never admitted) becomes NotSentError and the coins are released. */
   async submit(finalized: FinalizedTx): Promise<string> {
+    this.refuseIfSyncOnly();
     try {
       return await this.facade.submitTransaction(finalized);
     } catch (e) {
@@ -610,6 +669,7 @@ export class FacadeWallet implements PayingWallet {
 
   /** For the anchoring job, which calls anchorBatch itself: balance an unbound call the CLI way. */
   async balanceUnbound(tx: UnboundTx, ttl: Date): Promise<FinalizedTx> {
+    this.refuseIfSyncOnly();
     // midnight-js's handle crosses into the wallet SDK as its bytes (each has its own ledger copy).
     const recipe = await this.facade.balanceUnboundTransaction(this.facade.adoptTransaction(tx.serialize(), 'Unbound'), {
       ttl,
