@@ -40,6 +40,8 @@ export const en = {
   'm.ask.go': 'Go',
   'm.ask.close': 'Close',
   'm.ask.none': 'I don’t have an answer to that. Try Help, or email us: the address is there.',
+  'm.ask.maybe': 'Did you mean one of these?',
+  'm.ask.audit': 'Has VeilCore been audited?',
   'm.ask.help': 'Open Help →',
   'm.ask.yours': 'Ask about your own records →',
   'm.help.title': 'Help',
@@ -73,9 +75,10 @@ export const en = {
     'On a USB stick or in a password manager, and in a second place too. Anyone with the file can open your records and act as you. Add a password when you save it: then the file alone opens nothing. A lab’s file always gets one, because it holds the lab’s signing key. If you forget the password, nobody can open the file, us included.',
   'm.help.backup.3q': 'I lost my backup. What now?',
   'm.help.backup.3a':
-    "If this browser still has your records, save a new backup now. If it doesn't, nobody can open the locked copies on our server, VeilCore included. The site will offer to delete them and start a new key. Records that were already dated stay dated, but you can no longer show you control them.",
+    'If this browser still has your records, save a new backup now. If it doesn’t, and you had saved them with VeilCore, open “Get your records back”: your passkey, or the code on your recovery sheet, brings them back. With none of these, nobody can open the locked copies on our server, VeilCore included. The site will offer to delete them and start a new key. Records that were already dated stay dated, but you can no longer show you control them.',
   'm.help.backup.4q': 'How do I move to a new phone or computer?',
-  'm.help.backup.4a': 'Open "Get your records back" on the new device and choose your backup file.',
+  'm.help.backup.4a':
+    'Open “Get your records back” on the new device. Choose your backup file or, if you saved your records with VeilCore, use your passkey or the code on your recovery sheet.',
   'm.help.backup.4link': 'Get your records back →',
   'm.help.backup.5q': 'My records disappeared from the browser.',
   'm.help.backup.5a':

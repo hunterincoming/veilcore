@@ -18,7 +18,7 @@
 // SiteHeader.tsx keeps for it, so it covers nothing (review of ux-polish, 13 Nov: even as an icon
 // the bubble sat on the record's status lines at 390px in German) and takes no line of the header
 // (re-review, 13 Nov: beside the network it landed alone on a fourth line; it is 44px of the first
-// line now, and only an icon there). It was under the header's "Menu" until Jan 2027, where the
+// line now, and only an icon there). It was under the header's "Menu" until Dec 2026, where the
 // founder couldn't find it. A form being filled in has it too, on a phone and a tablet; an
 // agreement's screens still don't.
 // SPDX-License-Identifier: Apache-2.0

@@ -34,6 +34,8 @@ export const es: Strings = {
   'm.ask.go': 'Ir',
   'm.ask.close': 'Cerrar',
   'm.ask.none': 'No tengo respuesta para eso. Mire en Ayuda o escríbanos: la dirección está allí.',
+  'm.ask.maybe': '¿Quiso decir una de estas?',
+  'm.ask.audit': '¿VeilCore ha sido auditado?',
   'm.ask.help': 'Abrir Ayuda →',
   'm.ask.yours': 'Preguntar sobre sus propios registros →',
   'm.help.title': 'Ayuda',
@@ -67,9 +69,10 @@ export const es: Strings = {
     'En una memoria USB o en un gestor de contraseñas, y además en un segundo lugar. Quien tenga el archivo puede abrir sus registros y actuar en su nombre. Agregue una contraseña al guardarlo: así el archivo por sí solo no abre nada. El archivo de un laboratorio siempre lleva una, porque contiene la clave de firma del laboratorio. Si olvida la contraseña, nadie puede abrir el archivo, tampoco nosotros.',
   'm.help.backup.3q': 'Perdí mi copia de seguridad. ¿Y ahora?',
   'm.help.backup.3a':
-    'Si este navegador todavía tiene sus registros, guarde ahora una copia de seguridad nueva. Si no, nadie puede abrir las copias cifradas en nuestro servidor, tampoco VeilCore. El sitio le ofrecerá borrarlas y empezar con una clave nueva. Los registros ya fechados siguen fechados, pero usted ya no puede demostrar que los controla.',
+    'Si este navegador todavía tiene sus registros, guarde ahora una copia de seguridad nueva. Si no los tiene y los había guardado con VeilCore, abra «Recupere sus registros»: su llave de acceso, o el código de su hoja de recuperación, los trae de vuelta. Sin nada de eso, nadie puede abrir las copias cifradas en nuestro servidor, tampoco VeilCore. El sitio le ofrecerá borrarlas y empezar con una clave nueva. Los registros ya fechados siguen fechados, pero usted ya no puede demostrar que los controla.',
   'm.help.backup.4q': '¿Cómo paso a un teléfono o una computadora nuevos?',
-  'm.help.backup.4a': 'Abra «Recupere sus registros» en el dispositivo nuevo y elija su archivo de copia de seguridad.',
+  'm.help.backup.4a':
+    'Abra «Recupere sus registros» en el dispositivo nuevo. Elija su archivo de copia de seguridad o, si guardó sus registros con VeilCore, use su llave de acceso o el código de su hoja de recuperación.',
   'm.help.backup.4link': 'Recupere sus registros →',
   'm.help.backup.5q': 'Mis registros desaparecieron del navegador.',
   'm.help.backup.5a':

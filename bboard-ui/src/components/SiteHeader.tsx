@@ -19,7 +19,7 @@
 // at 360px and pushed the Japanese home page's way in for labs under the first screen). The
 // section links, Verify and the demo or your records are under "Menu".
 //
-// Ask is in the first line (Jan 2027: under "Menu", and only on the app's pages, the founder
+// Ask is in the first line (Dec 2026: under "Menu", and only on the app's pages, the founder
 // couldn't find it). On the public pages at every width (ask/PublicAsk.tsx); on the app's pages on
 // a phone, forms included, where AskLauncher.tsx puts it in the place kept here (a computer has
 // the bubble there). It had once been a button here and took a fourth line, so it takes 44px at
@@ -97,7 +97,7 @@ export const ASK_SLOT_ID = 'veilcore-ask-slot';
 const sections = [
   { to: '/how-it-works', key: 'm.hero.how' },
   { to: '/founders', key: 'm.nav.about' },
-  // Help (Jan 2027): its link left the landing page's list, so it is here, next to About.
+  // Help (Dec 2026): its link left the landing page's list, so it is here, next to About.
   { to: '/help', key: 'footer.help' },
 ] as const;
 

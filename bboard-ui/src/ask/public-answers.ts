@@ -1,17 +1,22 @@
 // What Ask answers on the public pages, for someone who may have no record: the Help page's and
-// the site's own questions and answers, word for word. It finds the question that fits what was
-// typed, in English, German, Spanish, French or Japanese, with fixed word lists; it never writes
-// an answer. Nothing fits: undefined, and the sheet says so and links to Help.
+// the site's own questions and answers, word for word. It never writes an answer.
 //
-// A wrong answer is worse than none, so a list matches whole words (a trailing * is a prefix;
-// Japanese is matched inside the text), and most rules need two different ideas in the text. The
-// sheet shows the question it answered above the answer, so a wrong guess can be seen.
+// A confident wrong answer is worse than none (review of #437: "is weed legal" got the court
+// answer). So there are three results:
+//   answer   the question is clearly one of ours: every idea in one of its patterns is there, and
+//            no word typed is left unexplained (public-words.ts);
+//   ask      only some words are about our subjects: up to three of our questions, to tap;
+//   none     nothing close: the sheet says so and links to Help.
+// Each language is read on its own: "die" in an English sentence is not the German word. A main
+// word one letter wrong ("recrod") is read as that word.
 //
 // Runs in the page: no request, nothing kept (shortcuts.test.ts reads this folder for both).
 // SPDX-License-Identifier: Apache-2.0
 
 import type { StringKey } from '../i18n/en';
 import { HELP_SECTIONS } from '../components/site/Help';
+import { REVIEWS_URL } from '../components/site/LiveWhere';
+import { PUBLIC_WORDS, type PublicWords } from './public-words';
 
 export const QUESTION_MAX_CHARS = 300;
 
@@ -55,375 +60,23 @@ export const PUBLIC_ANSWERS: Readonly<Record<string, PublicAnswer>> = {
       { label: 'm.faq.4link1', to: '/privacy' },
     ],
   },
+  // The site's own line on audits (LiveWhere.tsx): none yet, said plainly.
+  audit: { q: 'm.ask.audit', a: ['m.stat3.s'], links: [{ label: 'm.stat3.link', href: REVIEWS_URL }] },
   contact: { q: 'm.help.contact.t', a: ['m.help.contact.p'], links: [] },
 };
 
 /** The questions offered as buttons, before anything is typed. */
 export const PUBLIC_CHIPS = ['start.1', 'check.1', 'privacy', 'start.3'] as const;
 
-// ---- word lists: lower case, no accents (fold), one string per language ----
+export type PublicResult =
+  | { readonly kind: 'answer'; readonly id: string }
+  | { readonly kind: 'ask'; readonly ids: readonly string[] }
+  | { readonly kind: 'none' };
 
-const w = (...langs: string[]): string[] => langs.flatMap((l) => l.split(',').map((x) => x.trim()));
-
-const RECORD = w('record*', 'datensatz*, datensatze*', 'registro*', 'enregistrement*', '記録');
-const BACKUP = w('backup*, back up', 'sicherung*', 'copia de seguridad, respaldo*', 'sauvegarde*', 'バックアップ');
-const PASSWORD = w('password*', 'passwort*', 'contrasena*', 'mot de passe, mots de passe', 'パスワード');
-const LOST = w(
-  'lost, lose, losing, forgot, forgotten, stolen, broke, broken',
-  'verloren, vergessen, gestohlen, kaputt',
-  'perdi, perdido, perdida, olvide, olvidado, robaron, rompio',
-  'perdu, perdue, oublie, vole, casse',
-  'なくし, 無くし, 失くし, 紛失, 忘れ, 壊れ, 盗まれ',
-);
-const GONE = w(
-  'gone, disappear*, vanish*, missing, lost',
-  'verschwunden, weg, verloren',
-  'desaparec*, perdi, perdido*',
-  'disparu*, perdu*',
-  '消え, なくな, 見つから',
-);
-const DEVICE = w(
-  'phone, computer, device, laptop, tablet, browser',
-  'handy, telefon, smartphone, gerat, computer, rechner, laptop, browser',
-  'telefono, celular, movil, dispositivo, computadora, ordenador, navegador',
-  'telephone, portable, smartphone, appareil, ordinateur, navigateur',
-  'スマホ, 携帯, 端末, 電話, パソコン, コンピューター, ブラウザ',
-);
-const SHOW = w(
-  'show, share, send',
-  'zeige, zeigen, teile, teilen, schicke, schicken, sende, senden',
-  'mostrar, muestro, mostrarle, compartir, comparto, enviar, envio',
-  'montrer, montre, partager, partage, envoyer, envoie',
-  '見せ, 共有, 送る, 送り, 送信',
-);
-const DATED = w(
-  'dated, dating, date',
-  'datiert*, datierung, datum',
-  'fechado*, fechada*, fecha',
-  'date, dates, datee*, datation',
-  '日付',
-);
-
-type Rule = readonly [id: string, ...needs: readonly (readonly string[])[]];
-
-/** Tried in order; a rule fits when every one of its lists has a word in the text. */
-const RULES: readonly Rule[] = [
-  // The site or the company gone, asked as an "if".
-  [
-    'wrong.3',
-    w(
-      'if, what happens, when',
-      'wenn, falls, was passiert',
-      'si, que pasa',
-      'si, que se passe',
-      'たら, 場合, れば, どうな',
-    ),
-    w(
-      'site, website, veilcore, company',
-      'website, webseite, veilcore, firma',
-      'sitio, web, veilcore, empresa',
-      'site, veilcore, entreprise',
-      'サイト, 会社, veilcore',
-    ),
-    w(
-      'gone, disappear*, shut*, close*, closing, bankrupt, out of business, goes away, offline, down',
-      'weg, verschwind*, schliesst, pleite, offline, nicht mehr',
-      'desaparec*, cierra*, cerrar, quiebra',
-      'dispara*, ferme*, faillite',
-      'なくな, 閉鎖, 倒産, 終了, 消え',
-    ),
-  ],
-  ['backup.3', LOST, BACKUP],
-  ['backup.1', w('why', 'warum, wieso', 'por que', 'pourquoi', 'なぜ, どうして'), BACKUP],
-  ['backup.2', PASSWORD],
-  [
-    'backup.4',
-    [
-      ...LOST,
-      ...w(
-        'new, change*, switch*, move, another, other',
-        'neue*, wechsel*, umzieh*, anderes, anderen',
-        'nuevo, nueva, nuevos, cambi*, otro, otra, pasar',
-        'nouveau, nouvel, nouvelle, chang*, autre',
-        '新しい, 変え, 変更, 別の, 他の, 移, 機種変更',
-      ),
-    ],
-    DEVICE,
-  ],
-  ['backup.5', GONE, RECORD],
-  [
-    'wrong.2',
-    w(
-      'not match, doesn t match, doesnt match, mismatch*, no match',
-      'nicht uberein, stimmt nicht, passt nicht',
-      'no coincid*, no corresponde',
-      'ne correspond pas, correspond pas',
-      '一致し',
-    ),
-  ],
-  [
-    'wrong.1',
-    w(
-      'next batch, waiting, stuck, pending',
-      'nachsten stapel, wartet, hangt',
-      'proximo lote, esperando, tarda*',
-      'prochain lot, attend, attente, bloque',
-      '次のバッチ, 待ち, 待って, まだ',
-    ),
-    [...RECORD, ...DATED, ...w('batch', 'stapel', 'lote', 'lot', 'バッチ')],
-  ],
-  [
-    'show.3',
-    w(
-      'prove, proof, show',
-      'beleg*, beweis*, nachweis*, zeigen',
-      'probar, demostrar, mostrar',
-      'prouver, montrer',
-      '証明, 見せ',
-    ),
-    w(
-      'without, only one, one fact, one number',
-      'ohne, nur eine, nur einen',
-      'sin mostrar, sin revelar, solo un, un solo',
-      'sans montrer, sans reveler, sans tout, un seul',
-      'せずに, 見せない, 見せず, だけ, ひとつの, 一つの',
-    ),
-  ],
-  [
-    'dispute',
-    w(
-      'dispute*, court, lawsuit*, legal, legally, lawyer*, judge*, evidence',
-      'streit*, gericht*, rechtlich*, anwalt*, beweismittel, beweiskraft',
-      'disputa*, juicio, tribunal*, juez, legal*, abogad*, litigio*',
-      'litige*, tribunal, tribunaux, justice, juge, juridique*, legal*, avocat*',
-      '裁判, 紛争, 争い, 法廷, 証拠, 法的, 弁護士',
-    ),
-  ],
-  // Anything about owning or rights gets the limits of what a record shows.
-  [
-    'check.3',
-    w(
-      'i own, own it, own this, own the, owns, owner*, ownership, patent*, rights, belongs to, property',
-      'eigentum*, eigentumer*, gehort, besitz*, patent*, rechte, sortenschutz',
-      'propiedad, propietari*, dueno*, duena*, pertenece*, patente*, derechos',
-      'propriete, proprietaire*, appartien*, possede*, brevet*, droits',
-      '所有, 権利, 特許, 持ち主, 品種登録',
-    ),
-  ],
-  [
-    'check.3',
-    w(
-      'a record show, record prove*, record shows, it prove, it show, this prove, records prove, does it mean i had',
-      'zeigt ein, belegt ein, beweist ein, zeigt der, belegt der, belegt das, beweist das',
-      'muestra un, demuestra*, prueba un, prueba esto',
-      'montre un, prouve*',
-      '何を示, 何を証明, 何が証明, 何がわか',
-    ),
-  ],
-  [
-    'copied',
-    w(
-      'stop*, prevent*, someone else, somebody else, copied, steal*',
-      'hindert, verhinder*, jemand anders, jemand anderes, stehl*',
-      'impide*, evita*, otra persona, alguien mas, robar*',
-      'empeche*, quelqu un d autre, voler',
-      '他人, 他の人, 盗, 勝手に',
-    ),
-    w(
-      'log, logs, logging, record, recording, register*, claim*, seal*, my genetics, my plant*, my strain*, my material',
-      'eintrag*, eintragt, erfass*, registrier*, meine genetik, meine sorte*, mein material',
-      'registr*, mi genetica, mi material, mis plantas',
-      'enregistr*, ma genetique, mon materiel, mes plantes',
-      '記録, 登録, 遺伝資源, 素材',
-    ),
-  ],
-  [
-    'check.1',
-    w(
-      'check*, verify*, verif*, sent me, received, got a link, got a code',
-      'prufe*, prufen, uberpruf*, geschickt, erhalten, bekommen',
-      'compruebo, comprobar, verific*, reviso, revisar, enviaron, envio un, recibi',
-      'verifi*, envoye, recu',
-      '確認, 送られ, 届い, 届き, 受け取',
-    ),
-  ],
-  [
-    'backup.2',
-    BACKUP,
-    w(
-      'where, keep, store, safe',
-      'wo, aufbewahr*',
-      'donde, guardar, guardo',
-      'ou, garder, conserver, ranger',
-      'どこ, 保管, 置',
-    ),
-  ],
-  ['backup.1', BACKUP],
-  [
-    'labs.1',
-    w(
-      'lab, labs, laborator*, dna, licen*, agreement*, royalt*, contract*',
-      'labor, labore, laboren, dna, dns, lizenz*, vereinbarung*, vertrag, vertrage',
-      'laboratorio*, adn, licencia*, acuerdo*, regalia*, contrato*',
-      'labo, labos, laboratoire*, adn, accord*, redevance*, contrat*',
-      'ラボ, 検査, dna, ライセンス, 契約, ロイヤリティ',
-    ),
-  ],
-  [
-    'privacy',
-    w(
-      'privacy, private, confidential, secret, data, encrypt*, safe, secure, security, spy*, sell, steal*, leak*, hack*, server*, upload*, you see, you read, veilcore see, veilcore read, who can see, who can read, who sees',
-      'datenschutz, privat, vertraulich, geheim, daten, verschlussel*, sicher, sicherheit, server*, hochgeladen, hochladen, sehen sie, lesen sie, wer kann, wer sieht',
-      'privacidad, privad*, confidencial*, secret*, datos, cifra*, segur*, servidor*, suben, sube, ven ustedes, quien puede ver, quien ve',
-      'confidential*, prive*, secret*, donnees, chiffre*, securise*, securite, serveur*, televers*, voyez vous, qui peut voir, qui voit',
-      'プライバシー, 秘密, 非公開, データ, 暗号化, 安全, 個人情報, サーバー, 見られ, 見え, 漏れ, アップロード',
-    ),
-  ],
-  [
-    'wallet',
-    w(
-      'wallet*, crypto*, coin*, token*, bitcoin, blockchain*, midnight',
-      'krypto*',
-      'billetera*, monedero*, cripto*',
-      'portefeuille*',
-      'ウォレット, 暗号資産, 仮想通貨, 財布, ブロックチェーン, トークン',
-    ),
-  ],
-  [
-    'start.2',
-    w(
-      'sign up, signup, sign in, account, login, log in, app, install*',
-      'anmeld*, konto, app, installier*',
-      'cuenta, registrarme, iniciar sesion, app, aplicacion, instalar',
-      'compte, inscri*, connexion, application, appli, installer',
-      'アカウント, 会員登録, ログイン, アプリ, インストール',
-    ),
-  ],
-  [
-    'start.3',
-    w(
-      'cost*, price*, pricing, pay, paid, payment, free, fee, fees, money, how much is, how much does it, how much do you, charge*, expensive, subscription',
-      'kostet, kosten, kostenlos*, preis*, gebuhr*, bezahl*, gratis, geld, teuer, abo',
-      'cuesta*, costo*, cuanto vale, cuanto sale, precio*, pagar, pago, gratis, gratuit*, tarifa*, dinero, cobran',
-      'coute*, cout, couts, prix, c est combien, payer, payant*, gratuit*, argent, tarif*, frais, abonnement',
-      '費用, 料金, 値段, 価格, 無料, 有料, いくら, お金, 支払',
-    ),
-  ],
-  [
-    'show.2',
-    SHOW,
-    w(
-      'document*, file, permit*, certificate*',
-      'dokument*, datei, genehmigung*',
-      'documento*, archivo, permiso*',
-      'document*, fichier, permis',
-      '書類, 文書, ドキュメント, ファイル, 許可証',
-    ),
-  ],
-  [
-    'show.1',
-    SHOW,
-    [
-      ...RECORD,
-      ...w(
-        'someone, somebody, buyer*, customer*, people, link',
-        'jemand*, kaufer*, kunde*, kunden, link',
-        'alguien, comprador*, cliente*, enlace',
-        'quelqu un, acheteur*, client*, lien',
-        '人に, 相手, 買い手, 顧客, リンク',
-      ),
-    ],
-  ],
-  [
-    'check.2',
-    DATED,
-    w(
-      'mean*, what is, what does',
-      'bedeutet, heisst, was ist',
-      'significa, que es',
-      'signifie, veut dire, qu est ce',
-      '意味, とは何, 日付とは',
-    ),
-  ],
-  ['make.3', DATED, [...RECORD, ...w('when, know', 'wann', 'cuando', 'quand', 'いつ')]],
-  [
-    'make.2',
-    w(
-      'leave out, not include, not write, not put',
-      'weglass*, lasse ich weg, nicht eintragen',
-      'dejar fuera, omitir, no incluir, no debo',
-      'laisser de cote, omettre, ne pas mettre, ne pas ecrire',
-      '書かない, 入れない, 入力しない, 書いてはいけない, 書くべきでない',
-    ),
-  ],
-  [
-    'make.1',
-    w('kind, kinds, type, types', 'art, arten, typ, typen', 'tipo, tipos', 'type, types, sorte', '種類'),
-    RECORD,
-  ],
-  [
-    'start.2',
-    w(
-      'make, create, start, begin, get started, need, require*',
-      'anlegen, erstelle*, anfangen, beginne*, starte*, brauche, brauch*, benotig*',
-      'crear, creo, hago, hacer, empezar, empiezo, comenzar, necesito, necesita*',
-      'creer, cree, faire, commencer, commence, besoin, faut il',
-      '作る, 作り, 作成, 始め, 必要',
-    ),
-    [
-      ...RECORD,
-      ...DEVICE,
-      ...w(
-        'do i need, i start, get started, i begin',
-        'brauche ich, fange ich, beginne ich, ich anfangen',
-        'que necesito, como empiezo, por donde',
-        'ai je besoin, je commence, faut il',
-        '何が必要, 始め方, 始めるに, 始めれば',
-      ),
-    ],
-  ],
-  [
-    'make.1',
-    w(
-      'can i, does it work, record a, log a, works for',
-      'kann ich, funktioniert',
-      'puedo, sirve, funciona',
-      'puis je, peut on, marche',
-      '記録でき, 使え',
-    ),
-    w(
-      'plant*, animal*, dog*, cat*, horse*, cow*, cattle, cultivar*, cannabis, hemp, mushroom*, fung*, microbe*, yeast*, seed*, insect*, cell line*, strain*, document*',
-      'pflanze*, tier*, hund*, katze*, pferd*, kuh, kuhe, rind*, sorte*, cannabis, hanf, pilz*, mikrob*, hefe*, samen, insekt*, zelllinie*, dokument*',
-      'planta*, animal*, perro*, gato*, caballo*, vaca*, cultivar*, cannabis, canamo, hongo*, microb*, levadura*, semilla*, insecto*, linea celular, cepa*, documento*',
-      'plante*, anima*, chien*, chat*, cheval*, vache*, cultivar*, cannabis, chanvre, champignon*, microb*, levure*, graine*, insecte*, lignee*, souche*, document*',
-      '植物, 動物, 犬, 猫, 馬, 牛, 品種, 大麻, キノコ, きのこ, 菌, 酵母, 種子, 昆虫, 細胞, 書類',
-    ),
-  ],
-  [
-    'start.1',
-    w(
-      'what is this, what s this, whats this, what is it, what is veilcore, what s veilcore, whats veilcore, what is a veilcore, what is a record, what does veilcore do, what does this do, what does it do, what do you do, how does it work, how does this work, how does veilcore work, how veilcore works, how it works, about veilcore, explain veilcore, explain this',
-      'was ist das, was ist veilcore, was ist ein veilcore, was ist ein datensatz, was macht veilcore, was macht ihr, was machen sie, wie funktioniert das, wie funktioniert es, wie funktioniert veilcore, wozu dient, wofur ist',
-      'que es esto, que es veilcore, que es un registro, que hace veilcore, que hace esto, que hacen, como funciona, para que sirve',
-      'c est quoi veilcore, c est quoi ce, veilcore c est quoi, qu est ce que c est, qu est ce que veilcore, qu est ce qu un enregistrement, que fait veilcore, que faites vous, comment ca marche, comment ca fonctionne, comment fonctionne, a quoi ca sert, a quoi sert',
-      'これは何, これって何, ここは何, veilcoreとは, veilcoreって, veilcoreは何, 記録とは, 仕組み, 何ができ, 何のサイト',
-    ),
-  ],
-  [
-    'contact',
-    w(
-      'contact*, email, e mail, talk to, speak to, support, a human, phone number, write to you',
-      'kontakt*, e mail, support, schreiben sie, sprechen',
-      'contact*, correo, e mail, soporte, hablar con, escribirles',
-      'contact*, e mail, courriel, support, parler a, vous ecrire',
-      '問い合わせ, 連絡, メール, サポート',
-    ),
-  ],
-];
-
-// ---- reading ----
+// ---- reading what was typed ----
 
 const CJK = /[\u3040-\u30ff\u3400-\u9fff]/;
+const HIRAGANA_ONLY = /^[\u3040-\u309f\u30fc]*$/;
 
 /** Lower case, full-width letters plain, accents off (Japanese marks kept), punctuation to spaces. */
 export const fold = (s: string): string =>
@@ -435,23 +88,176 @@ export const fold = (s: string): string =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .normalize('NFC')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
+    .replace(/[^\p{L}\p{N}ー]+/gu, ' ')
+    .trim()
+    .replace(/\bveil core\b/g, 'veilcore');
 
-/** One word, prefix* or phrase, found in `text` (folded, with a space at each end). */
-const has = (text: string, word: string): boolean =>
-  CJK.test(word)
-    ? text.replaceAll(' ', '').includes(word)
-    : word.endsWith('*')
-      ? text.includes(` ${word.slice(0, -1)}`)
-      : text.includes(` ${word} `);
+// ---- the word lists, read once ----
 
-/** The answer whose question fits `typed`, by name, or undefined: never a guess at an answer. */
-export const publicAnswer = (typed: string): string | undefined => {
-  // Latin words inside Japanese text have no spaces around them ("DNAの検査", "VeilCoreとは").
-  const text = ` ${fold(typed).replace(/([a-z0-9])(?=[\u3040-\u30ff\u3400-\u9fff])|([\u3040-\u30ff\u3400-\u9fff])(?=[a-z0-9])/g, '$1$2 ')} `;
-  return RULES.find(([, ...needs]) => needs.every((words) => words.some((x) => has(text, x))))?.[0];
+type Pattern = { readonly id: string; readonly ideas: readonly (readonly string[])[]; readonly beside: readonly string[] };
+type Lang = keyof typeof PUBLIC_WORDS;
+type Lexicon = {
+  readonly lang: Lang;
+  readonly plain: readonly string[];
+  readonly other: readonly string[];
+  readonly patterns: readonly Pattern[];
+  readonly hints: readonly (readonly [string, readonly string[]])[];
+  readonly same: ReadonlyMap<string, string>;
+  /** Every word it knows, one by one: a word here is never "corrected". */
+  readonly known: ReadonlySet<string>;
+  /** The words a misspelling may be read as. */
+  readonly main: readonly string[];
 };
 
-/** For the tests: the names the rules use, and their words. */
-export const PUBLIC_RULES = RULES;
+const list = (s: string): string[] => s.split(',').map((x) => x.trim()).filter(Boolean);
+
+const readWords = (lang: Lang, w: PublicWords): Lexicon => {
+  const open = (s: string) =>
+    list(s).flatMap((x) => (x.startsWith('{') ? list(w.sets[x.slice(1, -1)] ?? '') : [x]));
+  const patterns = w.clear.flatMap(([id, ...ps]) =>
+    ps.map((p): Pattern => {
+      const [ideas, beside = ''] = p.split('~');
+      return { id, ideas: ideas.split('&').map(open), beside: open(beside) };
+    }),
+  );
+  const plain = list(w.plain);
+  const other = list(w.other);
+  const hints = Object.entries(w.hint).map(([id, s]) => [id, list(s)] as const);
+  const each = (words: readonly string[]) => words.flatMap((x) => x.split(' '));
+  const ideaWords = each(patterns.flatMap((p) => p.ideas.flat()));
+  const known = new Set(
+    each([...plain, ...other, ...patterns.flatMap((p) => [...p.ideas.flat(), ...p.beside]), ...hints.flatMap((h) => h[1])]),
+  );
+  return {
+    lang,
+    plain,
+    other,
+    patterns,
+    hints,
+    same: new Map(Object.entries(w.same ?? {})),
+    known,
+    main: [...new Set([...ideaWords, 'veilcore'])].filter((x) => x.length >= 4 && !CJK.test(x)),
+  };
+};
+
+const LEXICONS: readonly Lexicon[] = (Object.keys(PUBLIC_WORDS) as Lang[]).map((l) => readWords(l, PUBLIC_WORDS[l]));
+
+// ---- one letter wrong ----
+
+/** One letter added, left out, changed, or two next to each other swapped. */
+const oneOff = (a: string, b: string): 'swap' | 'length' | 'letter' | undefined => {
+  if (a === b || Math.abs(a.length - b.length) > 1) return undefined;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length === b.length) {
+    if (a.slice(i + 1) === b.slice(i + 1)) return 'letter';
+    return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2) ? 'swap' : undefined;
+  }
+  const [long, short] = a.length > b.length ? [a, b] : [b, a];
+  return long.slice(i + 1) === short.slice(i) ? 'length' : undefined;
+};
+
+/**
+ * The main word `typed` is one letter away from, when there is just one. Real words one letter
+ * from ours ("coat", "coast") are the risk: a short word is only mended when letters are swapped
+ * or one is missing.
+ */
+const mend = (typed: string, lex: Lexicon): string | undefined => {
+  if (typed.length < 4 || /\d/.test(typed)) return undefined;
+  const near = lex.main.filter((m) => {
+    if (m[0] !== typed[0]) return false;
+    const off = oneOff(typed, m);
+    return off === 'swap' || (off === 'length' && (m.length > typed.length || m.length > 4)) || (off === 'letter' && m.length > 5);
+  });
+  // "recrod" is near "record" only; near two forms of one word ("record", "records") the shorter.
+  const [first] = near.sort((a, b) => a.length - b.length);
+  return first && near.every((m) => m.startsWith(first.slice(0, -1))) ? first : undefined;
+};
+
+// ---- finding words, and what is left over ----
+
+/** What was typed, in one language: finds words, and says what a set of words leaves unexplained. */
+type Reading = {
+  readonly has: (word: string) => boolean;
+  readonly left: (words: readonly string[]) => readonly string[];
+  /** How many words carry a subject. */
+  readonly size: number;
+};
+
+const readSpaced = (folded: string, lex: Lexicon): Reading => {
+  const tokens = folded
+    .split(' ')
+    .filter(Boolean)
+    .flatMap((x) => (lex.same.get(x) ?? (lex.known.has(x) ? x : (mend(x, lex) ?? x))).split(' '));
+  const at = (word: string): number[] => {
+    const parts = word.split(' ');
+    const out: number[] = [];
+    for (let i = 0; i + parts.length <= tokens.length; i++) if (parts.every((p, j) => tokens[i + j] === p)) out.push(i);
+    return out;
+  };
+  const left = (words: readonly string[]) => {
+    const seen = new Set<number>();
+    for (const x of words) for (const i of at(x)) for (let j = 0; j < x.split(' ').length; j++) seen.add(i + j);
+    return tokens.filter((_, i) => !seen.has(i));
+  };
+  return { has: (x) => at(x).length > 0, left, size: left(lex.plain).length };
+};
+
+const readJapanese = (folded: string, lex: Lexicon): Reading => {
+  const text = folded.replaceAll(' ', '');
+  const left = (words: readonly string[]) => {
+    let rest = text;
+    for (const x of [...words].sort((a, b) => b.length - a.length)) rest = rest.replaceAll(x.replaceAll(' ', ''), ' ');
+    // Hiragana left over is grammar; a kanji, katakana or Latin run is a word nobody explained.
+    return rest.split(/[\s\u3040-\u309f]+/).filter((x) => x && !HIRAGANA_ONLY.test(x));
+  };
+  return { has: (x) => text.includes(x), left, size: left(lex.plain).length };
+};
+
+// ---- the three results ----
+
+const clearly = (lex: Lexicon, r: Reading): string | undefined =>
+  lex.patterns.find(
+    (p) =>
+      p.ideas.every((idea) => idea.some(r.has)) && r.left([...p.ideas.flat(), ...p.beside, ...lex.plain]).length === 0,
+  )?.id;
+
+/** Up to three of our questions about the same subject, best first. */
+const near = (lex: Lexicon, r: Reading): string[] => {
+  const scored = lex.hints
+    .map(([id, words]) => ({ id, n: words.filter(r.has).length }))
+    .filter((x) => x.n > 0)
+    // The home of a pattern whose ideas are all there, with a word too many, comes first.
+    .map((x) => ({ ...x, n: x.n + (lex.patterns.some((p) => p.id === x.id && p.ideas.length > 1 && p.ideas.every((idea) => idea.some(r.has))) ? 2 : 0) }))
+    .sort((a, b) => b.n - a.n);
+  const best = scored[0]?.n ?? 0;
+  // One of our words beside another subject's ("is it safe to eat") is not about us.
+  if (best < 3 && lex.other.some(r.has)) return [];
+  // Nor is one of our words among several that nobody explains ("does it help my back pain").
+  if (best < 2 && r.left([...lex.known]).length > 1) return [];
+  // Only our name: what is it?
+  if (!scored.length && r.size === 0 && r.has('veilcore')) return ['start.1'];
+  return scored.slice(0, 3).map((x) => x.id);
+};
+
+/** What to show for `typed`. */
+export const publicAnswer = (typed: string): PublicResult => {
+  const folded = fold(typed);
+  if (!folded) return { kind: 'none' };
+  const readings = LEXICONS.filter((l) => (l.lang === 'ja') === CJK.test(folded)).map((lex) => ({
+    lex,
+    r: lex.lang === 'ja' ? readJapanese(folded, lex) : readSpaced(folded, lex),
+  }));
+  for (const { lex, r } of readings) {
+    const id = clearly(lex, r);
+    if (id) return { kind: 'answer', id };
+  }
+  // The language that explains most of the text.
+  const [best] = readings
+    .map((x) => ({ ...x, unknown: x.r.left([...x.lex.known]).length, ids: near(x.lex, x.r) }))
+    .sort((a, b) => a.unknown - b.unknown || b.ids.length - a.ids.length);
+  return best && best.ids.length ? { kind: 'ask', ids: best.ids } : { kind: 'none' };
+};
+
+/** For the tests: the answers the words lead to, and every listed word. */
+export const PUBLIC_LEXICONS = LEXICONS;

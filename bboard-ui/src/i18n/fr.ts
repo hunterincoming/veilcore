@@ -33,6 +33,8 @@ export const fr: Strings = {
   'm.ask.go': 'Aller',
   'm.ask.close': 'Fermer',
   'm.ask.none': 'Je n’ai pas de réponse à cela. Voyez l’Aide, ou écrivez-nous : l’adresse s’y trouve.',
+  'm.ask.maybe': 'Vouliez-vous dire l’une de ces questions ?',
+  'm.ask.audit': 'VeilCore a-t-il été audité ?',
   'm.ask.help': 'Ouvrir l’Aide →',
   'm.ask.yours': 'Demander au sujet de vos propres enregistrements →',
   'm.help.title': 'Aide',
@@ -66,10 +68,10 @@ export const fr: Strings = {
     'Sur une clé USB ou dans un gestionnaire de mots de passe, et aussi à un deuxième endroit. Toute personne qui a le fichier peut ouvrir vos enregistrements et agir en votre nom. Ajoutez un mot de passe en l’enregistrant : le fichier seul n’ouvre alors rien. Le fichier d’un laboratoire en a toujours un, car il contient la clé de signature du laboratoire. Si vous oubliez le mot de passe, personne ne peut ouvrir le fichier, nous non plus.',
   'm.help.backup.3q': 'J’ai perdu ma sauvegarde. Que faire ?',
   'm.help.backup.3a':
-    'Si ce navigateur a encore vos enregistrements, enregistrez tout de suite une nouvelle sauvegarde. Sinon, personne ne peut ouvrir les copies verrouillées sur notre serveur, VeilCore non plus. Le site proposera de les supprimer et de repartir avec une nouvelle clé. Les enregistrements déjà datés restent datés, mais vous ne pouvez plus montrer que vous les contrôlez.',
+    'Si ce navigateur a encore vos enregistrements, enregistrez tout de suite une nouvelle sauvegarde. Sinon, et si vous les aviez sauvegardés chez VeilCore, ouvrez « Récupérez vos enregistrements » : votre clé d’accès, ou le code de votre fiche de secours, les ramène. Sans rien de tout cela, personne ne peut ouvrir les copies verrouillées sur notre serveur, VeilCore non plus. Le site proposera de les supprimer et de repartir avec une nouvelle clé. Les enregistrements déjà datés restent datés, mais vous ne pouvez plus montrer que vous les contrôlez.',
   'm.help.backup.4q': 'Comment passer à un nouveau téléphone ou ordinateur ?',
   'm.help.backup.4a':
-    'Ouvrez « Récupérez vos enregistrements » sur le nouvel appareil et choisissez votre fichier de sauvegarde.',
+    'Ouvrez « Récupérez vos enregistrements » sur le nouvel appareil. Choisissez votre fichier de sauvegarde ou, si vous avez sauvegardé vos enregistrements chez VeilCore, utilisez votre clé d’accès ou le code de votre fiche de secours.',
   'm.help.backup.4link': 'Récupérez vos enregistrements →',
   'm.help.backup.5q': 'Mes enregistrements ont disparu du navigateur.',
   'm.help.backup.5a':
