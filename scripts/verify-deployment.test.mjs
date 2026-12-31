@@ -16,7 +16,7 @@ import { after, before, test } from 'node:test';
 import * as v8 from '@midnight-ntwrk/compact-runtime';
 import * as v9 from '@midnight-ntwrk/midnight-js-protocol/v9/compact-runtime';
 import { ROOT, loadDeployments } from './deployments.mjs';
-import { chooseIndexers, fetchStateHex, fetchTx, parseArgs } from './verify-deployment.mjs';
+import { chooseIndexers, fetchStateHex, fetchTx, hide, parseArgs, runSecrets } from './verify-deployment.mjs';
 import { BLOCKFROST_403, isBlockfrostUrl, refused403 } from './v2/blockfrost.mjs';
 import {
   BLOCKFROST_VARS,
@@ -27,6 +27,8 @@ import {
   ownEndpointsFromEnv,
   ownIndexerFromEnv,
   requireNoHeader,
+  secondIndexerVar,
+  shownHost,
   unusedAuthWarning,
 } from './v2/midnight-endpoints.mjs';
 
@@ -538,4 +540,82 @@ test('Blockfrost answering 403: the message says the project must be a Midnight 
   } finally {
     globalThis.fetch = real;
   }
+});
+
+// A provider that takes the key as the first part of the host name (Demeter's way).
+const HOST_KEY = 'midnightgraphql1qqsecret0123';
+const HOST_KEYED = `https://${HOST_KEY}.midnight-mainnet.midnight-graphql-m1.dmtr.host/api/v4/graphql`;
+
+test('a key in the host name: kept in the address, and hidden wherever a tool prints', () => {
+  const env = {
+    ...OWN,
+    VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL: HOST_KEYED,
+    VEILCORE_MIDNIGHT_MAINNET_INDEXER_WS_URL: HOST_KEYED.replace('https', 'wss') + '/ws',
+    VEILCORE_MIDNIGHT_MAINNET_NODE_URL: 'https://midnightrpc1qqsecret4567.midnight-mainnet.midnight-rpc-m1.dmtr.host/',
+    VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL: 'wss://midnightrpc1qqsecret4567.midnight-mainnet.midnight-rpc-m1.dmtr.host/',
+  };
+  const e = midnightEndpoints('mainnet', env);
+  assert.ok(e.indexer.includes(HOST_KEY));
+  const scrub = (text) => [...e.secrets].sort((a, b) => b.length - a.length).reduce((t, x) => t.split(x).join('[redacted]'), text);
+  for (const text of [e.indexer, e.nodeWS, `getaddrinfo ENOTFOUND ${new URL(e.indexerWS).hostname}`, `key ${HOST_KEY} refused`, 'midnightrpc1qqsecret4567'])
+    assert.doesNotMatch(scrub(text), /qqsecret/, text);
+  // The ordinary provider's host is still shown, and nothing new is a secret in it.
+  assert.deepEqual(midnightEndpoints('mainnet', OWN).secrets, []);
+
+  assert.equal(shownHost(new URL(HOST_KEYED).host), '[hidden].midnight-mainnet.midnight-graphql-m1.dmtr.host');
+  for (const h of ['indexer.example.org', 'midnight-mainnet.blockfrost.io', '127.0.0.1:8088', 'localhost:4000', '[::1]:4000']) assert.equal(shownHost(h), h);
+  const { first } = chooseIndexers(parseArgs([]), d, env);
+  assert.equal(first.url, HOST_KEYED);
+  assert.equal(first.shown, '[hidden].midnight-mainnet.midnight-graphql-m1.dmtr.host');
+});
+
+test('verify:deployment never prints a key, wherever it was given and whatever the indexer or an error says', async () => {
+  // Offline: the names do not resolve, or the arguments are refused.
+  const env = { VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL: 'https://midnightgraphql1qqsecret0123.midnight-mainnet.provider.invalid/graphql' };
+  const cases = [
+    [[], env],
+    [['--indexer', HOST_KEYED.replace('midnight-mainnet', 'midnight-preprod')], {}],
+    [['--second-indexer', HOST_KEYED.replace('midnight-mainnet', 'midnight-preprod')], env],
+    [[HOST_KEYED], {}],
+    [[], { [secondIndexerVar('mainnet')]: HOST_KEYED.replace('midnight-mainnet', 'midnight-preprod') }],
+  ];
+  for (const [args, extra] of cases) {
+    const child = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', '--import', './api/test-ts-resolve.mjs', 'scripts/verify-deployment.mjs', ...args], {
+      cwd: ROOT,
+      env: { PATH: process.env.PATH, ...extra },
+    });
+    let out = '';
+    child.stdout.on('data', (c) => (out += c));
+    child.stderr.on('data', (c) => (out += c));
+    const code = await new Promise((r) => child.on('close', r));
+    assert.equal(code, 2, out);
+    assert.match(out, /CANNOT CHECK/);
+    assert.doesNotMatch(out, /qqsecret/, JSON.stringify(args));
+  }
+  // An indexer that repeats its own address in an error, and an error of our own with a stack.
+  const secrets = runSecrets(['--indexer', HOST_KEYED], { VEILCORE_MIDNIGHT_MAINNET_AUTH_HEADER: `x-api-key: ${KEY}` });
+  const e = new Error(`refused ${HOST_KEYED} with ${KEY}`);
+  assert.doesNotMatch(hide(e.stack, secrets), /qqsecret/);
+  assert.ok(!hide(e.stack, secrets).includes(KEY));
+  assert.equal(hide('veilcore-indexer-relay-production.up.railway.app', runSecrets(['--indexer', d.indexers[0].url], {})), 'veilcore-indexer-relay-production.up.railway.app');
+});
+
+test('a key on the command line is warned about; a second indexer with a key goes in the environment', () => {
+  const lines = [];
+  chooseIndexers(parseArgs(['--indexer', HOST_KEYED, '--second-indexer', `https://indexer.example.org/graphql?api_key=${KEY}`]), d, {}, (l) => lines.push(l));
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /--indexer address looks like it carries a key.*VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL with `read -s`/);
+  assert.match(lines[1], /VEILCORE_MIDNIGHT_MAINNET_SECOND_INDEXER_URL/);
+  assert.ok(!lines.join().includes(KEY) && !/qqsecret/.test(lines.join()));
+  lines.length = 0;
+  const { first, second } = chooseIndexers(parseArgs(['--indexer', 'https://indexer.example.org/graphql']), d, { [secondIndexerVar('mainnet')]: HOST_KEYED }, (l) => lines.push(l));
+  assert.deepEqual(lines, []);
+  assert.equal(first.shown, 'indexer.example.org');
+  assert.equal(second.url, HOST_KEYED);
+  assert.doesNotMatch(second.shown, /qqsecret/);
+  // With neither, as before: the relay alone, by its name, and no warning.
+  const plain = chooseIndexers(parseArgs([]), d, {}, (l) => lines.push(l));
+  assert.equal(plain.first.shown, 'veilcore-indexer-relay-production.up.railway.app');
+  assert.equal(plain.second, undefined);
+  assert.deepEqual(lines, []);
 });

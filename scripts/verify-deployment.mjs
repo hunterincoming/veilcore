@@ -18,6 +18,8 @@
 //   --network mainnet|preprod   default mainnet
 //   --contract <name>           only veilcore or veilcore-claims
 //   --indexer <url>             an indexer GraphQL URL of your choice
+//                               (an address with a key in it does not belong on a command line, where
+//                               the shell keeps it: put it in the environment, below)
 //   --second-indexer <url>      a second indexer; both must report the same verifier key for
 //                               every circuit and the same maintenance authority (if they don't,
 //                               the run cannot check that contract: exit 2). The rest of the
@@ -29,7 +31,9 @@
 // ..._AUTH_HEADER; scripts/v2/midnight-endpoints.mjs), then a Blockfrost project id in the
 // variable the file names (VEILCORE_BLOCKFROST_PROJECT_ID on mainnet); otherwise VeilCore's public
 // read-only relay. The relay is run by VeilCore: for an independent check, use an indexer you
-// choose. The project id is never printed; only host names are.
+// choose. The project id is never printed; only host names are, and a part of a host name that
+// could be a key (https://<key>.provider.example) shows as [hidden]. A second indexer whose address
+// has a key goes in VEILCORE_MIDNIGHT_MAINNET_SECOND_INDEXER_URL (or ..._PREPROD_...).
 //
 // CONTRACT v2 (docs/contract-v2.md 3.3 and 5), before it is pinned:
 //
@@ -50,6 +54,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { inspect } from 'node:util';
 import { loadDeployments, verifierPins } from './deployments.mjs';
 import { ContractStateMismatchError, authorityReport, checkContractState } from '../api/src/state-check.js';
 import { readContractStateHex, stateEraOf } from '../contract/src/contract-state.js';
@@ -59,7 +64,7 @@ import { fromHex, stateFacts, txFacts } from './v2/ledger.mjs';
 import { checkV2Contract } from './v2/history.mjs';
 import { constructorDataHex } from './v2/constructor.mjs';
 import { isBlockfrostUrl, refused403 } from './v2/blockfrost.mjs';
-import { ownIndexerFromEnv, unusedAuthWarning } from './v2/midnight-endpoints.mjs';
+import { addressSecrets, carriesKey, endpointVars, ownIndexerFromEnv, secondIndexerVar, shownHost, unusedAuthWarning, valueForms } from './v2/midnight-endpoints.mjs';
 
 const USAGE =
   'Usage: npm run verify:deployment -- [--network mainnet|preprod] [--contract veilcore|veilcore-claims] [--indexer <url>] [--second-indexer <url>]\n' +
@@ -68,6 +73,16 @@ const USAGE =
 export const STATE_QUERY = 'query VEILCORE_STATE($address: HexEncoded!) { contractAction(address: $address) { state } }';
 
 class CannotCheck extends Error {}
+
+/** The indexers named in deployments/*.json: public addresses. */
+const PUBLISHED_INDEXERS = () =>
+  ['mainnet', 'preprod'].flatMap((n) => {
+    try {
+      return loadDeployments(n).indexers.map((i) => i.url);
+    } catch {
+      return [];
+    }
+  });
 
 const sha256Hex = (b) => createHash('sha256').update(b).digest('hex');
 const hostOf = (url) => {
@@ -122,13 +137,14 @@ const indexerFor = (url, d, label) => {
   }
   if (u.protocol !== 'https:' && !['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname))
     throw new CannotCheck(`${label} must be https (plain http only on this computer).`);
+  const known = d.indexers.find((i) => i.url === url);
   const other = d.network === 'mainnet' ? ['preprod', 'preview'] : ['mainnet'];
   for (const n of other)
-    if (namesNetwork(url, n)) throw new CannotCheck(`${label} (${u.host}) is a ${n} indexer, but the network is ${d.network}. Nothing was read.`);
-  const known = d.indexers.find((i) => i.url === url);
+    if (namesNetwork(url, n)) throw new CannotCheck(`${label} (${known ? u.host : shownHost(u.host)}) is a ${n} indexer, but the network is ${d.network}. Nothing was read.`);
   return {
     url,
-    shown: u.host,
+    // VeilCore's own published addresses as they are; anyone else's without what could be a key.
+    shown: known ? u.host : shownHost(u.host),
     operator: known?.operator,
     headers: known?.origin !== undefined ? { origin: known.origin } : {},
   };
@@ -151,7 +167,7 @@ export const chooseIndexers = (opts, d, env = process.env, warn = (line) => proc
   }
   if (opts.indexer !== undefined) first = indexerFor(opts.indexer, d, '--indexer');
   else if (own !== undefined)
-    first = { url: own.indexer, shown: own.host, operator: 'the provider in your settings', headers: { ...own.headers }, keyed: true };
+    first = { url: own.indexer, shown: shownHost(own.host), operator: 'the provider in your settings', headers: { ...own.headers }, keyed: true };
   else {
     const bf = d.indexers.find((i) => i.projectIdEnv !== undefined && (env[i.projectIdEnv] ?? '').trim() !== '');
     if (bf !== undefined) {
@@ -164,7 +180,19 @@ export const chooseIndexers = (opts, d, env = process.env, warn = (line) => proc
       first = indexerFor(relay.url, d, 'the relay');
     }
   }
-  const second = opts.secondIndexer === undefined ? undefined : indexerFor(opts.secondIndexer, d, '--second-indexer');
+  for (const [name, url] of [['--indexer', opts.indexer], ['--second-indexer', opts.secondIndexer]])
+    if (url !== undefined && carriesKey(url) && !d.indexers.some((i) => i.url === url))
+      warn(
+        `Warning: the ${name} address looks like it carries a key, and your shell keeps commands in its history. ` +
+          `Clear that line, and next time put the address in ${name === '--indexer' ? endpointVars(d.network).indexer : secondIndexerVar(d.network)} with \`read -s\` and \`export\`.`,
+      );
+  const secondFromEnv = opts.secondIndexer === undefined ? (env[secondIndexerVar(d.network)] ?? '').trim() : '';
+  const second =
+    opts.secondIndexer !== undefined
+      ? indexerFor(opts.secondIndexer, d, '--second-indexer')
+      : secondFromEnv !== ''
+        ? indexerFor(secondFromEnv, d, secondIndexerVar(d.network))
+        : undefined;
   if (second !== undefined && second.url === first.url) throw new CannotCheck('--second-indexer is the same indexer as the first; a second check needs a different one.');
   return { first, second };
 };
@@ -368,7 +396,44 @@ export const checkOne = (c, stateHex, network) => {
   return { lines, ok: failed === 0 && authOk, circuits, failed, authOk, era, authority: a };
 };
 
-export const run = async (argv, { env = process.env, log = console.log } = {}) => {
+/**
+ * Every key this run was given, in every form it can be printed in: in the addresses on the
+ * command line and in the settings, and the key settings themselves. VeilCore's published relay
+ * is not one, whatever its name looks like. Never throws.
+ */
+export const runSecrets = (argv, env = process.env) => {
+  const out = new Set();
+  const names = ['MAINNET', 'PREPROD'].flatMap((n) => [endpointVars(n), { second: secondIndexerVar(n) }].flatMap(Object.values));
+  const published = PUBLISHED_INDEXERS();
+  const texts = [...argv.filter((a) => !published.includes(a)), ...names.map((n) => (env[n] ?? '').trim())];
+  for (const n of names.filter((x) => /_AUTH_(QUERY|HEADER)$/.test(x))) {
+    const v = (env[n] ?? '').trim().replace(/^[^=:]*[=:]\s*/, '');
+    for (const p of [v, ...v.split(/\s+/)]) for (const f of valueForms(p)) out.add(f);
+  }
+  for (const [n, v] of Object.entries(env)) if (/^VEILCORE_BLOCKFROST(_PREPROD)?_PROJECT_ID$/.test(n) && v) out.add(v.trim());
+  for (const t of texts) {
+    // An address typed without its scheme is refused, and still holds its key.
+    for (const a of [t, `https://${t}`]) {
+      try {
+        const url = new URL(a);
+        if (!/^(https?|wss?):$/.test(url.protocol) || !url.hostname.includes('.')) continue;
+        for (const s of addressSecrets(url)) out.add(s);
+        break;
+      } catch {
+        // not an address
+      }
+    }
+  }
+  return [...out].filter((s) => s.length >= 8).sort((a, b) => b.length - a.length);
+};
+
+/** `text` with every one of `secrets` (runSecrets) replaced. */
+export const hide = (text, secrets) => secrets.reduce((t, s) => t.split(s).join('[hidden]'), String(text));
+
+export const run = async (argv, { env = process.env, log: print = console.log } = {}) => {
+  // Everything this run prints passes here: an indexer's own error text can repeat its address.
+  const secrets = runSecrets(argv, env);
+  const log = (line) => print(hide(line, secrets));
   const opts = parseArgs(argv);
   if (opts.help) {
     log(USAGE);
@@ -644,7 +709,8 @@ if (invoked()) {
   run(process.argv.slice(2)).then(
     (code) => process.exit(code),
     (e) => {
-      console.error(e instanceof CannotCheck ? `CANNOT CHECK: ${e.message}` : e);
+      const secrets = runSecrets(process.argv.slice(2));
+      console.error(hide(e instanceof CannotCheck ? `CANNOT CHECK: ${e.message}` : inspect(e), secrets));
       process.exit(2);
     },
   );
