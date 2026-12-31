@@ -475,12 +475,14 @@ indexer anywhere that works without a key.
    ```
 
    (The stage step prints the test service's name; do not use the line it prints.) Then add
-   `INDEXER_URL`, `INDEXER_WS_URL`, `NODE_WS_URL` and `MAINNET_ENDPOINT_HOSTS` in Railway. A
+   `INDEXER_URL`, `INDEXER_WS_URL`, `NODE_WS_URL` and `MAINNET_ENDPOINT_HOSTS` in Railway, and, on a
+   small allowance, `RELAY_UPSTREAM_PER_MINUTE=60` and `RELAY_UPSTREAM_SOCKETS=2` (the sponsor has the
+   relay's code in it too, and this keeps the rest for its wallet). A
    Restart does not apply new variables. Wait until
    `https://veilcore-sponsor-mainnet-production.up.railway.app/sponsor/status` says
    `"synced": true` and `"endpoints": "settings"`. Meanwhile records are still saved and still get
    their Bitcoin and timestamp-service dates, and the waiting batches are dated on Midnight
-   afterwards. To go back: remove the four variables.
+   afterwards. To go back: remove the variables added here.
 
    **3b. A second sponsor syncs first, the running one keeps working.**
    1. In Railway, make a new empty service, `veilcore-sponsor-sync`, with a volume at `/data`. Add
@@ -494,11 +496,11 @@ indexer anywhere that works without a key.
    4. The change-over, when `/sponsor/status` of the running sponsor, asked with the operator token,
       shows nothing `inFlight`: deploy current code to `veilcore-sponsor-mainnet`, **stop it**, and stop
       `veilcore-sponsor-sync`. Detach the running sponsor's volume and keep it. Attach the synced
-      volume to `veilcore-sponsor-mainnet`, add the four variables of step 1 and `SPONSOR_TAKE_OVER`
+      volume to `veilcore-sponsor-mainnet`, add the variables of 3a and `SPONSOR_TAKE_OVER`
       there, and start it. Its address stays the same, so the site needs no change for this. Moving a
       volume between Railway services is in Railway's documentation (`railway volume detach`,
       `attach`); **we have not tried it**: practise on the test services first.
-   5. Then delete `veilcore-sponsor-sync`. To go back: put the old volume back and remove the five
+   5. Then delete `veilcore-sponsor-sync`. To go back: put the old volume back and remove those
       variables. The day's spending count starts again at zero with the new volume.
 4. **Site last**, with the privacy wording for the route taken merged (row 4 above):
 
