@@ -50,6 +50,9 @@ import { askPlaceSx } from './ask/AskHeaderButton';
 import { hasRecordsHere } from './site/returning';
 import { color, mix } from '../config/tokens';
 
+/** The narrowest phones (320px): the mark, Ask, "Menu" and the language still share one line. */
+const NARROWEST = '@media (max-width: 345px)';
+
 const linkSx = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -164,6 +167,7 @@ const PhoneMenu: React.FC<{ app: boolean; returning: boolean }> = ({ app, return
           font: 'inherit',
           fontSize: 15,
           fontWeight: 600,
+          [NARROWEST]: { px: 0.625 },
         }}
       >
         {t('m.nav.menu')}
@@ -241,7 +245,7 @@ export const SiteHeader: React.FC<{
   /** The app's pages: which view this is, Breeder, Lab or Both (ViewSwitch.tsx). */
   view?: React.ReactNode;
 }> = ({ badge, view, app = !!badge || !!view }) => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   // The home page draws this header on its night ground (home.css): the mark takes its dark-ground gold.
   const onHome = useLocation().pathname === '/';
   // Someone coming back to this browser gets their records one click away.
@@ -292,17 +296,20 @@ export const SiteHeader: React.FC<{
             to="/"
             aria-label={t('nav.home')}
             direction="row"
-            sx={{ alignItems: 'center', textDecoration: 'none', minHeight: 44, mr: 'auto' }}
+            sx={{
+              alignItems: 'center',
+              textDecoration: 'none',
+              minHeight: 44,
+              mr: 'auto',
+              [NARROWEST]: { '& > span': { fontSize: 18, gap: '6px' } },
+            }}
           >
             <Wordmark tone={onHome ? 'dark' : 'light'} />
           </Stack>
           {/* Ask. On the app's pages the place is kept on a phone from the first paint, so the
               header doesn't move when AskLauncher fills it; wider, it takes no room while empty. */}
           {app ? (
-            <Box
-              id={ASK_SLOT_ID}
-              sx={{ ...askPlaceSx, display: 'flex', '&:empty': { display: { xs: 'flex', sm: 'none' } } }}
-            />
+            <Box id={ASK_SLOT_ID} sx={{ ...askPlaceSx(lang), '&:empty': { display: { xs: 'flex', sm: 'none' } } }} />
           ) : (
             <PublicAsk />
           )}

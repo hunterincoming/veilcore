@@ -35,7 +35,7 @@ export const de: Strings = {
   'm.ask.none':
     'Darauf habe ich keine Antwort. Sehen Sie in der Hilfe nach, oder schreiben Sie uns: Die Adresse steht dort.',
   'm.ask.maybe': 'Meinten Sie eine dieser Fragen?',
-  'm.ask.audit': 'Wurde VeilCore auditiert?',
+  'm.ask.audit': 'Hat jemand außerhalb von VeilCore die Sicherheit geprüft?',
   'm.ask.help': 'Hilfe öffnen →',
   'm.ask.yours': 'Zu Ihren eigenen Datensätzen fragen →',
   'm.help.title': 'Hilfe',

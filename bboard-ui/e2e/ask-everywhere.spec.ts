@@ -164,12 +164,29 @@ test('on the landing page: fetched only when pressed; answers in the site’s ow
     ['Is my data private?', 'privacy', words('en', 'm.trust.code')],
     ['What does it cost?', 'start.3', words('en', 'm.help.start.3a')],
     ['Does it prove I own the plant?', 'check.3', "It doesn't show who has rights in the material"],
+    ['is this audited', 'audit', 'No independent security audit yet.'],
+    ['my backup was stolen', 'backup.2', 'Anyone with the file can open your records'],
+    ['how do i make a recrod', 'start.2', 'A phone or computer'],
   ]) {
     await ask(text);
     await expect(answer).toHaveAttribute('data-ask-answer', id);
     await expect(answer).toContainText(says);
   }
   await shot(page, 'answer');
+  // The title and the way out stay in view after a long answer.
+  await ask('Is my data private?');
+  await expect(sheet.getByRole('heading', { level: 2 })).toBeInViewport({ ratio: 1 });
+  await expect(sheet.getByRole('button', { name: words('en', 'm.ask.close') })).toBeInViewport({ ratio: 1 });
+  // Unclear: no answer, up to three of our questions, and a tap answers.
+  await ask('do i need a lawyer');
+  await expect(answer).toHaveAttribute('data-ask-answer', 'ask');
+  await expect(answer).toContainText(words('en', 'm.ask.maybe'));
+  await shot(page, 'maybe');
+  await answer.locator('[data-ask-question="dispute"]').click();
+  await expect(answer).toHaveAttribute('data-ask-answer', 'dispute');
+  // Not ours: never an answer.
+  await ask('is it safe to eat');
+  await expect(answer).toHaveAttribute('data-ask-answer', 'none');
   // No answer: it says so, and Help is one tap away.
   await ask('Who will win the football?');
   await expect(answer).toHaveAttribute('data-ask-answer', 'none');
@@ -211,4 +228,77 @@ test('with records in this browser, the public Ask leads to them', async ({ page
   await page.goto('/how-it-works');
   await page.locator('[data-ask-open]').click();
   await expect(page.locator('[data-ask-yours]')).toHaveAttribute('href', '/records');
+});
+
+// The word beside the icon: shown wherever the line has room for it, by widths measured here.
+test('the word "Ask" shows where it fits, at the measured width in each language, and nothing wraps', async ({
+  page,
+}) => {
+  test.setTimeout(400_000);
+  await isolate(page);
+  const file = fs.readFileSync(new URL('../src/components/ask/AskHeaderButton.tsx', import.meta.url), 'utf8');
+  for (const lang of LANGS) {
+    const room = Number(new RegExp(`\\b${lang}: (\\d+)`).exec(/ASK_WORD_ROOM[^\n]*/.exec(file)![0])![1]);
+    const natural: number[] = [];
+    for (const path of ['/', '/verify/example', '/records']) {
+      for (const width of [320, 340, 345, 346, 360, 375, 390, 412, 430, 599]) {
+        await page.setViewportSize({ width, height: 800 });
+        if (width === 320) await page.goto(`${path}?lang=${lang}`);
+        const where = `${path} ${lang} ${width}`;
+        await expect(page.locator('[data-ask-open]'), where).toBeVisible();
+        await expect(page.locator('[data-site-header] [data-language-picker] svg').first(), where).toBeVisible();
+        const seen = await look(page);
+        for (const part of [seen.mark, seen.menu, seen.language])
+          expect(Math.abs(part!.mid - seen.ask!.mid), where).toBeLessThanOrEqual(2);
+        expect(seen.touching, where).toBe(0);
+        expect(seen.sideways, where).toBeLessThanOrEqual(0);
+        const w = await page.evaluate(() => {
+          const button = document.querySelector('[data-ask-open]') as HTMLElement;
+          const word = button.querySelector('span') as HTMLElement;
+          const shown = getComputedStyle(word).display !== 'none';
+          const place = button.parentElement!.getBoundingClientRect().width;
+          const was = word.style.display;
+          word.style.display = 'inline';
+          const natural = button.getBoundingClientRect().width;
+          word.style.display = was;
+          return { shown, place, natural };
+        });
+        natural.push(w.natural);
+        // Shown exactly when the place has the room, and then it fits.
+        expect(w.shown, `${where} ${JSON.stringify(w)}`).toBe(w.place >= room - 0.01);
+        if (w.shown) expect(w.natural, where).toBeLessThanOrEqual(w.place + 0.01);
+        if (lang === 'en' && width >= 360) expect(w.shown, `${where} ${JSON.stringify(w)}`).toBe(true);
+      }
+    }
+    const widest = Math.max(...natural);
+    if (process.env.ASK_SHOTS) console.log(lang, 'measured', widest, 'listed', room);
+    expect(room, `${lang}: measured ${widest}`).toBeGreaterThanOrEqual(widest);
+    expect(room - widest, `${lang}: measured ${widest}`).toBeLessThan(2);
+  }
+});
+
+test('in the app: record actions first; a general question gets the site’s own answer', async ({ page }) => {
+  const errors = watch(page);
+  await isolate(page);
+  await page.goto('/records');
+  await page.locator('[data-ask-open]').click();
+  const sheet = page.locator('[data-ask-sheet]');
+  const ask = async (text: string) => {
+    await sheet.locator('[data-ask-input]').fill(text);
+    await sheet.locator('[data-ask-input]').press('Enter');
+  };
+  await ask('new plant Silver Lantern');
+  await expect(sheet.locator('[data-ask-draft]')).toBeVisible();
+  await expect(sheet.locator('[data-ask-answer]')).toHaveCount(0);
+  await ask('what does it cost?');
+  await expect(sheet.locator('[data-ask-answer="start.3"]')).toContainText(words('en', 'm.help.start.3a'));
+  await ask('is weed legal');
+  await expect(sheet.locator('[data-ask-turn]').last().locator('[data-ask-answer]')).toHaveCount(0);
+  await expect(sheet.locator('[data-ask-card="miss"]')).toHaveCount(1);
+  await ask('do i need a lawyer');
+  const last = sheet.locator('[data-ask-turn]').last();
+  await last.locator('[data-ask-question="dispute"]').click();
+  await expect(last.locator('[data-ask-answer="dispute"]')).toBeVisible();
+  await shot(page, 'app-answer');
+  expectNoErrors(errors);
 });

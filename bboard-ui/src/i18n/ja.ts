@@ -45,7 +45,7 @@ export const ja: Strings = {
   'm.ask.none':
     'その質問への答えはありません。ヘルプをご覧いただくか、メールでお問い合わせください。宛先はヘルプにあります。',
   'm.ask.maybe': '次のどれかでしょうか？',
-  'm.ask.audit': 'VeilCoreは監査を受けていますか？',
+  'm.ask.audit': 'VeilCoreの外部の人がセキュリティを確認しましたか？',
   'm.ask.help': 'ヘルプを開く →',
   'm.ask.yours': 'あなたの記録について聞く →',
   'm.help.title': 'ヘルプ',

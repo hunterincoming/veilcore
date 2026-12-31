@@ -41,7 +41,7 @@ export const en = {
   'm.ask.close': 'Close',
   'm.ask.none': 'I don’t have an answer to that. Try Help, or email us: the address is there.',
   'm.ask.maybe': 'Did you mean one of these?',
-  'm.ask.audit': 'Has VeilCore been audited?',
+  'm.ask.audit': 'Has an outsider checked VeilCore’s security?',
   'm.ask.help': 'Open Help →',
   'm.ask.yours': 'Ask about your own records →',
   'm.help.title': 'Help',

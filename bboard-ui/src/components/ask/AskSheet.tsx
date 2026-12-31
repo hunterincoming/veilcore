@@ -49,8 +49,10 @@ import { HANDOFF_STATE_KEY, type AskDraft, type DraftKind } from '../../ask/hand
 import { dealStateHere, dueCalendar, dueItems, type DueItem } from '../../ask/due';
 import { useDealsReadHere } from '../../veilcore/deal-client';
 import { searchRecords } from '../../ask/search';
+import { publicAnswer, type PublicResult } from '../../ask/public-answers';
 import { today } from '../flow/log-flow-state';
 import type { EngineState } from './useAskEngine';
+import { SiteAnswer } from './SiteAnswer';
 import { planJob, type PlanResult } from '../../ask/plan';
 // Part of the sheet's own file, so a job can be got ready with no signal (the barn).
 import { prepareJob, type Refusal } from '../../ask-job/prepare';
@@ -70,6 +72,8 @@ type Turn = {
   readonly result: AskResult;
   /** "Do it for me": the plan read from the text, or why not. */
   readonly job?: PlanResult;
+  /** Nothing about records fitted: what the site's own questions and answers have (ask/public-answers.ts). */
+  readonly site?: PublicResult;
 };
 
 // The conversation, for as long as this page is open. Never written anywhere.
@@ -175,7 +179,12 @@ export default function AskSheet({
       });
       return;
     }
-    add({ text: typed, result: await engine.engine.interpret(typed, ctx) });
+    const result = await engine.engine.interpret(typed, ctx);
+    // Record actions first. Only when none fits, or it would ask which word to explain, the same
+    // answers as on the public pages ("what does it cost?").
+    const unanswered = result.type === 'miss' || (result.type === 'explain' && !result.topic);
+    const site = unanswered ? publicAnswer(typed) : undefined;
+    add({ text: typed, result, ...(site && site.kind !== 'none' ? { site } : {}) });
   };
 
   const chips = (actions: readonly AskAction[]) => (
@@ -372,7 +381,13 @@ export default function AskSheet({
                     }}
                   />
                 ) : (
-                  <Answer result={turn.result} records={records} onClose={onClose} chips={chips} />
+                  <>
+                    {/* An outright answer stands alone; our questions to tap follow what Ask can do. */}
+                    {turn.site?.kind !== 'answer' && (
+                      <Answer result={turn.result} records={records} onClose={onClose} chips={chips} />
+                    )}
+                    {turn.site && <SiteTurn result={turn.site} onClose={onClose} />}
+                  </>
                 )}
               </Box>
             ))}
@@ -400,6 +415,16 @@ export default function AskSheet({
     </Drawer>
   );
 }
+
+/** The site's own answer in the conversation, or its questions to tap; a tap shows that answer here. */
+const SiteTurn: React.FC<{ result: PublicResult; onClose: () => void }> = ({ result, onClose }) => {
+  const [picked, setPicked] = useState<PublicResult>(result);
+  return (
+    <Box sx={{ mt: result.kind === 'ask' ? 1 : 0 }}>
+      <SiteAnswer result={picked} onPick={(id) => setPicked({ kind: 'answer', id })} onClose={onClose} />
+    </Box>
+  );
+};
 
 /** Jobs being made from a turn, once each (React may draw a turn twice). */
 const preparing = new Map<number, Promise<{ id: string } | { refused: Refusal; words?: string }>>();

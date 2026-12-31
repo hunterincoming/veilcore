@@ -86,7 +86,7 @@ const useTyping = (watchIt: boolean): boolean => {
 };
 
 export const AskLauncher: React.FC = () => {
-  const { t } = useT();
+  const { t, lang } = useT();
   const records = useRecords();
   const [open, setOpen] = useState(false);
   const [wanted, setWanted] = useState(false);
@@ -237,7 +237,7 @@ export const AskLauncher: React.FC = () => {
         inHeader &&
         slot &&
         createPortal(
-          <AskHeaderButton label={t('app.ask.button')} name={t('app.ask.title')} onClick={() => press()} />,
+          <AskHeaderButton label={t('app.ask.button')} name={t('app.ask.title')} lang={lang} onClick={() => press()} />,
           slot,
         )}
       {wanted && (

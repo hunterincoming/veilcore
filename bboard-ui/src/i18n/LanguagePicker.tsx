@@ -35,14 +35,16 @@ export const LanguagePicker: React.FC = () => {
       }}
       // Narrower on a phone, so the mark, "Menu" and the language share one line at 360px in
       // every language (re-review of ux-polish, 13 Nov). No arrow there: Ask took its room (Dec
-      // 2026); on the narrowest phones (320px) the sign goes too, and the language's code stays.
+      // 2026); on the narrowest phones (320px) less room around the sign and the code.
       sx={{
         minWidth: { xs: 44, sm: 92 },
         '& .MuiSelect-select': { py: 0.75, fontSize: 14, pl: { xs: 1, sm: 1.75 } },
         // Three times over: MUI's own padding is written with that weight.
         '& .MuiSelect-select.MuiSelect-select.MuiSelect-select': { pr: { xs: 1, sm: 4 }, minWidth: { xs: 0, sm: 16 } },
         '& .MuiSelect-icon': { display: { xs: 'none', sm: 'block' } },
-        '@media (max-width: 345px)': { '& .MuiSelect-select .MuiSvgIcon-root': { display: 'none' } },
+        '@media (max-width: 345px)': {
+          '& .MuiSelect-select.MuiSelect-select.MuiSelect-select': { pl: 0.5, pr: 0.5 },
+        },
         // A focus ring that shows on the light pages and on the home page's night ground alike.
         '& .MuiSelect-select:focus-visible': { outline: '3px solid currentColor', outlineOffset: 2, borderRadius: 1 },
       }}

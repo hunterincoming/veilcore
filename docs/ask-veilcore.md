@@ -57,16 +57,30 @@ What it does:
 The landing page and the other public pages have Ask in the header, at every width, except on an
 agreement's screens. It is a sheet of its own (`components/ask/PublicAskSheet.tsx`), fetched the
 first time it is pressed, for someone who may have no record. It answers with the Help page's and
-How it works' own questions and answers, word for word: four as buttons, the rest by what is
-typed, found with fixed word lists in five languages (`src/ask/public-answers.ts`). It shows the
-question it answered above the answer. When nothing fits it says it has no answer and links to
-Help. It writes no text of its own, reads no records, sends nothing and keeps nothing: what was
-typed is gone when the sheet closes. A question about owning something gets "What does a record
-show, and what doesn't it show?". Someone with records in this browser also gets a link to them,
-where the Ask described above works. If the sheet can't be fetched, Help opens.
+How it works' own questions and answers, word for word (and their one line on audits: none yet),
+from four buttons or from what is typed. It writes no text of its own, reads no records, sends
+nothing and keeps nothing: what was typed is gone when the sheet closes. Someone with records in
+this browser also gets a link to them, where the Ask described above works. If the sheet can't be
+fetched, Help opens.
 
-A new question on the Help page is found by typing only once it has a rule in
-`public-answers.ts`; `public-answers.test.ts` fails until each one has.
+What is typed gets one of three results (`src/ask/public-answers.ts`, words in
+`public-words.ts`, five languages):
+
+- **An answer**, only for a clear question of ours: every idea in one of its patterns is there and
+  no word typed is left unexplained. "Will it hold up in court" is one; "is weed legal" is not.
+- **Up to three of our questions to tap**, under "Did you mean one of these?", when only some of
+  the words are about our subjects.
+- **"I don't have an answer to that"**, with Help a tap away, when nothing is close.
+
+A main word one letter wrong ("recrod") is read as that word. A question about owning something
+gets "What does a record show, and what doesn't it show?".
+
+In the app, Ask tries its record actions first. When none fits, the same three results follow.
+
+`public-questions.tsv` holds the questions people were expected to type, each with its right
+result; `public-answers.test.ts` fails on one confident wrong answer. To teach Ask a question, add
+it there first, then a pattern. A new question on the Help page needs a pattern and a hint in every
+language, which the same test checks.
 
 ## Privacy
 

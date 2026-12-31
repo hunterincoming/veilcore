@@ -15,7 +15,7 @@
 
 import type { StringKey } from '../i18n/en';
 import { HELP_SECTIONS } from '../components/site/Help';
-import { REVIEWS_URL } from '../components/site/LiveWhere';
+import { REVIEWS_URL } from '../components/site/night-parts';
 import { PUBLIC_WORDS, type PublicWords } from './public-words';
 
 export const QUESTION_MAX_CHARS = 300;
@@ -94,7 +94,11 @@ export const fold = (s: string): string =>
 
 // ---- the word lists, read once ----
 
-type Pattern = { readonly id: string; readonly ideas: readonly (readonly string[])[]; readonly beside: readonly string[] };
+type Pattern = {
+  readonly id: string;
+  readonly ideas: readonly (readonly string[])[];
+  readonly beside: readonly string[];
+};
 type Lang = keyof typeof PUBLIC_WORDS;
 type Lexicon = {
   readonly lang: Lang;
@@ -109,11 +113,14 @@ type Lexicon = {
   readonly main: readonly string[];
 };
 
-const list = (s: string): string[] => s.split(',').map((x) => x.trim()).filter(Boolean);
+const list = (s: string): string[] =>
+  s
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
 
 const readWords = (lang: Lang, w: PublicWords): Lexicon => {
-  const open = (s: string) =>
-    list(s).flatMap((x) => (x.startsWith('{') ? list(w.sets[x.slice(1, -1)] ?? '') : [x]));
+  const open = (s: string) => list(s).flatMap((x) => (x.startsWith('{') ? list(w.sets[x.slice(1, -1)] ?? '') : [x]));
   const patterns = w.clear.flatMap(([id, ...ps]) =>
     ps.map((p): Pattern => {
       const [ideas, beside = ''] = p.split('~');
@@ -126,7 +133,12 @@ const readWords = (lang: Lang, w: PublicWords): Lexicon => {
   const each = (words: readonly string[]) => words.flatMap((x) => x.split(' '));
   const ideaWords = each(patterns.flatMap((p) => p.ideas.flat()));
   const known = new Set(
-    each([...plain, ...other, ...patterns.flatMap((p) => [...p.ideas.flat(), ...p.beside]), ...hints.flatMap((h) => h[1])]),
+    each([
+      ...plain,
+      ...other,
+      ...patterns.flatMap((p) => [...p.ideas.flat(), ...p.beside]),
+      ...hints.flatMap((h) => h[1]),
+    ]),
   );
   return {
     lang,
@@ -136,7 +148,7 @@ const readWords = (lang: Lang, w: PublicWords): Lexicon => {
     hints,
     same: new Map(Object.entries(w.same ?? {})),
     known,
-    main: [...new Set([...ideaWords, 'veilcore'])].filter((x) => x.length >= 4 && !CJK.test(x)),
+    main: [...new Set([...ideaWords, 'veilcore'])].filter((x) => x.length >= 4 && !x.endsWith('*') && !CJK.test(x)),
   };
 };
 
@@ -167,7 +179,11 @@ const mend = (typed: string, lex: Lexicon): string | undefined => {
   const near = lex.main.filter((m) => {
     if (m[0] !== typed[0]) return false;
     const off = oneOff(typed, m);
-    return off === 'swap' || (off === 'length' && (m.length > typed.length || m.length > 4)) || (off === 'letter' && m.length > 5);
+    return (
+      off === 'swap' ||
+      (off === 'length' && (m.length > typed.length || m.length > 4)) ||
+      (off === 'letter' && m.length > 5)
+    );
   });
   // "recrod" is near "record" only; near two forms of one word ("record", "records") the shorter.
   const [first] = near.sort((a, b) => a.length - b.length);
@@ -192,7 +208,9 @@ const readSpaced = (folded: string, lex: Lexicon): Reading => {
   const at = (word: string): number[] => {
     const parts = word.split(' ');
     const out: number[] = [];
-    for (let i = 0; i + parts.length <= tokens.length; i++) if (parts.every((p, j) => tokens[i + j] === p)) out.push(i);
+    for (let i = 0; i + parts.length <= tokens.length; i++)
+      if (parts.every((p, j) => (p.endsWith('*') ? tokens[i + j].startsWith(p.slice(0, -1)) : tokens[i + j] === p)))
+        out.push(i);
     return out;
   };
   const left = (words: readonly string[]) => {
@@ -224,11 +242,13 @@ const clearly = (lex: Lexicon, r: Reading): string | undefined =>
 
 /** Up to three of our questions about the same subject, best first. */
 const near = (lex: Lexicon, r: Reading): string[] => {
+  // A pattern whose ideas are all there, only with a word too many, counts for more than hints.
+  const almost = new Set(
+    lex.patterns.filter((p) => p.ideas.length > 1 && p.ideas.every((idea) => idea.some(r.has))).map((p) => p.id),
+  );
   const scored = lex.hints
-    .map(([id, words]) => ({ id, n: words.filter(r.has).length }))
+    .map(([id, words]) => ({ id, n: words.filter(r.has).length + (almost.has(id) ? 2 : 0) }))
     .filter((x) => x.n > 0)
-    // The home of a pattern whose ideas are all there, with a word too many, comes first.
-    .map((x) => ({ ...x, n: x.n + (lex.patterns.some((p) => p.id === x.id && p.ideas.length > 1 && p.ideas.every((idea) => idea.some(r.has))) ? 2 : 0) }))
     .sort((a, b) => b.n - a.n);
   const best = scored[0]?.n ?? 0;
   // One of our words beside another subject's ("is it safe to eat") is not about us.

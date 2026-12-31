@@ -34,7 +34,7 @@ export const fr: Strings = {
   'm.ask.close': 'Fermer',
   'm.ask.none': 'Je n’ai pas de réponse à cela. Voyez l’Aide, ou écrivez-nous : l’adresse s’y trouve.',
   'm.ask.maybe': 'Vouliez-vous dire l’une de ces questions ?',
-  'm.ask.audit': 'VeilCore a-t-il été audité ?',
+  'm.ask.audit': 'Quelqu’un d’extérieur à VeilCore a-t-il vérifié sa sécurité ?',
   'm.ask.help': 'Ouvrir l’Aide →',
   'm.ask.yours': 'Demander au sujet de vos propres enregistrements →',
   'm.help.title': 'Aide',

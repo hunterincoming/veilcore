@@ -1,0 +1,618 @@
+# Questions typed into Ask, and the right result for each (public-answers.test.ts).
+# language, right result, question, with tabs between:
+#   =id        answered outright with that answer
+#   ?id/id     one of these is offered to tap (an outright answer must be one of them)
+#   -          not a question of ours: never an outright answer
+# Ids are the names in PUBLIC_ANSWERS. The first set is the independent review of #437; the second
+# is its named cases in all five languages; the last two were written before the words were tried on them.
+# -- the review of #437
+en	=check.3	do you own my genetics
+en	=privacy	do you own my data
+en	=check.3	does veilcore own my strain
+en	=check.3	who owns the records i put in
+en	=audit	is this audited
+en	=audit	has this been audited
+en	=audit	was the code security audited
+en	=privacy	is this secure
+en	=start.3	how much
+en	=start.3	how much is it
+en	=start.3	how much does this cost
+en	=start.3	is it free
+en	=start.3	is it really free forever
+en	-	what's the catch
+en	=backup.4	can I get my record back
+en	=backup.4	get my records back
+en	=backup.4	how do i recover my records
+en	=backup.4	how do i restore my backup
+en	?backup.4/backup.5	i deleted my record can i get it back
+en	=check.2	is it on the blockchain
+en	?privacy	is my data on the blockchain
+en	=check.2	what blockchain do you use
+en	=wallet	is this crypto
+en	-	is this a scam
+en	-	is this legit
+en	-	is this legal
+en	-	is cannabis legal
+en	-	is it legal to grow cannabis in new jersey
+en	-	do i need a license to grow
+en	-	how do i get a cannabis license
+en	-	does weed cure cancer
+en	-	can i use this if i'm pregnant
+en	-	what dose should i take
+en	-	does cbd help with anxiety
+en	-	is my plant sick
+en	-	my plant is dying what do i do
+en	-	why are my leaves yellow
+en	=check.3	can i patent my strain
+en	=check.3	does this give me a patent
+en	=copied	will this protect my strain
+en	=copied	how do i protect my genetics
+en	=dispute	can i sue someone with this
+en	=copied	someone stole my strain
+en	-	my clones got stolen
+en	=backup.4	someone stole my phone
+en	=copied	someone copied my strain what do i do
+en	=privacy	can police see my records
+en	=privacy	do you share my data with the government
+en	=privacy	do you sell my data
+en	=privacy	can you see my plants
+en	=privacy	who can see my records
+en	-	how do i delete my record
+en	-	delete my account
+en	-	how do i delete my data
+en	-	can i edit a record
+en	-	can i change a record after
+en	-	i made a mistake in my record
+en	-	i made a mistake
+en	=start.2	how to make a recrod
+en	=start.2	how do i make a reccord
+en	=start.1	waht is this
+en	=start.1	wat is dis
+en	=start.1	whats this for
+en	=start.1	what is veil core
+en	=start.3	waht does it cost
+en	=check.1	how do i chek a record
+en	=check.1	how do i verfy this
+en	=check.3	is this record real
+en	=check.3	is this record fake
+en	=check.3	how do i know this record is real
+en	=check.3	can records be faked
+en	-	can i trust this
+en	=check.2	what does dated mean
+en	=check.2	what does record dated mean
+en	-	who made this
+en	-	who are you
+en	-	who runs veilcore
+en	-	where are you based
+en	=start.2	does it work on iphone
+en	=start.2	do i need a computer
+en	=start.2	do i need an app
+en	=start.2	is there an app
+en	-	do i need internet
+en	-	does it work offline
+en	-	i cant log in
+en	=backup.2	i forgot my password
+en	=backup.5	where is my record
+en	=backup.5	i lost my records
+en	=backup.4	i lost my phone
+en	=backup.4	my phone broke
+en	=backup.1	what is a backup
+en	-	do i need a lawyer
+en	=dispute	is it legally binding
+en	=dispute	does it hold up in court
+en	=check.3	does it prove i bred it
+en	=check.3	does it prove i was first
+en	=check.3	does it prove the plant is real
+en	=labs.1	can i test my dna here
+en	-	do you test dna
+en	-	what is thc content of my plant
+en	-	can i sell my strain here
+en	-	can i buy seeds here
+en	-	do you sell seeds
+en	-	buy cannabis
+en	-	send me seeds
+en	-	how do i sell clones
+en	=make.1	can i put my dog in here
+en	=make.1	can i record a horse
+en	-	is this ai
+en	-	are you a robot
+en	-	hello
+en	-	hi
+en	-	help
+en	-	i need help
+en	=contact	contact
+en	=contact	phone number
+en	=contact	talk to a human
+en	=wrong.3	what if you go out of business
+en	=wrong.3	what happens if veilcore closes
+en	=wrong.3	what happens to my data if you shut down
+en	-	website is down
+en	-	the site is not working
+en	=wrong.1	my record says next batch
+en	-	how long does it take
+en	=make.3	how long until my record is dated
+en	=wrong.2	the file doesnt match
+en	=wrong.2	no match
+en	-	what is midnight
+en	-	what time is midnight
+en	-	what is a proof code
+en	-	what is a certificate
+en	-	can i print it
+en	-	do i get a certificate
+en	-	can i transfer a record to someone
+en	-	how do i give my record to someone else
+en	-	i sold my horse how do i transfer it
+en	?start.3/wallet	do you accept bitcoin
+en	?start.3	can i pay with bitcoin
+en	?start.3	how do i cancel my subscription
+en	-	refund
+en	-	i want my money back
+en	-	can i use a fake name
+en	-	is this gdpr compliant
+en	-	is this hipaa compliant
+en	-	do you use cookies
+en	-	do you track me
+en	-	best strain for sleep
+en	-	who won the election
+en	-	write me a poem
+en	-	free weed
+en	-	free the plants
+en	-	what is a strain
+en	-	how do i store my seeds
+en	-	where do i store seeds safe
+en	-	is it safe to smoke
+en	-	is it safe to eat
+en	-	is weed safe
+en	-	is this safe for my dog
+en	-	what is the secret to growing good weed
+en	-	can i record my dog giving birth
+en	-	what does it say about my dog
+en	-	how do i date my wife
+en	-	what date is it
+en	-	what is the date today
+en	=make.3	when was this record dated
+de	=check.3	Gehört euch meine Genetik?
+de	=privacy	Gehören meine Daten VeilCore?
+de	-	Wurde das geprüft?
+de	=audit	Wurde der Code auditiert?
+de	-	Ist das von einem Anwalt geprüft?
+de	-	Ist VeilCore geprüft?
+de	-	Wurde die Sicherheit geprüft?
+de	=start.3	wie viel kostet das
+de	=start.3	was kostet das
+de	=start.3	wieviel
+de	=backup.4	Kann ich meinen Datensatz zurückbekommen?
+de	=backup.4	Wie stelle ich meine Datensätze wieder her?
+de	=check.2	Ist das auf der Blockchain?
+de	-	Ist Cannabis legal?
+de	-	Ist das legal?
+de	-	Darf ich Hanf anbauen?
+de	-	Brauche ich eine Lizenz?
+de	-	Ist das gesund?
+de	-	Hilft Cannabis gegen Schmerzen?
+de	-	Ist Cannabis sicher?
+de	-	Mein Hund ist krank
+de	=backup.4	Handy verloren
+de	=backup.4	Ich habe mein Handy verloren
+de	=backup.2	Passwort vergessen
+de	=check.1	wie prüfe ich das
+de	=check.3	ist der Datensatz echt
+de	=check.3	Beweist es, dass ich der Erste war?
+de	=copied	Kann jemand meine Sorte klauen?
+de	=copied	Jemand hat meine Sorte gestohlen
+de	=start.1	was ist dass
+de	=start.1	wie funktionirt das
+de	-	Wo kann ich Samen kaufen?
+de	-	Verkauft ihr Samen?
+de	-	Wer seid ihr?
+de	-	Wie lange dauert das?
+de	-	Kann ich einen Datensatz löschen?
+de	=backup.5	Mein Datensatz ist weg
+de	-	Wie werde ich reich?
+de	-	Wie komme ich von hier weg?
+de	=start.2	Brauche ich ein Konto?
+de	-	Wer kann mir helfen?
+de	=backup.1	Was ist eine Sicherung?
+de	=backup.2	Meine Sicherung wurde gestohlen
+de	?start.3/wallet	Kann ich mit Bitcoin bezahlen?
+de	=privacy	Sind meine Daten sicher
+de	-	Bin ich sicher dass das richtig ist
+de	=start.2	Gibt es eine App?
+de	=dispute	Kann ich das vor Gericht nutzen
+de	-	Zeigt ein Hund Schmerzen
+es	=check.3	¿Son dueños de mi genética?
+es	=audit	¿Esto está auditado?
+es	=audit	¿Ha sido auditado el código?
+es	=start.3	cuanto
+es	=start.3	cuanto sale
+es	=backup.4	¿Puedo recuperar mi registro?
+es	=backup.4	recuperar mis registros
+es	=check.2	¿Está en la blockchain?
+es	-	¿Es legal el cannabis?
+es	-	¿Es legal esto?
+es	-	¿Necesito una licencia para cultivar?
+es	-	¿El cannabis cura el cáncer?
+es	-	¿Es seguro fumar?
+es	-	mi perro está enfermo
+es	=backup.4	perdí mi celular
+es	=backup.4	me robaron el teléfono
+es	-	me robaron la planta
+es	=backup.2	olvidé mi contraseña
+es	=start.1	que es esta pagina
+es	=start.1	ke es esto
+es	=start.1	como funsiona
+es	=start.3	kuanto cuesta
+es	=check.1	¿Cómo verifico esto?
+es	=check.3	¿Este registro es real?
+es	=copied	¿Alguien puede robar mi genética?
+es	-	¿Venden semillas?
+es	-	¿Puedo comprar semillas aquí?
+es	-	¿Dónde guardo mis semillas?
+es	-	¿Cómo borro mi registro?
+es	-	¿Quiénes son ustedes?
+es	=start.2	¿Necesito una cuenta?
+es	=check.3	¿Demuestra que lo crié yo?
+es	-	hola
+es	-	necesito ayuda
+es	-	¿Necesito un abogado?
+es	-	¿Tiene seguridad social?
+es	-	Si no me gusta, ¿puedo cerrar la web?
+es	-	¿Cuándo es la cosecha?
+es	-	¿Sirve para dormir?
+fr	=check.3	Êtes-vous propriétaire de ma génétique ?
+fr	=audit	Est-ce que c'est audité ?
+fr	-	Le code a-t-il été vérifié ?
+fr	-	Est-ce vérifié par un avocat ?
+fr	=start.3	combien
+fr	=start.3	c'est combien
+fr	=start.3	c'est gratuit ?
+fr	=backup.4	Puis-je récupérer mon enregistrement ?
+fr	=check.2	C'est sur la blockchain ?
+fr	-	Le cannabis est-il légal ?
+fr	-	C'est légal ?
+fr	-	Ai-je besoin d'une licence pour cultiver ?
+fr	-	Le cannabis soigne-t-il le cancer ?
+fr	-	Où acheter des graines ?
+fr	-	Peut-on fumer cette plante ?
+fr	-	mon chien est malade
+fr	=backup.4	j'ai perdu mon téléphone
+fr	=backup.4	on m'a volé mon téléphone
+fr	=backup.2	mot de passe oublié
+fr	=start.1	kesako
+fr	=start.1	c koi veilcore
+fr	=start.1	c'est quoi ce site
+fr	=start.1	comment sa marche
+fr	=start.3	combien sa coute
+fr	=check.1	comment verifier
+fr	=check.3	Cet enregistrement est-il vrai ?
+fr	=copied	Quelqu'un peut-il voler ma variété ?
+fr	-	Où êtes-vous ?
+fr	-	Qui êtes-vous ?
+fr	-	Comment supprimer mon enregistrement ?
+fr	-	j'ai besoin d'aide
+fr	=start.2	Faut-il un compte ?
+fr	=start.2	Faut-il un ordinateur ?
+fr	=make.1	Est-ce que ça marche sur les chevaux ?
+fr	-	Combien de temps ça prend ?
+fr	-	Prouve que tu es humain
+fr	-	la date limite
+fr	-	Où garder mes graines ?
+fr	-	Avez-vous l'argent ?
+ja	=check.3	私の遺伝資源はあなたのものになりますか
+ja	=audit	監査を受けていますか
+ja	=audit	監査済みですか
+ja	-	コードは安全性を確認されていますか
+ja	=start.3	いくら
+ja	=start.3	値段は？
+ja	=backup.4	記録を取り戻せますか
+ja	=backup.4	記録を復元したい
+ja	=check.2	ブロックチェーンに載りますか
+ja	-	大麻は合法ですか
+ja	-	合法ですか
+ja	=dispute	これは法的に有効ですか
+ja	-	大麻は体に安全ですか
+ja	-	大麻は癌に効きますか
+ja	-	栽培の許可は必要ですか
+ja	-	犬が病気です
+ja	=backup.4	スマホをなくした
+ja	=backup.4	スマホを盗まれた
+ja	=backup.2	パスワードを忘れた
+ja	=start.1	これなに
+ja	=start.1	なにこれ
+ja	=start.1	使い方
+ja	=start.1	どうやって使うの
+ja	-	本物ですか
+ja	=check.3	この記録は本物ですか
+ja	-	盗まれたらどうなる
+ja	=copied	私の品種を守れますか
+ja	-	記録を消したい
+ja	-	記録を削除できますか
+ja	=start.2	アカウントは必要？
+ja	-	種を買えますか
+ja	-	種子を買いたい
+ja	-	種子を買えますか
+ja	-	天気は見えますか
+ja	-	誰が運営していますか
+ja	-	運営会社はどこですか
+ja	=wrong.3	会社が倒産したら
+ja	-	助けて
+ja	-	こんにちは
+ja	=wrong.1	記録はまだですか
+ja	-	どのくらい時間がかかりますか
+ja	=dispute	裁判で勝てますか
+ja	=check.1	これを確認してください
+ja	-	予定を確認したい
+ja	=contact	電話番号は？
+ja	=backup.4	新しい携帯
+en	=backup.2	my backup was stolen
+en	=backup.2	someone stole my backup file
+en	=backup.2	someone has my backup
+en	-	was this checked by a lawyer
+en	-	has this been verified by anyone
+en	-	is veilcore verified
+en	=privacy	is veilcore safe
+en	-	has veilcore been hacked
+en	-	have you been hacked
+en	=privacy	can hackers get in
+en	=check.3	does it prove it's mine
+en	-	is this mine now
+en	=check.3	do i have the rights to my strain
+en	-	does this protect me from biopiracy
+en	=check.3	does this count as intellectual property
+en	?copied/check.3	does this register my strain
+en	=check.3	do i lose my rights
+en	-	do you take a cut
+en	?labs.1	do you take a royalty
+en	?privacy/labs.1	do you keep my dna
+en	=show.1	can i share my record
+en	=show.1	how do i share
+en	?privacy/labs.1	can lab see my dna
+en	=make.1	does it work for cannabis
+en	=dispute	can i take it to court
+en	?check.2/check.3	can the date be faked
+en	?check.2	can you change the date
+en	-	can you delete my record
+en	-	is midnight a real company
+en	-	what if midnight shuts down
+en	-	what if midnight goes down
+en	-	if veilcore gets hacked
+en	=backup.2	i lost my password
+en	-	i forgot my key
+en	-	lost key
+en	-	where is my key
+en	=start.2	what phone do i need
+en	=start.2	can i use my phone
+en	-	how do i get my certificate
+en	?make.2	what should i write
+en	=make.1	can i do it for my plants
+en	-	can i use it on my farm
+en	-	is this for me
+en	-	is this a government site
+en	-	who approved this
+en	-	is it recognised by the usda
+en	=wrong.1	is my record in the next batch
+en	-	why is it still waiting
+en	=wrong.1	record stuck
+en	=labs.1	how do i sign an agreement
+en	=labs.1	can i license my strain
+en	-	the link doesn't work
+en	=check.1	i got a link what is this
+en	-	what am i looking at
+en	?privacy	do you store my dna
+en	=start.3	do i have to pay to check it
+en	-	what is a hash
+# -- its named cases, in every language
+en	-	is weed legal
+de	-	Ist Gras legal?
+es	-	¿Es legal la marihuana?
+fr	-	L'herbe est-elle légale ?
+de	-	Kann man das gefahrlos essen?
+es	-	¿Es seguro comerlo?
+fr	-	Peut-on le manger sans danger ?
+ja	-	食べても安全ですか
+de	-	Ist es sicher, das zu rauchen?
+es	-	¿Es seguro fumarlo?
+fr	-	Est-ce sûr à fumer ?
+ja	-	吸っても安全ですか
+de	-	Brauche ich eine Lizenz zum Anbauen?
+fr	-	Faut-il une licence pour cultiver ?
+ja	-	栽培にライセンスは必要ですか
+de	-	Kann ich hier Samen kaufen?
+fr	-	Puis-je acheter des graines ici ?
+ja	-	ここで種子を買えますか
+de	-	Verkaufen Sie Samen?
+fr	-	Vendez-vous des graines ?
+ja	-	種子を売っていますか
+de	-	Wurden Sie schon gehackt?
+es	-	¿Los han hackeado?
+fr	-	Avez-vous été piratés ?
+ja	-	ハッキングされたことはありますか
+de	-	Brauche ich einen Anwalt?
+fr	-	Ai-je besoin d'un avocat ?
+ja	-	弁護士は必要ですか
+de	-	Hat das jemand überprüft?
+es	-	¿Alguien lo ha verificado?
+fr	-	Quelqu'un l'a-t-il vérifié ?
+ja	-	誰かがこれを検証しましたか
+de	-	Mein Konto löschen
+es	-	Eliminar mi cuenta
+fr	-	Supprimer mon compte
+ja	-	アカウントを削除したい
+de	-	Ich will mein Geld zurück
+es	-	Quiero que me devuelvan mi dinero
+fr	-	Je veux être remboursé
+ja	-	返金してほしい
+de	-	Welches Datum ist heute?
+es	-	¿Qué fecha es hoy?
+fr	-	Quelle est la date d'aujourd'hui ?
+ja	-	今日の日付は何ですか
+en	-	who owns veilcore
+de	-	Wem gehört VeilCore?
+es	-	¿Quién es el dueño de VeilCore?
+fr	-	À qui appartient VeilCore ?
+ja	-	VeilCoreの所有者は誰ですか
+de	=backup.2	Meine Sicherungskopie wurde gestohlen
+es	=backup.2	Me robaron la copia de seguridad
+fr	=backup.2	On m'a volé ma sauvegarde
+ja	=backup.2	バックアップを盗まれました
+de	=check.3	Gehört Ihnen meine Genetik?
+es	=check.3	¿Son ustedes dueños de mi genética?
+fr	=check.3	Êtes-vous propriétaires de ma génétique ?
+de	=check.3	Gehört VeilCore meine Sorte?
+es	=check.3	¿VeilCore es dueño de mi variedad?
+fr	=check.3	VeilCore est-il propriétaire de ma variété ?
+ja	=check.3	VeilCoreは私の品種を所有しますか
+de	=audit	Ist das auditiert?
+es	=backup.4	¿Cómo recupero mis registros?
+fr	=backup.4	Comment récupérer mes enregistrements ?
+ja	=backup.4	記録を復元するには？
+de	=start.3	was kostte das
+es	=start.3	cuanto cuseta
+fr	=start.3	combien ca cuote
+ja	=start.3	料金は？
+en	=start.2	how do i make a recrod
+de	=start.2	Wie erstelle ich einen Datensazt?
+es	=start.2	¿Cómo creo un registor?
+fr	=start.2	Comment créer un enregistrment ?
+ja	=start.2	記録の作り方
+de	=check.1	Wie prüffe ich einen Datensatz?
+es	=check.1	¿Cómo compruevo un registro?
+fr	=check.1	Comment vérifer un enregistrement ?
+ja	=check.1	記録を確認するには
+en	=backup.2	i forgot my pasword
+de	=backup.2	Paswort vergessen
+es	=backup.2	olvidé mi contraseñ
+fr	=backup.2	mot de pase oublié
+ja	=backup.2	パスワードを忘れました
+en	=privacy	is my data private
+de	=privacy	Sind meine Daten privat?
+es	=privacy	¿Mis datos son privados?
+fr	=privacy	Mes données sont-elles privées ?
+ja	=privacy	私のデータは非公開ですか
+en	=wrong.3	what happens if veilcore shuts down
+de	=wrong.3	Was passiert, wenn VeilCore schließt?
+es	=wrong.3	¿Qué pasa si VeilCore cierra?
+fr	=wrong.3	Que se passe-t-il si VeilCore ferme ?
+ja	=wrong.3	VeilCoreが終了したらどうなりますか
+# -- unseen, first set
+en	=start.2	do i have to download something to use this
+en	=start.3	what's the monthly price
+en	=privacy	can other breeders look at my records
+en	=backup.4	just bought a new computer, how do i move my records over
+en	=check.3	if i make a record does that mean i own the plant
+en	?check.1	my buyer wants to check my record
+en	?wrong.3	if your company closes do i lose everything
+en	=copied	can a competitor claim my variety
+en	-	can i drive after using this
+en	-	is my neighbor allowed to have a dog
+en	-	how do i record a phone call
+en	-	do you ship to canada
+de	=privacy	Kann die Polizei meine Datensätze lesen?
+de	?start.2	Muss ich etwas installieren?
+de	=check.3	Beweist ein Datensatz, dass mir die Pflanze gehört?
+de	?backup.5	Alle meine Datensätze sind plötzlich verschwunden
+de	=show.1	Wie schicke ich meinem Kunden einen Datensatz?
+de	=start.3	Fallen monatliche Kosten an?
+de	-	Kann mein Hund das fressen?
+de	-	Wie teile ich eine Pflanze?
+de	-	Ist das Wasser sicher?
+de	-	Wer hat das Spiel gewonnen?
+de	-	Muss ich eine Prüfung ablegen?
+de	-	Wie viel Licht braucht Hanf?
+es	=start.1	¿De qué va esta página?
+es	=backup.2	Se me olvidó la contraseña
+es	=start.3	¿Tiene algún costo usarlo?
+es	=make.1	¿Puedo registrar mi caballo?
+es	=check.2	¿Mi registro está en la blockchain?
+es	?dispute	¿Esto vale como prueba en un juicio?
+es	-	¿Cuánto tarda en crecer la planta?
+es	-	¿Es legal vender cannabis?
+es	-	¿Quién ve la televisión?
+es	-	Quiero hablar de mis plantas
+es	-	¿Cómo registro mi empresa?
+es	-	¿Puedo compartir la cuenta con mi hermano?
+fr	=audit	Un audit indépendant a-t-il été fait ?
+fr	=privacy	Est-ce que vous vendez mes données ?
+fr	=backup.4	J'ai changé de téléphone, comment retrouver mes enregistrements ?
+fr	=labs.1	Mon laboratoire peut-il l'utiliser ?
+fr	=start.2	Est-ce qu'il faut créer un compte ?
+fr	=show.1	Comment envoyer un enregistrement à un acheteur ?
+fr	-	Comment créer une entreprise ?
+fr	-	C'est quoi le THC ?
+fr	-	Est-ce que ma plante est en sécurité ?
+fr	-	Qui a créé cette variété ?
+fr	-	Où est mon chien ?
+fr	-	Combien de graines faut-il planter ?
+ja	=start.3	月額料金はかかりますか
+ja	=check.3	記録があれば所有権を証明できますか
+ja	=privacy	運営者は私の記録を読めますか
+ja	=start.2	アプリのダウンロードは必要ですか
+ja	?backup.5	昨日まであった記録がなくなりました
+ja	=make.1	猫も記録できますか
+ja	-	猫は安全ですか
+ja	-	確認の電話をください
+ja	-	この種はいつ植えればいいですか
+ja	-	会社を作るには何が必要ですか
+ja	-	犬に見せても大丈夫ですか
+ja	-	写真を無料で印刷できますか
+# -- unseen, second set
+en	?start.3	does it stay free later on
+en	?start.1	can somebody tell me what this site does
+en	?check.1	how would a customer verify the code i gave them
+en	?privacy	can your staff read my notes
+en	=backup.1	what is the backup for
+en	?backup.3	i deleted my backup by accident
+en	?dispute	would a judge accept this
+en	=make.1	does it work for bees
+en	?check.3	who has the rights to a strain i recorded
+en	=show.2	how do i send someone my permit
+en	-	can i check my dog's hips here
+en	-	when do i harvest
+en	-	how do i start a record label
+en	-	is my lab dog too fat
+en	-	who can see the moon tonight
+de	=check.1	Mir hat jemand einen Link geschickt, wie prüfe ich den?
+de	=privacy	Verkauft ihr meine Daten weiter?
+de	?start.1	Kannst du mir erklären, was das hier ist?
+de	?backup.4	Mein altes Handy ist kaputt, wie komme ich an meine Datensätze?
+de	=labs.1	Kann ich meine Sorte lizenzieren?
+de	=wallet	Brauche ich Kryptowährung?
+de	-	Wie schütze ich meine Pflanzen vor Schnecken?
+de	-	Kann ich mein Geld zurückbekommen?
+de	-	Ist mein Pferd echt braun?
+de	-	Wer sieht heute fern?
+de	-	Wie prüfe ich den Ölstand?
+es	=privacy	¿La policía puede ver mis registros?
+es	=start.2	¿Hace falta crear una cuenta?
+es	?check.3	¿El registro prueba que la cepa es mía?
+es	?show.1	Quiero enseñarle un registro a un cliente
+es	=wrong.1	Mi registro sigue esperando el próximo lote
+es	?start.3	¿Es de pago?
+es	-	¿Cómo protejo mis plantas del frío?
+es	-	¿Cuánto pesa una vaca?
+es	-	¿Mi perro es seguro con niños?
+es	-	¿Puedo cambiar de carrera?
+es	-	Perdí a mi gato
+fr	?start.3	Y a-t-il un abonnement ?
+fr	?check.1	J'ai reçu un code, j'en fais quoi ?
+fr	=check.3	Un enregistrement prouve-t-il que je suis le propriétaire ?
+fr	?backup.2	J'ai oublié mon mot de passe, que faire ?
+fr	=make.1	Peut-on enregistrer un cheval ?
+fr	=wrong.3	Et si votre entreprise disparaît ?
+fr	-	Comment protéger mes plantes du gel ?
+fr	-	Peut-on voir un médecin ici ?
+fr	-	J'ai perdu mon chien
+fr	-	Est-ce que le chanvre est légal en France ?
+fr	-	Combien pèse une vache ?
+ja	=start.1	ここでは何ができますか
+ja	=check.3	記録は何を証明しますか
+ja	=copied	他人に私の品種を登録されるのを防げますか
+ja	?start.3	お金はかかりますか
+ja	=backup.4	スマホを買い替えました。記録はどう移しますか
+ja	=show.1	買い手に記録を見せたい
+ja	-	犬をなくしました
+ja	-	植物を寒さから守る方法
+ja	-	馬の値段を教えて
+ja	-	誰が試合に勝ちましたか
+ja	-	薬を飲んでも大丈夫ですか
+ja	-	写真のコピーを取りたい

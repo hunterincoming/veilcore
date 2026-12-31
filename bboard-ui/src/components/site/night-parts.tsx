@@ -19,6 +19,8 @@ import { SDK_REPO, X_HANDLE } from './SiteShell';
 import { PHOTO_SIZE, photoSrc, photoSrcSet, type PhotoName } from './photo-src';
 
 export const APP_REPO = 'https://github.com/hunterincoming/veilcore';
+/** The public reviews: the repository's audit pack, section 8. */
+export const REVIEWS_URL = `${APP_REPO}/blob/main/docs/audit/README.md#8-history-of-internal-attack-rounds`;
 
 /** Read by screen readers, not shown. */
 export const SR_ONLY: React.CSSProperties = {

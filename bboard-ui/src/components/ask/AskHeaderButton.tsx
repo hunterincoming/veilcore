@@ -8,29 +8,38 @@
 
 import React from 'react';
 import { Box } from '@mui/material';
+import type { Lang } from '../../config/languages';
 import { color, mix } from '../../config/tokens';
 
-/** Room for the longest word (Japanese, 「VeilCoreに聞く」) beside the icon. */
-const WORD_ROOM = 164;
+/**
+ * How wide the button is with its word, in each language: measured in Chromium in both faces the
+ * header has (the public pages' and the app's), the wider one, rounded up. The word shows when the
+ * place is at least this wide. e2e/ask-everywhere.spec.ts measures it again and fails when a word
+ * or a face changes.
+ */
+export const ASK_WORD_ROOM: Readonly<Record<Lang, number>> = { en: 78, de: 102, es: 118, fr: 118, ja: 150 };
 
 /** The place the button gets in the header's row: 44px at least, more only from what is left over. */
-export const askPlaceSx = {
-  flex: '1 1 44px',
-  minWidth: 44,
-  maxWidth: WORD_ROOM,
-  minHeight: 44,
-  justifyContent: 'flex-end',
-  containerType: 'inline-size',
-  '@media print': { display: 'none' },
-} as const;
+export const askPlaceSx = (lang: Lang) =>
+  ({
+    display: 'flex',
+    flex: '1 1 44px',
+    minWidth: 44,
+    maxWidth: ASK_WORD_ROOM[lang],
+    minHeight: 44,
+    justifyContent: 'flex-end',
+    containerType: 'inline-size',
+    '@media print': { display: 'none' },
+  }) as const;
 
 export const AskHeaderButton: React.FC<{
   /** The word on it ("Ask"). */
   label: string;
   /** Its name for a screen reader ("Ask VeilCore"), which holds the word. */
   name: string;
+  lang: Lang;
   onClick: () => void;
-}> = ({ label, name, onClick }) => (
+}> = ({ label, name, lang, onClick }) => (
   <Box
     component="button"
     type="button"
@@ -47,6 +56,7 @@ export const AskHeaderButton: React.FC<{
       gap: 0.75,
       minWidth: 44,
       height: 44,
+      flex: 'none',
       px: 1.25,
       border: '1px solid',
       borderColor: color.accent,
@@ -69,7 +79,10 @@ export const AskHeaderButton: React.FC<{
     >
       <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z" />
     </Box>
-    <Box component="span" sx={{ display: 'none', [`@container (min-width: ${WORD_ROOM}px)`]: { display: 'inline' } }}>
+    <Box
+      component="span"
+      sx={{ display: 'none', [`@container (min-width: ${ASK_WORD_ROOM[lang]}px)`]: { display: 'inline' } }}
+    >
       {label}
     </Box>
   </Box>

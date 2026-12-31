@@ -15,7 +15,7 @@ import { AskHeaderButton, askPlaceSx } from './AskHeaderButton';
 type Sheet = React.ComponentType<{ open: boolean; onClose: () => void }>;
 
 export const PublicAsk: React.FC = () => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -34,8 +34,8 @@ export const PublicAsk: React.FC = () => {
   };
   return (
     <>
-      <Box sx={{ ...askPlaceSx, display: 'flex' }}>
-        <AskHeaderButton label={t('m.ask.button')} name={t('m.ask.title')} onClick={press} />
+      <Box sx={askPlaceSx(lang)}>
+        <AskHeaderButton label={t('m.ask.button')} name={t('m.ask.title')} lang={lang} onClick={press} />
       </Box>
       {Sheet && <Sheet open={open} onClose={() => setOpen(false)} />}
     </>
