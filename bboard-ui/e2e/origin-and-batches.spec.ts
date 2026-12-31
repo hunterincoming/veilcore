@@ -96,8 +96,10 @@ test('a landrace with no breeder and where it came from, then clones with a lot 
   ).toBeVisible();
   // A family heirloom has no "when you made it": the date is left empty, the holder's own note.
   await expect(page.getByLabel('Date for your own note (optional)')).toHaveValue('');
-  // On a phone, the Ask bubble stays off the form: it covered this very choice (user review).
-  await expect(page.locator('[data-ask-open]')).toHaveCount(0);
+  // On a phone, no Ask bubble over the form: it covered this very choice (user review). Ask is in
+  // the header instead, in the page's own flow.
+  await expect(page.locator('header [data-ask-open]')).toHaveCount(1);
+  await expect(page.locator('.MuiFab-root')).toHaveCount(0);
   await shot(page, 'origin-1-plant-landrace', true);
   await page.getByRole('button', { name: /Next: check it/ }).click();
 
