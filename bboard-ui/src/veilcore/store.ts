@@ -32,6 +32,11 @@ export type SaveRefusal = {
    * or a 200 this page can't read), so the save may have been stored all the same.
    */
   readonly maybeStored?: true;
+  /**
+   * With "older copy": the copy the registry holds is an earlier save of this page's own, whose
+   * answer was lost. Nobody else changed it, so this one is sent again on top of it.
+   */
+  readonly own?: true;
 };
 
 /**
@@ -52,6 +57,8 @@ export type SaveResult = {
   readonly held?: readonly string[];
   /** Ids the store accepted in this save. */
   readonly accepted?: readonly string[];
+  /** The rev each accepted id was stored at. */
+  readonly revs?: Readonly<Record<string, number>>;
   /** Ids this save had something new for (sent, held, or not sent because offline). */
   readonly pending?: readonly string[];
 };

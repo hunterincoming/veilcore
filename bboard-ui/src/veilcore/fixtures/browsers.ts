@@ -10,7 +10,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { vi } from 'vitest';
 
-const als = new AsyncLocalStorage<string>();
+export const als = new AsyncLocalStorage<string>();
 type Store = { map: Map<string, string>; throwOnSet?: boolean; lagPeers?: string[] };
 export const stores = new Map<string, Store>();
 const LAG_MS = 15;

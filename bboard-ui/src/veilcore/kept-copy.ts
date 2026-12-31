@@ -4,10 +4,14 @@
 //   1. What someone added is in the joined copy if it is in either. A copy without an addition is an
 //      older copy, never a removal: nothing in the app takes a claim, a report or a lab's signature
 //      off a record. Of two DNA reports, the one saved later.
-//   2. A choice or a note, which can be changed back or cleared (what is shared, a note on a
-//      delivery), goes by who changed it: `base` is the copy the page last had in step, and the side
-//      that differs from it wins. Both changed: `mine`.
-//   3. What the proof code covers never changes: the kept copy's.
+//   2. What is shared is the choice in the copy built on VeilCore's newer one (`rev`): a sharing
+//      choice only counts once VeilCore has it, so that is the latest. Built on the same one and
+//      different: the one that shares less. An older copy never turns sharing back on.
+//   3. Other notes that can be changed or cleared (a note on a delivery) go by who changed them:
+//      `base` is the copy the page last had in step, and the side that differs from it wins. Both
+//      changed: `mine`.
+//   4. What the proof code covers never changes: the kept copy's.
+//   5. The joined copy has all of both, so it is built on the newer of the two (`rev`).
 //
 // Whoever joins two copies writes the result to both places (outbox.ts joinWaiting), so a page and
 // the queue hold the same record from then on.
@@ -60,7 +64,13 @@ const REPORT = ['dnaFingerprint', 'dnaFileName', 'dnaPairedAt', 'dnaFileSha256',
 /** A lab's signature, and the call that published that one. */
 const LAB = ['labSignature', 'labOnChain'];
 
-/** Rule 2 for one value. */
+/** What the holder shares: the choice, the lab signatures with it, and a question still to be answered. */
+const SHARING = ['grant', 'sharedAttestations', 'grantToConfirm'];
+
+/** The rev of VeilCore's copy this one was built on (api-store.ts baseOf); 0 when it never had one. */
+export const revOfCopy = (r: Copy): number => (Number.isSafeInteger(r.rev) ? (r.rev as number) : 0);
+
+/** Rule 3 for one value. */
 const byChange = (base: unknown, mine: unknown, theirs: unknown): unknown => (same(mine, base) ? theirs : mine);
 
 const take = (out: Copy, from: Copy, keys: readonly string[]): void => {
@@ -101,6 +111,31 @@ const labFrom = (base: Copy, mine: Copy, theirs: Copy): Copy => {
   return same(mine.labSignature, base.labSignature) ? theirs : mine;
 };
 
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+/** What two lists both name; undefined when a side made no such choice. */
+const both = (a: unknown, b: unknown): string[] | undefined =>
+  Array.isArray(a) && Array.isArray(b) ? strings(a).filter((x) => strings(b).includes(x)) : undefined;
+/** Rule 2. */
+const sharingOf = (mine: Copy, theirs: Copy): Copy => {
+  if (revOfCopy(mine) !== revOfCopy(theirs)) return revOfCopy(mine) > revOfCopy(theirs) ? mine : theirs;
+  const grant = Array.isArray(mine.grant) && Array.isArray(theirs.grant) ? both(mine.grant, theirs.grant) : undefined;
+  // A choice made on one side only: made of nothing on the other, so nothing is shared by joining.
+  const some = Array.isArray(mine.grant) || Array.isArray(theirs.grant);
+  const shared = both(mine.sharedAttestations, theirs.sharedAttestations);
+  const ask = both(mine.grantToConfirm, theirs.grantToConfirm);
+  return {
+    ...(grant ? { grant } : some ? { grant: [] } : {}),
+    ...(shared?.length ? { sharedAttestations: shared } : {}),
+    ...(ask?.length ? { grantToConfirm: ask } : {}),
+  };
+};
+
+/** Whether `copy` has every addition `other` has (rule 1): then it can go on top of it. */
+export const hasAllOf = (copy: Copy, other: Copy): boolean => {
+  const joined = joinCopies(copy, copy, other);
+  return [...REPORT, ...LAB, ...LISTS, ...MAPS].every((k) => same(joined[k], copy[k]));
+};
+
 /**
  * `mine` and `theirs` as one record (the rule above). Two copies with different proof codes aren't
  * the same record: `mine`, untouched.
@@ -111,7 +146,10 @@ export const joinCopies = (base: Copy | undefined, mine: Copy, theirs: Copy): Co
   const out: Copy = { ...mine };
   take(out, reportFrom(was, mine, theirs), REPORT);
   take(out, labFrom(was, mine, theirs), LAB);
-  const grouped = new Set([...REPORT, ...LAB]);
+  take(out, sharingOf(mine, theirs), SHARING);
+  const rev = Math.max(revOfCopy(mine), revOfCopy(theirs));
+  if (mine.rev !== undefined || theirs.rev !== undefined) out.rev = rev;
+  const grouped = new Set([...REPORT, ...LAB, ...SHARING, 'rev']);
   for (const k of new Set([...Object.keys(mine), ...Object.keys(theirs)])) {
     if (grouped.has(k)) continue;
     const m = mine[k];

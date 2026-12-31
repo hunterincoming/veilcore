@@ -32,7 +32,8 @@ type PerHolder<T> = Record<string, Record<string, T>>;
 /**
  * What storage refused (full): what this page added or changed since, and what it let go, joined
  * with what storage holds at each read (kept-copy.ts; `base`: what storage held when it refused),
- * so neither is lost from sight and another tab's writes stay.
+ * so neither is lost from sight and another tab's writes stay. `removed` goes only while storage
+ * still has the copy that was to go.
  */
 type Unsaved = {
   readonly set: PerHolder<unknown>;
@@ -41,9 +42,20 @@ type Unsaved = {
 };
 const unsaved = new Map<string, Unsaved>();
 
+/**
+ * In the queue in place of a record its holder let go of for good (records.ts discardUnsaved), so
+ * another tab still showing it neither keeps nor sends it, and says so. It holds no id, so a tab
+ * running an older build passes over it.
+ */
+type Discard = { readonly discarded: number };
+const isDiscard = (v: unknown): v is Discard => isObject(v) && typeof v.discarded === 'number' && v.id === undefined;
+/** How long it is kept: a tab left open longer than this without a sync is not expected. */
+const DISCARD_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
+
 /** Two values kept under one id: a record is joined, a map by delivery has both sides' entries. */
 const joinValues = (base: unknown, mine: unknown, theirs: unknown): unknown => {
   if (!isObject(mine) || !isObject(theirs)) return mine;
+  if (isDiscard(mine) || isDiscard(theirs)) return isDiscard(mine) ? mine : theirs;
   if (isString(mine.id) && isString(theirs.id)) return joinCopies(isObject(base) ? base : undefined, mine, theirs);
   return { ...theirs, ...mine };
 };
@@ -69,7 +81,8 @@ const readAll = <T>(storageKey: string): PerHolder<T> => {
   }
   for (const entry of u.removed) {
     const [h, id] = entry.split('\n');
-    if (all[h]) delete all[h][id];
+    // Only the copy that was to go: another tab may have added to it since.
+    if (all[h] && same(all[h][id], u.base[h]?.[id])) delete all[h][id];
   }
   return all;
 };
@@ -170,6 +183,33 @@ export const outboxRecords = (): Record<string, Record<string, unknown>> => {
   return out;
 };
 
+/** Write the queue's records, with the marks of those let go of beside them. */
+const writeQueue = (here: Record<string, Record<string, unknown>>): void => {
+  const marks = Object.entries(mine<unknown>(OUTBOX)).filter(
+    ([id, v]) => isDiscard(v) && !(id in here) && Date.now() - v.discarded < DISCARD_KEPT_MS,
+  );
+  setMine<unknown>(OUTBOX, { ...Object.fromEntries(marks), ...here });
+};
+
+/** Whether the holder let go of this record for good in this browser. */
+export const isDiscarded = (id: string): boolean => isDiscard(mine<unknown>(OUTBOX)[id]);
+
+/** Take a record out of the queue for good. */
+export const discardFromOutbox = (id: string): void => {
+  const here = mine<unknown>(OUTBOX);
+  here[id] = { discarded: Date.now() } satisfies Discard;
+  seenWaiting.delete(id);
+  setMine(OUTBOX, here);
+};
+
+/** The holder put these back on purpose (a backup file): kept and sent again like any other. */
+export const undiscard = (ids: readonly string[]): void => {
+  const here = mine<unknown>(OUTBOX);
+  const hit = ids.filter((id) => isDiscard(here[id]));
+  for (const id of hit) delete here[id];
+  if (hit.length) setMine(OUTBOX, here);
+};
+
 /** Take these ids out of the queue as stored, readable there or not. */
 const purgeFromOutbox = (ids: readonly string[]): void => {
   const stored = mine<unknown>(OUTBOX);
@@ -208,13 +248,15 @@ export const scrubBeforeKeeping = (f: Scrub): void => {
 };
 
 export const putInOutbox = (records: readonly Record<string, unknown>[]): void => {
-  const sendable = records.filter((r) => !neverSend(r) && !namesDeviceOnly(r));
+  const sendable = records.filter(
+    (r) => !neverSend(r) && !namesDeviceOnly(r) && !(isString(r.id) && isDiscarded(r.id)),
+  );
   if (sendable.length === 0) return;
   noteSettled();
   const here = outboxRecords();
   for (const r of sendable)
     if (isString(r.id)) here[r.id] = scrub(here[r.id] ? joinCopies(held.get(r.id), r, here[r.id]) : r);
-  setMine(OUTBOX, here);
+  writeQueue(here);
   noteWaiting();
 };
 
@@ -245,7 +287,7 @@ const waitingInStorage = (): Record<string, unknown> | undefined => {
   }
 };
 const noteWaiting = (): void => {
-  for (const id of Object.keys(waitingInStorage() ?? {})) seenWaiting.add(id);
+  for (const [id, v] of Object.entries(waitingInStorage() ?? {})) if (!isDiscard(v)) seenWaiting.add(id);
 };
 /** Before every write to the queue: a write can put back, from this page's memory, what another tab took out. */
 const noteSettled = (): void => {
@@ -286,7 +328,7 @@ export const joinWaiting = <T extends Record<string, unknown>>(records: T[], ski
   let write = unsaved.has(OUTBOX); // refused before: tried again, there may be room now
   let changed = false;
   const next = records.map((r) => {
-    if (!isString(r.id) || skip(r.id)) return r;
+    if (!isString(r.id) || skip(r.id) || isDiscarded(r.id)) return r;
     const id = r.id;
     const base = settledElsewhere.get(id);
     if (base && !(id in here) && !same(base, r)) {
@@ -306,7 +348,7 @@ export const joinWaiting = <T extends Record<string, unknown>>(records: T[], ski
     held.set(id, mine);
     return mine;
   });
-  if (write) setMine(OUTBOX, here);
+  if (write) writeQueue(here);
   noteWaiting();
   return changed ? next : records;
 };
@@ -329,7 +371,7 @@ export const takeFromOutbox = (ids: readonly string[]): void => {
       changed = true;
     }
   }
-  if (changed) setMine(OUTBOX, here);
+  if (changed) writeQueue(here);
 };
 
 // ---- records kept on this device only (docs/device-only-records.md) ----------------------------
