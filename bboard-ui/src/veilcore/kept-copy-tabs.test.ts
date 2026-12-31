@@ -327,6 +327,43 @@ describe('a copy built on an older one never replaces a newer one', () => {
   });
 });
 
+describe('a change VeilCore turned down is said until it is dealt with', () => {
+  it('another record saved a moment later doesn’t clear it; the record saved does', async () => {
+    const one = await start();
+    const id = await make(one, 'Saved');
+    reg.misbehave.rejectIds.add(id);
+    await addClaim(one, id, 1);
+    expect(await said(one)).toEqual([[id, 'refused for this test']]);
+    await make(one, 'Something else');
+    await reload(one);
+    expect(await said(one)).toEqual([[id, 'refused for this test']]);
+    reg.misbehave.rejectIds.clear();
+    await addClaim(one, id, 2);
+    expect(await said(one)).toEqual([]);
+  });
+
+  it('two changes at once, the first older than another tab’s, the second turned down: said, not lost quietly', async () => {
+    const one = await start();
+    const id = await make(one, 'Saved');
+    const two = await tab('two');
+    await addClaim(two, id, 1);
+    const release = holdNextSave('answer');
+    const adding = one.run(async () => {
+      one.m.records.addClaim(id, claim(2));
+      await settle(60);
+      reg.misbehave.rejectIds.add(id);
+      one.m.records.addClaim(id, claim(3));
+      await settle(20);
+      release();
+      await settle(300);
+    });
+    await adding;
+    const end = await one.run(() => one.m.records.getRecord(id));
+    const missing = [1, 2, 3].filter((n) => !slots(end as never).includes(n));
+    if (missing.length) expect((await said(one)).map((r) => r[0])).toContain(id);
+  });
+});
+
 describe('sharing stopped in one place is never started again from another', () => {
   it('an older tab adds a claim with no signal, and is reloaded', async () => {
     const one = await start();

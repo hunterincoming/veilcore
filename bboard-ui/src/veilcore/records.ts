@@ -1534,6 +1534,7 @@ const saveAll = async (grantsToResend: readonly string[] = [], again = false): P
   joinQueue();
   const sent = outboxRecords();
   const result = await saveRecords(records);
+  const behind = behindIn(result, sent);
   settleOutbox(result, sent);
   // A lab's result added before copies were kept as copies: refused only because the lab holds
   // its proof code. Made a copy, said once (copiesMade), and saved again (asCopies).
@@ -1546,7 +1547,7 @@ const saveAll = async (grantsToResend: readonly string[] = [], again = false): P
   );
   if (!again && (older.size > 0 || records.some((r) => isSettledElsewhere(r.id)))) {
     if (await refresh({ resave: false })) {
-      const clashes = new Set(putOnTop());
+      const clashes = new Set(putOnTop(behind));
       const more = await saveAll(grantsToResend, true);
       const first = result.refused.filter(
         (r) => (!older.has(r.id) || clashes.has(r.id)) && !more.refused.some((x) => x.id === r.id),
@@ -1560,9 +1561,8 @@ const saveAll = async (grantsToResend: readonly string[] = [], again = false): P
       if (first.length) reportSave('records', both);
       return both;
     }
-    keepBehind();
+    keepBehind(behind);
   }
-  behind.clear();
   reportSave('records', result);
   // Whatever waits in this browser for its locked copy is dated now (CONTRACT.md #38).
   void dateFirst(result.accepted ?? []);
@@ -1598,10 +1598,23 @@ const dropDiscarded = (): void => {
   notify();
 };
 
-/** Changes to saved records that VeilCore refused as older copies, until its copy is read (saveAll). */
-const behind = new Map<string, { base: Record<string, unknown> | undefined; mine: StrainRecord }>();
+/**
+ * Changes to saved records a save had refused as older copies: VeilCore holds another tab's or
+ * device's. They go on top of that one once it is read. Of this save alone: another save of this page
+ * can be settled meanwhile. A record that was waiting is in the queue already.
+ */
+type Behind = ReadonlyMap<string, { base: Record<string, unknown> | undefined; mine: StrainRecord }>;
+const behindIn = (result: SaveResult, sent: Record<string, unknown>): Behind =>
+  new Map(
+    result.refused.flatMap((r) => {
+      const mine = sentWith.get(result)?.find((x) => x.id === r.id);
+      return r.words === OLDER_COPY_WORDS && !r.own && !(r.id in sent) && mine
+        ? [[r.id, { base: heldCopy(r.id), mine }] as const]
+        : [];
+    }),
+  );
 /** VeilCore's copies are on the page: those changes on top of them. The ids where both changed the same thing. */
-const putOnTop = (): string[] => {
+const putOnTop = (behind: Behind): string[] => {
   const clashes: string[] = [];
   records = records.map((theirs) => {
     const b = behind.get(theirs.id);
@@ -1610,14 +1623,12 @@ const putOnTop = (): string[] => {
     if (clash) clashes.push(theirs.id);
     return joined as StrainRecord;
   });
-  behind.clear();
   return clashes;
 };
 /** VeilCore can't be read now: they wait in this browser like any change made with no connection. */
-const keepBehind = (): void => {
+const keepBehind = (behind: Behind): void => {
   putInOutbox([...behind.values()].map((b) => b.mine));
   for (const [id, b] of behind) noteOlder(id, b.base);
-  behind.clear();
 };
 
 /** The page's waiting records and the queue's, joined into one copy in both (outbox.ts joinWaiting). */
@@ -1782,13 +1793,6 @@ const settleOutbox = (result: SaveResult, sent: Record<string, Record<string, un
     // VeilCore holds an earlier save of this page's own, its answer lost: this one goes on top of it.
     ...result.refused.filter((r) => r.own).map((r) => r.id),
   ]);
-  // It holds another tab's or device's: a change to a record that wasn't waiting goes on top of that
-  // one once it is read (putOnTop). One that waits is in the queue already.
-  for (const r of result.refused) {
-    const mine = sentWith.get(result)?.find((x) => x.id === r.id);
-    if (r.words === OLDER_COPY_WORDS && !r.own && !(r.id in here) && mine)
-      behind.set(r.id, { base: heldCopy(r.id), mine });
-  }
   // As sent, not as shown: a read meanwhile can have put VeilCore's older copy on the page.
   putInOutbox((sentWith.get(result) ?? records).filter((r) => keep.has(r.id) && records.some((x) => x.id === r.id)));
   // Everything else that stays is in the queue already, with what was added to it since.
