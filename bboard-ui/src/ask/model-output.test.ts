@@ -9,7 +9,8 @@ import type { AskContext, AskResult } from './engine';
 import { modelEngine, selfTest, type ModelAsk } from './model-engine';
 import { modelMessages, modelSchema, readModelAnswer, recordsForModel } from './model-output';
 import { interpret } from './shortcuts';
-import { agreementScreen, hintExample, hintPage } from './hint';
+import { hintExample, hintPage } from './hint';
+import { agreementScreen } from './screens';
 
 const rec = (id: string, strainName: string, animal = false) =>
   ({ id, strainName, ...(animal ? { profile: ANIMAL_PROFILE } : {}) }) as unknown as StrainRecord;
