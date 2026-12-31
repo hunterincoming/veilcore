@@ -17,6 +17,9 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Ask is in plain sight on every page: in the header on a phone (forms included) and on the public
+  pages, where it answers questions about VeilCore from the site's own Help, on the visitor's device.
+
 ## 26 Dec 2026: veilcore.org release `27c577d`
 
 - When VeilCore doesn't take a new record that dates a DNA report, the record keeps its key. The

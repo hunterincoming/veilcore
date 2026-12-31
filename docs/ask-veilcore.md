@@ -1,7 +1,7 @@
 # Ask VeilCore
 
-Status: on veilcore.org, on the app's pages (never the public ones), in all
-five languages. Built 6 November 2026. The on-device model described below stays off: Ask runs
+Status: on veilcore.org, on the app's pages, in all five languages. Ask on the public pages,
+and in the header's first line on a phone, is built and not deployed yet. Built 6 November 2026. The on-device model described below stays off: Ask runs
 on Shortcuts.
 
 Ask drafts; only you save, sign or send. It works with Wi-Fi off.
@@ -11,10 +11,10 @@ Ask drafts; only you save, sign or send. It works with Wi-Fi off.
 An **Ask** button on the record app's pages (「VeilCoreに聞く」 in Japanese; never "AI"). It is a
 chat bubble at the bottom right; on a touch screen it steps aside while a field that brings up
 the keyboard (not a checkbox or radio) has focus on the page, so it never sits on the field or
-its button with the keyboard up. On a phone it is not a bubble: it is the first item under the
-header's "Menu", a plain menu item with the chat icon, so it covers nothing on the page and the
-header stays one line (two on the app's pages, with the network); like the bubble on a
-phone-sized screen, it is not offered on an agreement's screens or a form being filled in.
+its button with the keyboard up. On a phone it is not a bubble: it is a button in the header's
+first line, an icon named "Ask VeilCore", so it covers nothing on the page and the line stays
+one line at 360px in every language. A form being filled in has it there too, on a phone and a
+tablet; an agreement's screens (terms, accepting, royalty reports, payments) don't.
 Once someone has a record, a hint sits by it with an example naming their own latest record ("Try: cut 6 clones
 from Copper Fern", or "Try: record 2 calves from Daisy" for someone whose records are mostly
 animals); tapping it opens Ask with the example typed in. The example is read with Shortcuts
@@ -51,6 +51,22 @@ What it does:
 - **Search my records.** Words, a year, "plant" or "animal", over the records this browser
   holds.
 - A miss shows the three closest things Ask can do, never "I didn't understand".
+
+## On the public pages
+
+The landing page and the other public pages have Ask in the header, at every width, except on an
+agreement's screens. It is a sheet of its own (`components/ask/PublicAskSheet.tsx`), fetched the
+first time it is pressed, for someone who may have no record. It answers with the Help page's and
+How it works' own questions and answers, word for word: four as buttons, the rest by what is
+typed, found with fixed word lists in five languages (`src/ask/public-answers.ts`). It shows the
+question it answered above the answer. When nothing fits it says it has no answer and links to
+Help. It writes no text of its own, reads no records, sends nothing and keeps nothing: what was
+typed is gone when the sheet closes. A question about owning something gets "What does a record
+show, and what doesn't it show?". Someone with records in this browser also gets a link to them,
+where the Ask described above works. If the sheet can't be fetched, Help opens.
+
+A new question on the Help page is found by typing only once it has a rule in
+`public-answers.ts`; `public-answers.test.ts` fails until each one has.
 
 ## Privacy
 
