@@ -321,12 +321,16 @@ export const startProvider = async (cfg: ProviderConfig): Promise<Provider> => {
   await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve));
   const { port } = http.address() as AddressInfo;
   const host = (key: string) => `${key}.midnight-test.provider.localhost:${port}`;
+  const indexer = `http://${host(cfg.indexerKey)}/api/v4/graphql`;
+  const node = `http://${host(cfg.nodeKey)}/`;
+  // Only ever this machine (localLookup), so without TLS: the same addresses over a websocket.
+  const socket = (address: string) => address.replace(/^http/, 'ws');
   return {
     port,
-    indexer: `http://${host(cfg.indexerKey)}/api/v4/graphql`,
-    indexerWS: `ws://${host(cfg.indexerKey)}/api/v4/graphql/ws`,
-    nodeWS: `ws://${host(cfg.nodeKey)}/`,
-    node: `http://${host(cfg.nodeKey)}/`,
+    indexer,
+    indexerWS: `${socket(indexer)}/ws`,
+    nodeWS: socket(node),
+    node,
     stats,
     close: () =>
       new Promise((resolve) => {

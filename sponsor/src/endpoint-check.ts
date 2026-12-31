@@ -27,6 +27,7 @@
 import { createHash } from 'node:crypto';
 import { WebSocket } from 'ws';
 import { blockTimeMs } from './upstream-check.js';
+import { retryAfterSeconds } from './upstream-budget.js';
 import { fromSerialized } from './contract-state.js';
 import { ConfigError, type Config } from './config.js';
 import type { ContractPins, KeyChangeover } from './mainnet-pins.js';
@@ -73,6 +74,8 @@ export type EndpointCheckInput = {
   /** How far behind the indexer's latest block the others are compared (default 20 blocks, about 2 minutes). */
   readonly compareBehind?: number;
   readonly timeoutMs?: number;
+  /** How long to wait when a provider's limit for the minute is used up (default 61 seconds), three times at most in all. */
+  readonly limitWaitMs?: number;
   readonly fetch?: typeof fetch;
   readonly openNode?: (url: string, timeoutMs: number) => Promise<NodeRpc>;
   readonly openIndexerSocket?: (url: string, timeoutMs: number) => Promise<IndexerSocket>;
@@ -94,6 +97,20 @@ const short = (address: string): string => `${address.slice(0, 8)}…`;
 
 /** A failure whose text is ours, so it can be shown. */
 class Refusal extends Error {}
+
+/** The provider's limit for the minute is used up: worth asking again, and no reason to stop the sponsor. */
+class LimitReached extends Refusal {
+  constructor(readonly waitSeconds?: number) {
+    super('its limit for the minute is used up');
+  }
+}
+/** Closed for a limit, or "try again later". */
+const LIMIT_CLOSES = new Set([1008, 1013, 4429]);
+/** midnight-js's client reports an HTTP 429 as an error with this status, somewhere in its chain. */
+const isHttp429 = (e: unknown): boolean => {
+  for (let x = e as { statusCode?: unknown; cause?: unknown } | undefined, n = 0; x && n < 6; x = x.cause as typeof x, n++) if (x.statusCode === 429) return true;
+  return false;
+};
 
 /** Why a request failed, without its address: an error name or code only. */
 const why = (e: unknown): string => {
@@ -183,15 +200,22 @@ export const openIndexerSocket = (url: string, timeoutMs: number): Promise<Index
         sock.terminate();
       }
     }, timeoutMs);
+    sock.on('unexpected-response', (_req, res) => {
+      clearTimeout(ackTimer);
+      res.resume();
+      reject(res.statusCode === 429 ? new LimitReached() : new Refusal('could not connect'));
+      sock.terminate();
+    });
     sock.on('error', () => {
       clearTimeout(ackTimer);
       if (!ready) reject(new Refusal('could not connect'));
       failAll(new Refusal('the connection failed'));
     });
-    sock.on('close', () => {
+    sock.on('close', (code) => {
       clearTimeout(ackTimer);
-      if (!ready) reject(new Refusal('the connection closed'));
-      failAll(new Refusal('the connection closed'));
+      const why = LIMIT_CLOSES.has(code) ? new LimitReached() : new Refusal('the connection closed');
+      if (!ready) reject(why);
+      failAll(why);
     });
     sock.on('open', () => sock.send(JSON.stringify({ type: 'connection_init', payload: {} })));
     sock.on('message', (raw) => {
@@ -223,7 +247,8 @@ export const openIndexerSocket = (url: string, timeoutMs: number): Promise<Index
               });
               sock.send(JSON.stringify({ type: 'subscribe', id: n, payload: { query, variables } }));
             }),
-          close: () => sock.close(),
+          // At once: a subscription still open goes on pushing, and every event it pushes counts.
+          close: () => sock.terminate(),
         });
         return;
       }
@@ -232,7 +257,7 @@ export const openIndexerSocket = (url: string, timeoutMs: number): Promise<Index
       waiting.delete(m.id as string);
       // An indexer's error text is free text and could repeat its own address: not shown.
       if (m.type === 'error' || (m.type === 'next' && Array.isArray(m.payload?.errors) && m.payload.errors.length > 0))
-        w.fail(new Refusal('it refused the question'));
+        w.fail(/rate[\s_-]*limit|too many requests/i.test(JSON.stringify(m.payload)) ? new LimitReached() : new Refusal('it refused the question'));
       else if (m.type === 'next') {
         sock.send(JSON.stringify({ type: 'complete', id: m.id }));
         w.done(m.payload?.data ?? {});
@@ -342,7 +367,23 @@ export const checkMainnetEndpoints = async (input: EndpointCheckInput): Promise<
   problems.push(...changeoverIssues);
   const changeovers = changeoverIssues.length === 0 ? (input.changeovers ?? []) : [];
 
-  const ask = async (query: string, variables?: Record<string, unknown>): Promise<Record<string, unknown>> => {
+  // A provider with a small allowance may have it used up, by the wallet a moment before a restart
+  // or by this check's own subscriptions. That is waited out, not taken for a wrong answer.
+  let waitsLeft = 3;
+  const patiently = async <T>(question: () => Promise<T>): Promise<T> => {
+    for (;;) {
+      try {
+        return await question();
+      } catch (e) {
+        if (!(e instanceof LimitReached || isHttp429(e)) || waitsLeft-- <= 0) throw e;
+        const asked = e instanceof LimitReached ? e.waitSeconds : undefined;
+        await new Promise((r) => setTimeout(r, asked === undefined ? (input.limitWaitMs ?? 61_000) : asked * 1000));
+      }
+    }
+  };
+
+  const ask = (query: string, variables?: Record<string, unknown>): Promise<Record<string, unknown>> => patiently(() => askOnce(query, variables));
+  const askOnce = async (query: string, variables?: Record<string, unknown>): Promise<Record<string, unknown>> => {
     const res = await doFetch(input.indexer, {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
@@ -352,6 +393,7 @@ export const checkMainnetEndpoints = async (input: EndpointCheckInput): Promise<
     });
     if (!res.ok) {
       await res.body?.cancel().catch(() => undefined);
+      if (res.status === 429) throw new LimitReached(retryAfterSeconds(res.headers.get('retry-after'), 60));
       throw new Refusal(`HTTP ${res.status}`);
     }
     const body = (await res.json()) as { data?: Record<string, unknown> | null; errors?: unknown[] };
@@ -405,7 +447,7 @@ export const checkMainnetEndpoints = async (input: EndpointCheckInput): Promise<
       problems.push(`The indexer at INDEXER_URL could not be asked for the deployment of ${short(pin.address)} (${why(e)}).`);
     }
     try {
-      const state = await within(input.readContract(pin.address), timeoutMs);
+      const state = await patiently(() => within(input.readContract(pin.address), timeoutMs));
       if (!state) {
         problems.push(`The indexer at INDEXER_URL has no contract at ${short(pin.address)}: this is not VeilCore's mainnet.`);
         continue;
@@ -444,11 +486,24 @@ export const checkMainnetEndpoints = async (input: EndpointCheckInput): Promise<
   }
 
   // 2. INDEXER_WS_URL: the socket the wallet syncs from is the same chain.
-  let socket: IndexerSocket | undefined;
+  // One socket for each question, closed at its first answer: a subscription to a contract's
+  // actions would otherwise go on through all of them.
+  const first = (query: string, variables: Record<string, unknown>) =>
+    patiently(async () => {
+      const socket = await (input.openIndexerSocket ?? openIndexerSocket)(input.indexerWS, timeoutMs);
+      try {
+        return await within(socket.first(query, variables), timeoutMs);
+      } finally {
+        try {
+          socket.close();
+        } catch {
+          // closing is best effort
+        }
+      }
+    });
   try {
-    socket = await (input.openIndexerSocket ?? openIndexerSocket)(input.indexerWS, timeoutMs);
     if (at !== undefined && recent !== undefined) {
-      const fromWs = hashIn(await within(socket.first(AT_HEIGHT, { offset: { height: at } }), timeoutMs), at);
+      const fromWs = hashIn(await first(AT_HEIGHT, { offset: { height: at } }), at);
       if (fromWs === undefined)
         problems.push(`The indexer at INDEXER_WS_URL has no block ${at}, which INDEXER_URL has: it is behind, or another chain.`);
       else if (fromWs !== recent)
@@ -456,7 +511,7 @@ export const checkMainnetEndpoints = async (input: EndpointCheckInput): Promise<
     }
     for (const pin of input.pins) {
       const want = deployHash.get(pin.address);
-      const data = await within(socket.first(FIRST_ACTION, { address: pin.address, offset: { height: pin.deployBlock } }), timeoutMs);
+      const data = await first(FIRST_ACTION, { address: pin.address, offset: { height: pin.deployBlock } });
       const tx = (data?.contractActions as { transaction?: { block?: { height?: unknown; hash?: unknown }; identifiers?: unknown } } | undefined)
         ?.transaction;
       const ids = Array.isArray(tx?.identifiers) ? tx.identifiers.map(norm) : [];
@@ -468,12 +523,6 @@ export const checkMainnetEndpoints = async (input: EndpointCheckInput): Promise<
     }
   } catch (e) {
     problems.push(`The indexer at INDEXER_WS_URL could not be asked (${why(e)}).`);
-  } finally {
-    try {
-      socket?.close();
-    } catch {
-      // closing is best effort
-    }
   }
 
   // 3. NODE_WS_URL: the same block as the indexer at a recent height, and the same first block.

@@ -31,12 +31,23 @@ about 2.5 million DUST events (our count, December 2026). `npm run check-endpoin
 
 **How long a sync from the start would take on such a limit.** Measured on 31 December 2026 with the
 sponsor's real wallet and real Ledger 9 events, against a stand-in that keeps the limits above, on
-one computer with no network in between: (measurement running; the figures are filled in before review).
+one computer with no network in between: it applied 11,860 events
+in the 21 minutes after the first few, at 1,200 requests a minute: about **550 a minute**. Each
+time it is cut off it waits, and the wait settles at two minutes. With no limit the same computer
+applied about 135 events a second. From those two figures:
 
-The wallet gets about half of what the limit allows, because it waits longer after each time it is
-cut off, up to two minutes, and does not shorten the wait again (wallet SDK 2.0.1, its own rule; we
-have not changed it). These are worked out from a short run, not from a full sync, and leave out
-shielded events, the network, and anything else on the same key. Take them as the least it takes.
+| Allowance a minute | 2.5 million DUST events |
+|---|---|
+| 300 | about 12 days |
+| 1,200 | about 3 days |
+| 3,000 | about 33 hours |
+| 6,000 | about 19 hours |
+
+Only the 1,200 row was run; the others are worked out from it. The wallet gets less than half of what
+the limit allows because it waits longer after each time it is cut off, up to two minutes, and does
+not shorten the wait again (wallet SDK 2.0.1, its own rule; we have not changed it). This was a
+short run, not a full sync, and it leaves out shielded events, the network, and anything else on
+the same key. Take the figures as the least it takes.
 
 **What was built for the move** (one pull request; none of it is deployed, and with no setting
 changed everything works as before):

@@ -218,6 +218,7 @@ with the same protection kept another way (`src/config.ts`, `src/endpoint-check.
   - `NODE_WS_URL`: the same block as the indexer at a recent height, and the same first block.
   
   Any wrong answer, or no answer within 20 seconds, and the sponsor stops, saying which.
+  Only a provider's limit for the minute being used up is waited out (a minute, three times at most).
 - `/sponsor/status` then says `"endpoints": "settings"`. On Blockfrost that line is absent.
 - To go back to Blockfrost, remove the three addresses.
 
