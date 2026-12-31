@@ -20,6 +20,7 @@
 
 import { holderKeyIfAny } from './holder';
 import { isObject, isString } from './json';
+import { joinCopies, same } from './kept-copy';
 
 const OUTBOX = 'veilcore.outbox.v1';
 const NAMES = 'veilcore.outbox-names.v1';
@@ -29,10 +30,23 @@ const SAMPLE_NUMBERS = 'veilcore.outbox-sample-numbers.v1';
 type PerHolder<T> = Record<string, Record<string, T>>;
 
 /**
- * What storage refused (full): what this page added or changed since, and what it let go, applied
- * over what storage holds at each read, so neither is lost from sight and another tab's writes stay.
+ * What storage refused (full): what this page added or changed since, and what it let go, joined
+ * with what storage holds at each read (kept-copy.ts; `base`: what storage held when it refused),
+ * so neither is lost from sight and another tab's writes stay.
  */
-const unsaved = new Map<string, { readonly set: PerHolder<unknown>; readonly removed: ReadonlySet<string> }>();
+type Unsaved = {
+  readonly set: PerHolder<unknown>;
+  readonly base: PerHolder<unknown>;
+  readonly removed: ReadonlySet<string>;
+};
+const unsaved = new Map<string, Unsaved>();
+
+/** Two values kept under one id: a record is joined, a map by delivery has both sides' entries. */
+const joinValues = (base: unknown, mine: unknown, theirs: unknown): unknown => {
+  if (!isObject(mine) || !isObject(theirs)) return mine;
+  if (isString(mine.id) && isString(theirs.id)) return joinCopies(isObject(base) ? base : undefined, mine, theirs);
+  return { ...theirs, ...mine };
+};
 
 const onDisk = <T>(storageKey: string): PerHolder<T> => {
   try {
@@ -48,7 +62,11 @@ const readAll = <T>(storageKey: string): PerHolder<T> => {
   const all = onDisk<T>(storageKey);
   const u = unsaved.get(storageKey);
   if (!u) return all;
-  for (const [h, m] of Object.entries(u.set)) all[h] = { ...all[h], ...(m as Record<string, T>) };
+  for (const [h, m] of Object.entries(u.set)) {
+    const there: Record<string, T> = isObject(all[h]) ? all[h] : {};
+    all[h] = there;
+    for (const [id, v] of Object.entries(m)) there[id] = joinValues(u.base[h]?.[id], v, there[id]) as T;
+  }
   for (const entry of u.removed) {
     const [h, id] = entry.split('\n');
     if (all[h]) delete all[h][id];
@@ -68,7 +86,7 @@ const writeAll = <T>(storageKey: string, all: PerHolder<T>): void => {
       for (const [id, v] of Object.entries(m)) if (!same(disk[h]?.[id], v)) (set[h] ??= {})[id] = v;
     for (const [h, m] of Object.entries(disk))
       for (const id of Object.keys(m)) if (!(all[h] && id in all[h])) removed.add(`${h}\n${id}`);
-    unsaved.set(storageKey, { set, removed });
+    unsaved.set(storageKey, { set, base: disk, removed });
   }
 };
 
@@ -100,7 +118,9 @@ export const moveHolderStores = (from: string, to: string): void => {
   for (const name of [DEVICE_ONLY_NAME, DEVICE_ONLY_BACKED_NAME, OUTBOX, NAMES, OFFER_KEYS, SAMPLE_NUMBERS]) {
     const all = readAll<unknown>(name);
     if (!(f in all)) continue;
-    const moved = { ...(isObject(all[f]) ? all[f] : {}), ...(isObject(all[t]) ? all[t] : {}) };
+    const moved: Record<string, unknown> = isObject(all[f]) ? { ...all[f] } : {};
+    for (const [id, v] of Object.entries(isObject(all[t]) ? all[t] : {}))
+      moved[id] = id in moved ? joinValues(undefined, v, moved[id]) : v;
     delete all[f];
     all[t] = moved;
     writeAll(name, all);
@@ -155,7 +175,10 @@ const purgeFromOutbox = (ids: readonly string[]): void => {
   const stored = mine<unknown>(OUTBOX);
   const hit = ids.filter((id) => id in stored);
   if (hit.length === 0) return;
-  for (const id of hit) delete stored[id];
+  for (const id of hit) {
+    delete stored[id];
+    seenWaiting.delete(id);
+  }
   setMine(OUTBOX, stored);
 };
 
@@ -169,8 +192,9 @@ export const purgeDeviceOnlyFromOutbox = (): void => purgeFromOutbox(Object.keys
 export const inOutbox = (id: string): boolean => id in outboxRecords();
 
 /**
- * Keep these records here until the registry has them (replacing any kept copy). Never a record
- * kept on this device only (below): this is the queue of what waits to be sent.
+ * Keep these records here until the registry has them, joined with any copy kept already
+ * (kept-copy.ts). Never a record kept on this device only (below): this is the queue of what waits
+ * to be sent.
  */
 /**
  * What a record is kept as here (records.ts sets it): never with the secrets of a record whose
@@ -188,95 +212,91 @@ export const putInOutbox = (records: readonly Record<string, unknown>[]): void =
   if (sendable.length === 0) return;
   const here = outboxRecords();
   for (const r of sendable)
-    if (isString(r.id)) {
-      const kept = scrub(withOtherTabs(r, here[r.id]));
-      here[r.id] = kept;
-      seen.set(r.id, kept);
-    }
+    if (isString(r.id)) here[r.id] = scrub(here[r.id] ? joinCopies(held.get(r.id), r, here[r.id]) : r);
   setMine(OUTBOX, here);
+  noteWaiting();
 };
 
-// ---- two tabs -------------------------------------------------------------------------------
-//
-// Every tab of this browser shares the queue, and each holds its own copy of the records. A tab
-// must never write its older copy over one another tab put here since, so each remembers the
-// copy it last wrote or took in (seen), and each record as its last load showed it (loaded).
+/**
+ * Each record as this page last held it in step with the queue or VeilCore: what tells a choice this
+ * page changed from one another tab did (kept-copy.ts, rule 2). Only ever the page's own copy.
+ */
+const held = new Map<string, Record<string, unknown>>();
+/** Ids this page has seen waiting in storage, which it hasn't taken out itself. */
+const seenWaiting = new Set<string>();
+/**
+ * Ids that waited in storage and are gone from it by another tab's doing: that tab's save landed, so
+ * VeilCore's copy may hold what this page's lacks. Never sent from here until VeilCore is read again
+ * (records.ts saveRecords); with it, the copy this page last held in step.
+ */
+const settledElsewhere = new Map<string, Record<string, unknown> | undefined>();
 
-const seen = new Map<string, Record<string, unknown>>();
-const loaded = new Map<string, Record<string, unknown>>();
+const waitingInStorage = (): Record<string, unknown> => {
+  const h = holderKeyIfAny()?.toLowerCase();
+  const all = h ? onDisk<unknown>(OUTBOX)[h] : undefined;
+  return isObject(all) ? all : {};
+};
+const noteWaiting = (): void => {
+  for (const id of Object.keys(waitingInStorage())) seenWaiting.add(id);
+};
 
-/** The records as a load just showed them. */
+/** The page shows these copies now, from this browser's storage. */
+export const noteHeld = (records: readonly Record<string, unknown>[]): void => {
+  for (const r of records) if (isString(r.id)) held.set(r.id, r);
+  noteWaiting();
+};
+
+/** The page shows these copies now, as VeilCore just sent them. */
 export const noteLoaded = (records: readonly Record<string, unknown>[]): void => {
-  loaded.clear();
-  for (const r of records) if (isString(r.id)) loaded.set(r.id, r);
+  for (const r of records) if (isString(r.id)) held.set(r.id, settledElsewhere.get(r.id) ?? r);
+  settledElsewhere.clear();
+  seenWaiting.clear();
+  noteWaiting();
 };
 
-/** This page has taken in this kept copy (records.ts mergeOutbox). */
-export const noteTaken = (id: string, kept: Record<string, unknown>): void => {
-  seen.set(id, kept);
-};
-
-/** Fields that only mean something together: a change to one is a change to all. */
-const TOGETHER = [['dnaFingerprint', 'dnaFileName', 'dnaPairedAt', 'dnaFileSha256', 'dnaResultId']];
-/** Lists and maps that only grow: what either tab added is kept. */
-const LISTS = new Set(['claims', 'twoClaims']);
-const MAPS = new Set(['sentTo', 'offerKeys', 'sampleNumbers']);
+/** Whether another tab settled this record since VeilCore was last read here: this page's copy isn't sent. */
+export const isSettledElsewhere = (id: string): boolean => settledElsewhere.has(id);
 
 /**
- * `mine`, with what another tab changed in the kept copy since this page last had it: a field this
- * page didn't change takes the kept copy's value; one both changed keeps this page's.
+ * Bring the page and the queue in step: each of these records that waits here is joined with its
+ * waiting copy (kept-copy.ts), and the result is both the page's and the queue's. Every save starts
+ * and ends with it (records.ts joinQueue), so what a tab adds is in the queue before it is sent, and
+ * no tab ever writes or sends a copy that lacks what another added. One another tab settled is put
+ * back only if this page has something of its own to add to it. `skip`: ids whose row at VeilCore
+ * stands as it is. The same list when nothing changed.
  */
-const withOtherTabs = (
-  mine: Record<string, unknown>,
-  theirs: Record<string, unknown> | undefined,
-): Record<string, unknown> => {
-  const id = mine.id as string;
-  if (!theirs || same(theirs, seen.get(id))) return mine;
-  const base = seen.get(id) ?? loaded.get(id) ?? {};
-  const out: Record<string, unknown> = { ...mine };
-  const grouped = new Set(TOGETHER.flat());
-  const groups = [
-    ...TOGETHER,
-    ...Object.keys({ ...mine, ...theirs })
-      .filter((k) => !grouped.has(k))
-      .map((k) => [k]),
-  ];
-  for (const keys of groups) {
-    const changedHere = keys.some((k) => !same(mine[k], base[k]));
-    const changedThere = keys.some((k) => !same(theirs[k], base[k]));
-    if (!changedThere) continue;
-    const [k] = keys;
-    if (!changedHere) {
-      for (const f of keys) {
-        if (theirs[f] === undefined) delete out[f];
-        else out[f] = theirs[f];
-      }
-    } else if (LISTS.has(k) && Array.isArray(mine[k]) && Array.isArray(theirs[k])) {
-      const have = new Set((mine[k] as unknown[]).map((x) => JSON.stringify(x)));
-      out[k] = [...(mine[k] as unknown[]), ...(theirs[k] as unknown[]).filter((x) => !have.has(JSON.stringify(x)))];
-    } else if (MAPS.has(k) && isObject(mine[k]) && isObject(theirs[k])) {
-      out[k] = { ...(theirs[k] as object), ...(mine[k] as object) };
-    }
-  }
-  return out;
-};
-
-/**
- * These records with what other tabs have put in their kept copies since: run before a save, so
- * what is sent has it. The same list when nothing did.
- */
-export const takeInOtherTabs = <T extends Record<string, unknown>>(records: T[]): T[] => {
+export const joinWaiting = <T extends Record<string, unknown>>(records: T[], skip: (id: string) => boolean): T[] => {
   const here = outboxRecords();
+  const stored = waitingInStorage();
+  const refused = unsaved.get(OUTBOX);
+  let write = refused !== undefined; // refused before: tried again, there may be room now
   let changed = false;
   const next = records.map((r) => {
-    const theirs = isString(r.id) ? here[r.id] : undefined;
-    if (!theirs || same(theirs, seen.get(r.id as string))) return r;
-    const merged = scrub(withOtherTabs(r, theirs)) as T;
-    seen.set(r.id as string, theirs);
-    if (same(merged, r)) return r;
-    changed = true;
-    return merged;
+    if (!isString(r.id) || skip(r.id)) return r;
+    const id = r.id;
+    if (seenWaiting.has(id) && !(id in stored) && !settledElsewhere.has(id)) {
+      const base = held.get(id);
+      settledElsewhere.set(id, base);
+      if (!(id in here) && base && !same(base, r)) {
+        here[id] = scrub(r);
+        write = true;
+      }
+    }
+    const waiting = here[id];
+    if (!waiting || waiting.recordFingerprint !== r.recordFingerprint) return r;
+    const joined = joinCopies(held.get(id), r, waiting) as T;
+    const keep = scrub(joined);
+    if (!same(keep, waiting)) {
+      here[id] = keep;
+      write = true;
+    }
+    const mine = same(joined, r) ? r : joined;
+    if (mine !== r) changed = true;
+    held.set(id, mine);
+    return mine;
   });
+  if (write) setMine(OUTBOX, here);
+  noteWaiting();
   return changed ? next : records;
 };
 
@@ -291,6 +311,7 @@ export const takeFromOutbox = (ids: readonly string[]): void => {
   const here = outboxRecords();
   let changed = false;
   for (const id of ids) {
+    seenWaiting.delete(id);
     if (id in here) {
       delete here[id];
       changed = true;
@@ -497,8 +518,6 @@ const withChanges = (
   for (const id of u.removed) delete out[id];
   return Object.assign(out, u.set);
 };
-
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * The list this page goes by: what storage holds now (whichever tab saved it), with this page's
