@@ -169,3 +169,28 @@ export const joinCopies = (base: Copy | undefined, mine: Copy, theirs: Copy): Co
   }
   return out;
 };
+
+/**
+ * A change made here to a record someone else's save got to first: what it added, on top of theirs.
+ * Where both changed the same thing that can only be one (the DNA report, the lab's signature, a
+ * note), theirs stays and `clash` says so: a copy already saved is never replaced unseen.
+ */
+export const joinOnto = (base: Copy | undefined, mine: Copy, theirs: Copy): { joined: Copy; clash: boolean } => {
+  const was = base ?? {};
+  const put: Copy = { ...mine };
+  const plain = Object.keys({ ...mine, ...theirs }).filter(
+    (k) =>
+      k !== 'rev' &&
+      ![SEALED, MADE_ONCE, LISTS, MAPS, ADDED].some((s) => s.has(k)) &&
+      ![REPORT, LAB, SHARING].some((g) => g.includes(k)),
+  );
+  let clash = false;
+  for (const keys of [REPORT, LAB, ...plain.map((k) => [k])]) {
+    const differs = (a: Copy, b: Copy) => keys.some((k) => !same(a[k], b[k]));
+    const newCall = keys === LAB && same(mine.labSignature, theirs.labSignature);
+    if (newCall || !differs(mine, was) || !differs(theirs, was) || !differs(mine, theirs)) continue;
+    take(put, theirs, keys);
+    clash = true;
+  }
+  return { joined: joinCopies(base, put, theirs), clash };
+};

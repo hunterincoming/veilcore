@@ -312,9 +312,12 @@ export const noteLoaded = (records: readonly Record<string, unknown>[]): void =>
 };
 
 /** VeilCore refused this page's copy as an older one: not sent again until VeilCore is read. */
-export const noteOlder = (id: string): void => {
-  if (!settledElsewhere.has(id)) settledElsewhere.set(id, held.get(id));
+export const noteOlder = (id: string, base: Record<string, unknown> | undefined): void => {
+  if (!settledElsewhere.has(id)) settledElsewhere.set(id, base);
 };
+
+/** The copy of this record the page last had in step with VeilCore or the queue. */
+export const heldCopy = (id: string): Record<string, unknown> | undefined => held.get(id);
 
 /** Whether another tab settled this record since VeilCore was last read here: this page's copy isn't sent. */
 export const isSettledElsewhere = (id: string): boolean => settledElsewhere.has(id);

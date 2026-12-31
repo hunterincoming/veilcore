@@ -37,7 +37,9 @@ const withoutMarks = (v: object): Record<string, unknown> =>
 /**
  * Item by item. Left out: when something was last backed up (a mark about the browser, not the
  * holder's data) and a record's empty licence list (createRecord's default, never saved). A
- * record's sealed copy of its own keys (`secrets`) is compared with the keys instead.
+ * record's sealed copy of its own keys (`secrets`) is compared with the keys instead. `rev` is this
+ * browser's note of which saved copy a record was built on, not part of it: the marks are compared
+ * (`revs`).
  */
 export const snapshotOf = (s: SnapshotSource): Record<string, string> => {
   const out: Record<string, string> = {};
@@ -48,7 +50,8 @@ export const snapshotOf = (s: SnapshotSource): Record<string, string> => {
     out[`keys ${k.recordId}`] = canon(withoutMarks(k));
   }
   for (const r of s.records) {
-    const { secrets, licenseIds, ...rest } = r as StrainRecord & { secrets?: { recordSecret?: string } };
+    const { secrets, licenseIds, rev: _rev, ...rest } = r as StrainRecord & { secrets?: { recordSecret?: string } };
+    void _rev;
     if (secrets && secrets.recordSecret !== keysById.get(r.id)?.recordSecret)
       out[`secrets ${r.id}`] = 'not the record’s keys';
     out[`record ${r.id}`] = canon({ ...rest, ...(licenseIds?.length ? { licenseIds } : {}) });

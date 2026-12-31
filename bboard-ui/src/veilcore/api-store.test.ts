@@ -1234,8 +1234,10 @@ describe('a change made back before the first save is answered', () => {
       const rejected: unknown[] = [];
       for (const r of JSON.parse(init!.body as string) as Row[]) {
         const held = rows.get(r.id);
-        if (held && (held.rev as number) > (r.rev as number))
-          rejected.push({ id: r.id, reason: 'older', code: 'older-copy', storedRev: held.rev });
+        // As the registry does (veilcore-api sealed.js): the same rev again only as the very same box.
+        const newer = held && (held.rev as number) > (r.rev as number);
+        if (newer || (held?.rev === r.rev && JSON.stringify(held?.sealed) !== JSON.stringify(r.sealed)))
+          rejected.push({ id: r.id, reason: 'older', code: 'older-copy', storedRev: held!.rev });
         else rows.set(r.id, r);
       }
       if (how === 'lost') throw new TypeError('Failed to fetch');
@@ -1272,6 +1274,7 @@ describe('a change made back before the first save is answered', () => {
     const hold = new Promise<void>((r) => (release = r));
     revRegistry((n) => (n === 2 ? hold : undefined));
     const { api } = await modules();
+    api.ROW_WAIT.ms = 50;
     const { orig, edit } = await copies('VEIL-BACK');
     await loadedWith(api, orig);
     const a = api.apiStore.save(RECORDS, [edit]); // its answer held
@@ -1283,8 +1286,8 @@ describe('a change made back before the first save is answered', () => {
     expect((await a).ok).toBe(true);
     expect(b).toMatchObject({ ok: true, accepted: ['VEIL-BACK'] });
     const revs = putsOf().map((p) => p.rev as number);
-    expect(revs).toHaveLength(3);
-    expect(revs[2]).toBeGreaterThan(revs[1]);
+    // Tried beside the change first, as no answer had come, then above it.
+    expect(revs).toEqual([1, 2, 2, 3]);
     expect(await api.isStoredAsIs(RECORDS, orig)).toBe(true);
     expect(await notesHeld('VEIL-BACK')).toBe('orig-copy');
   });
@@ -1298,7 +1301,8 @@ describe('a change made back before the first save is answered', () => {
     // The registry took the change; this page never heard.
     expect(await api.isStoredAsIs(RECORDS, orig)).toBe(false);
     expect(await api.apiStore.save(RECORDS, [orig])).toMatchObject({ ok: true, accepted: ['VEIL-LOST'] });
-    expect(putsOf()).toHaveLength(3);
+    // Refused beside the change, which the registry has, then taken above it.
+    expect(putsOf().map((p) => p.rev)).toEqual([1, 2, 2, 3]);
     expect(await notesHeld('VEIL-LOST')).toBe('orig-copy');
   });
 
@@ -1307,6 +1311,7 @@ describe('a change made back before the first save is answered', () => {
     const hold = new Promise<void>((r) => (release = r));
     revRegistry((n) => (n === 2 ? hold : undefined));
     const { api } = await modules();
+    api.ROW_WAIT.ms = 50;
     const { orig, edit } = await copies('VEIL-SAME');
     await api.apiStore.save(RECORDS, [orig]);
     const a = api.apiStore.save(RECORDS, [edit]);
@@ -1316,7 +1321,7 @@ describe('a change made back before the first save is answered', () => {
     await a;
     // Every save above is answered: the same copy again sends nothing.
     expect(await api.apiStore.save(RECORDS, [orig])).toMatchObject({ ok: true, accepted: [] });
-    expect(putsOf()).toHaveLength(3);
+    expect(putsOf()).toHaveLength(4);
   });
 
   it('a change refused as an older copy is answered: nothing is sent again for it', async () => {

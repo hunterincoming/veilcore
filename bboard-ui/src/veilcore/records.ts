@@ -110,6 +110,7 @@ import {
   noteHeld,
   noteLoaded,
   isSettledElsewhere,
+  heldCopy,
   noteOlder,
   discardFromOutbox,
   isDiscarded,
@@ -134,7 +135,7 @@ import { mirrorDatingQueue } from '../offline/dating-mirror';
 import { enT, type Translator } from '../i18n/translate';
 import type { AppKey } from '../i18n/app/en';
 import { originNotes, type Origin } from './origin-notes';
-import { joinCopies } from './kept-copy';
+import { joinCopies, joinOnto } from './kept-copy';
 import { hasOriginStep, originFromOffer, receivedOrigin } from './origin-travels';
 import { sampleNumbersOf } from './sample-number';
 
@@ -1537,14 +1538,19 @@ const saveAll = async (grantsToResend: readonly string[] = [], again = false): P
   // A lab's result added before copies were kept as copies: refused only because the lab holds
   // its proof code. Made a copy, said once (copiesMade), and saved again (asCopies).
   if (await asCopies(result.refused)) return saveAll(grantsToResend, again);
-  // VeilCore took another tab's save of a waiting record first, so this page's copy is the older one
-  // (refused as that, or not sent at all). What it added waits here: joined with VeilCore's copy
-  // (mergeOutbox) and sent once more.
-  const older = new Set(result.refused.filter((r) => r.words === OLDER_COPY_WORDS && inOutbox(r.id)).map((r) => r.id));
+  // VeilCore took another tab's save first, so this page's copy is the older one (refused as that, or
+  // not sent at all). Its additions go on top of VeilCore's copy (mergeOutbox, putOnTop) and are sent
+  // once more. Where both changed the same thing, VeilCore's stays and the refusal is said.
+  const older = new Set(
+    result.refused.filter((r) => r.words === OLDER_COPY_WORDS && (inOutbox(r.id) || behind.has(r.id))).map((r) => r.id),
+  );
   if (!again && (older.size > 0 || records.some((r) => isSettledElsewhere(r.id)))) {
     if (await refresh({ resave: false })) {
+      const clashes = new Set(putOnTop());
       const more = await saveAll(grantsToResend, true);
-      const first = result.refused.filter((r) => !older.has(r.id) && !more.refused.some((x) => x.id === r.id));
+      const first = result.refused.filter(
+        (r) => (!older.has(r.id) || clashes.has(r.id)) && !more.refused.some((x) => x.id === r.id),
+      );
       const both: SaveResult = {
         ...more,
         ok: more.ok && first.length === 0,
@@ -1554,7 +1560,9 @@ const saveAll = async (grantsToResend: readonly string[] = [], again = false): P
       if (first.length) reportSave('records', both);
       return both;
     }
+    keepBehind();
   }
+  behind.clear();
   reportSave('records', result);
   // Whatever waits in this browser for its locked copy is dated now (CONTRACT.md #38).
   void dateFirst(result.accepted ?? []);
@@ -1588,6 +1596,28 @@ const dropDiscarded = (): void => {
   }
   removedListeners.forEach((l) => l());
   notify();
+};
+
+/** Changes to saved records that VeilCore refused as older copies, until its copy is read (saveAll). */
+const behind = new Map<string, { base: Record<string, unknown> | undefined; mine: StrainRecord }>();
+/** VeilCore's copies are on the page: those changes on top of them. The ids where both changed the same thing. */
+const putOnTop = (): string[] => {
+  const clashes: string[] = [];
+  records = records.map((theirs) => {
+    const b = behind.get(theirs.id);
+    if (!b) return theirs;
+    const { joined, clash } = joinOnto(b.base, b.mine, theirs);
+    if (clash) clashes.push(theirs.id);
+    return joined as StrainRecord;
+  });
+  behind.clear();
+  return clashes;
+};
+/** VeilCore can't be read now: they wait in this browser like any change made with no connection. */
+const keepBehind = (): void => {
+  putInOutbox([...behind.values()].map((b) => b.mine));
+  for (const [id, b] of behind) noteOlder(id, b.base);
+  behind.clear();
 };
 
 /** The page's waiting records and the queue's, joined into one copy in both (outbox.ts joinWaiting). */
@@ -1749,12 +1779,16 @@ const settleOutbox = (result: SaveResult, sent: Record<string, Record<string, un
   const keep = new Set([
     ...(result.held ?? []),
     ...(transient ? (result.pending ?? []) : []),
-    // VeilCore holds a newer copy: what this one adds goes on top of it (saveAll).
-    ...result.refused.filter((r) => r.words === OLDER_COPY_WORDS).map((r) => r.id),
+    // VeilCore holds an earlier save of this page's own, its answer lost: this one goes on top of it.
+    ...result.refused.filter((r) => r.own).map((r) => r.id),
   ]);
-  // Someone else's: what this page changed is told from what it only hadn't seen yet by the copy it
-  // last had in step. This page's own, its answer lost: this copy has every change since.
-  for (const r of result.refused) if (r.words === OLDER_COPY_WORDS && !r.own) noteOlder(r.id);
+  // It holds another tab's or device's: a change to a record that wasn't waiting goes on top of that
+  // one once it is read (putOnTop). One that waits is in the queue already.
+  for (const r of result.refused) {
+    const mine = sentWith.get(result)?.find((x) => x.id === r.id);
+    if (r.words === OLDER_COPY_WORDS && !r.own && !(r.id in here) && mine)
+      behind.set(r.id, { base: heldCopy(r.id), mine });
+  }
   // As sent, not as shown: a read meanwhile can have put VeilCore's older copy on the page.
   putInOutbox((sentWith.get(result) ?? records).filter((r) => keep.has(r.id) && records.some((x) => x.id === r.id)));
   // Everything else that stays is in the queue already, with what was added to it since.

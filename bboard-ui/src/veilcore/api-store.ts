@@ -632,14 +632,19 @@ const publicRevs = new Map<string, number>();
  * this page's own, never "a newer copy" (round 3, L2). The same rev can be here more than once: a
  * save that failed takes no number (baseOf).
  */
-type Sent = { readonly rev: number; readonly hash: string };
+type Sent = { readonly rev: number; readonly hash: string; readonly item: Record<string, unknown> };
 const sentHere = new Map<string, Sent[]>();
-const noteSent = (rk: string, rev: number, hash: string): void => {
+const noteSent = (rk: string, rev: number, hash: string, item: Record<string, unknown>): void => {
   const were = (sentHere.get(rk) ?? []).filter((s) => s.rev !== rev || s.hash !== hash);
-  sentHere.set(rk, [...were.slice(-31), { rev, hash }]);
+  sentHere.set(rk, [...were.slice(-31), { rev, hash, item }]);
 };
 /** What the registry took from this page for each row, by rev: a copy that has it all is built on it. */
 const takenHere = new Map<string, Map<number, Record<string, unknown>>>();
+const noteTaken = (kind: RowKind, id: string, rev: number, item: Record<string, unknown>): void => {
+  const rk = revKey(kind, id);
+  // The latest few: a copy changed here meanwhile is at most a few saves behind.
+  takenHere.set(rk, new Map([...(takenHere.get(rk) ?? []), [rev, item] as const].slice(-8)));
+};
 /**
  * A row the holder's copy here is to replace although it wasn't built on the registry's (an older
  * copy the registry sent, a locked row put back from a file): its save goes above this rev.
@@ -1125,11 +1130,38 @@ type Sealed =
       readonly state: Loaded | undefined;
     };
 
-const sealAndSave = async (key: string, value: readonly unknown[], k: string): Promise<SaveResult> => {
+const sealAndSave = async (key: string, value: readonly unknown[], k: string, again = false): Promise<SaveResult> => {
   const kind = kindFor(key);
   const sealed = await inTurn(kind, () => sealForSave(kind, value));
   if ('done' in sealed) return sealed.done;
-  return sent(kind, sealed, sendSealed(key, kind, k, sealed));
+  const result = await sent(kind, sealed, sendSealed(key, kind, k, sealed));
+  // Refused only because an earlier save of this page's own is there, its answer lost, and this copy
+  // has all of it: straight on top of it.
+  const onTop = again
+    ? []
+    : sealed.pending.filter(
+        (p) =>
+          result.refused.some((r) => r.own && r.id === p.id) &&
+          (kind === 'licenses' ||
+            [...(takenHere.get(revKey(kind, p.id))?.values() ?? [])].every((t) => hasAllOf(p.item, t))),
+      );
+  if (onTop.length === 0) return result;
+  const ids = new Set(onTop.map((p) => p.id));
+  const more = await sealAndSave(
+    key,
+    onTop.map((p) => p.item),
+    k,
+    true,
+  );
+  const refused = [...result.refused.filter((r) => !ids.has(r.id)), ...more.refused];
+  return {
+    ...more,
+    ok: refused.length === 0 && more.ok,
+    refused,
+    pending: [...new Set([...(result.pending ?? []), ...(more.pending ?? [])])],
+    accepted: [...(result.accepted ?? []), ...(more.accepted ?? [])],
+    revs: { ...result.revs, ...more.revs },
+  };
 };
 /** Marks the save's rows as on their way until it is answered. */
 const sent = (
@@ -1225,7 +1257,7 @@ const sealForSave = async (kind: RowKind, value: readonly unknown[]): Promise<Se
     await earlierAnswered(rk);
     if (unchanged()) continue;
     const rev = baseOf(kind, id, item) + 1;
-    noteSent(rk, rev, hash);
+    noteSent(rk, rev, hash, item);
     const plain = { ...part, rev };
     if (sealedSizeOf(plain) > SEALED_MAX_BYTES) {
       refused.push({ id, reason: TOO_LARGE_REASON, words: 'app.sealed.refuse.tooLarge' });
@@ -1343,8 +1375,19 @@ const sendSealed = async (
           typeof r.storedRev === 'number' && Number.isSafeInteger(r.storedRev) ? r.storedRev : undefined;
         // The copy the registry holds may be this page's own: one whose answer was lost. The same
         // contents: saved, then. Others: what was sent now goes again, on top of them (`own`).
-        const ours = (sentHere.get(revKey(kind, r.id)) ?? []).filter((x) => x.rev === storedRev).map((x) => x.hash);
-        const there = ours.length ? await registryHolds(kind, k, r.id, ours) : undefined;
+        const ours = (sentHere.get(revKey(kind, r.id)) ?? []).filter((x) => x.rev === storedRev);
+        const there = ours.length
+          ? await registryHolds(
+              kind,
+              k,
+              r.id,
+              ours.map((x) => x.hash),
+            )
+          : undefined;
+        if (there !== undefined) {
+          noteTaken(kind, r.id, storedRev!, ours.find((x) => x.hash === there)!.item);
+          lastSealed.set(revKey(kind, r.id), { hash: there, rev: storedRev! });
+        }
         if (there !== undefined && there === pending.find((p) => p.id === r.id)?.hash) {
           alreadyThere.set(r.id, storedRev!);
           continue;
@@ -1356,8 +1399,6 @@ const sendSealed = async (
           words: 'app.sealed.refuse.olderCopy',
           ...(there !== undefined ? { own: true as const } : {}),
         });
-        if (there !== undefined && kind === 'licenses')
-          lastSealed.set(revKey(kind, r.id), { hash: there, rev: storedRev! });
         continue;
       }
       // A record is corrected once: another tab or device saved a correction of it first.
@@ -1432,10 +1473,8 @@ const sendSealed = async (
   for (const p of pending) answered(revKey(kind, p.id), p.rev);
   raiseRevs(accepted.map((p) => [kind, p.id, p.rev] as const));
   for (const p of accepted) {
-    const rk = revKey(kind, p.id);
-    // The latest few: a copy changed here meanwhile is at most a few saves behind.
-    takenHere.set(rk, new Map([...(takenHere.get(rk) ?? []), [p.rev, p.item] as const].slice(-8)));
-    replaceAbove.delete(rk);
+    noteTaken(kind, p.id, p.rev, p.item);
+    replaceAbove.delete(revKey(kind, p.id));
   }
   if (accepted.length) markVaultSealed();
   if (state) {

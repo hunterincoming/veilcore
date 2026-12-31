@@ -341,7 +341,7 @@ describe('a record is corrected once', () => {
     expect(await A.run(() => A.m.records.SAVES_WAIT.ms)).toBe(300);
   });
 
-  it('the registry keeps a record’s link to its correction for good (code "supersededby-locked"): said, and read again', async () => {
+  it('the registry keeps a record’s link to its correction for good (code "supersededby-locked"): a stale device’s report goes on top of it', async () => {
     const { A, rec, backup } = await saved();
     reg.misbehave.lockSupersededBy = true;
     // A stale device still holds the record as it was before another device corrected it.
@@ -351,10 +351,11 @@ describe('a record is corrected once', () => {
     await P.run(() => P.m.records.pairDna(rec.id, 'ab'.repeat(32), 'report.txt'));
     await new Promise((r) => setTimeout(r, 300));
     expect(rows().find((r) => r.id === rec.id)?.supersededBy).toBe(c.ok);
-    const problem = await P.run(() => P.m.saveStatus.saveProblemNow());
-    const said = JSON.stringify(problem);
-    // Refused for one of the registry's two reasons for a stale copy (this one, or older-copy).
-    expect(said).toMatch(/supersededByLocked|olderCopy|corrected already|newer copy/);
+    // Refused as an older copy, read again, and the report saved on top of it with the link kept:
+    // nothing was lost, so nothing is said.
+    expect(await P.run(() => P.m.saveStatus.saveProblemNow())).toBeNull();
+    await A.run(() => A.m.records.hydrate());
+    expect(await A.run(() => A.m.records.getRecord(rec.id)?.dnaFileName)).toBe('report.txt');
     // Read again: P now shows the record corrected, with its latest version.
     expect(await P.run(() => P.m.records.getRecord(rec.id)?.supersededBy)).toBe(c.ok);
   });

@@ -270,6 +270,145 @@ describe('two tabs add to the same waiting record', () => {
   });
 });
 
+const share = (b: Browser, id: string, keys: string[]) =>
+  b.run(async () => {
+    const { saveGrant, disclosureFrom } = b.m.disclosure;
+    const out = await saveGrant(b.m.records.getRecord(id)!, disclosureFrom(keys));
+    await settle(120);
+    return 'error' in out ? out.error : 'ok';
+  });
+const said = (b: Browser) =>
+  b.run(() => (b.m.saveStatus.saveProblemNow()?.refused ?? []).map((r) => [r.id, r.words ?? r.reason]));
+
+describe('a copy built on an older one never replaces a newer one', () => {
+  for (const tries of [1, 4])
+    it(`${String(tries)} tries with no signal in one tab, the other saved a claim and a report meanwhile`, async () => {
+      const one = await start();
+      const id = await make(one, 'Saved');
+      const two = await tab('two');
+      await addClaim(one, id, 1);
+      await report(one, id);
+      net.down = true;
+      await addClaim(two, id, 2);
+      for (let i = 1; i < tries; i++) await make(two, `Offline ${String(i)}`);
+      net.down = false;
+      await make(two, 'Back'); // saved before anything is read
+      expect(await said(two)).toEqual([]);
+      const end = await inTheEnd(id, two, one);
+      expect(slots(end)).toEqual([1, 2]);
+      expect(end.dnaFileName).toBe('report.vcf');
+    });
+
+  it('the number a save takes goes up only when one was taken', async () => {
+    const one = await start();
+    const id = await make(one, 'Saved');
+    const rev = () => (reg.records.get(id) as { rev?: number }).rev;
+    expect(rev()).toBe(1);
+    net.down = true;
+    for (let i = 1; i < 5; i++) await addClaim(one, id, i);
+    net.down = false;
+    await make(one, 'Back');
+    expect(rev()).toBe(2);
+  });
+
+  it('a saved record: both tabs add claims, all are there; both save a report, the saved one stays and it is said', async () => {
+    const one = await start();
+    const id = await make(one, 'Saved');
+    const two = await tab('two');
+    await addClaim(one, id, 1);
+    await addClaim(two, id, 2);
+    expect(await said(two)).toEqual([]);
+    await report(one, id, 'one.vcf');
+    await report(two, id, 'two.vcf', 'cd'.repeat(32));
+    expect(await said(two)).toEqual([[id, 'app.sealed.refuse.olderCopy']]);
+    const end = await inTheEnd(id, one, two);
+    expect(slots(end)).toEqual([1, 2]);
+    expect(end.dnaFileName).toBe('one.vcf');
+  });
+});
+
+describe('sharing stopped in one place is never started again from another', () => {
+  it('an older tab adds a claim with no signal, and is reloaded', async () => {
+    const one = await start();
+    const id = await make(one, 'Saved');
+    expect(await share(one, id, ['name'])).toBe('ok');
+    const two = await tab('two');
+    expect(await share(one, id, [])).toBe('ok');
+    net.down = true;
+    await addClaim(two, id, 1);
+    net.down = false;
+    const end = await inTheEnd(id, await tab('two again'));
+    expect(end.grant).toEqual([]);
+    expect(slots(end)).toEqual([1]);
+  });
+
+  it('started again afterwards, it stays started', async () => {
+    const one = await start();
+    const id = await make(one, 'Saved');
+    await share(one, id, ['name']);
+    await share(one, id, []);
+    const two = await tab('two');
+    expect(await share(one, id, ['name'])).toBe('ok');
+    net.down = true;
+    await addClaim(two, id, 1);
+    net.down = false;
+    const end = await inTheEnd(id, await tab('two again'), one);
+    expect(end.grant).toEqual(['name']);
+    expect(slots(end)).toEqual([1]);
+  });
+
+  it('a choice that couldn’t be stored is said, and not sent later', async () => {
+    const one = await start();
+    const id = await make(one, 'Saved');
+    net.down = true;
+    expect(await share(one, id, ['name'])).toBe('could not reach the registry');
+    const end = await inTheEnd(id, one);
+    expect(end.grant ?? []).toEqual([]);
+  });
+});
+
+describe('what storage or the holder let go of', () => {
+  it('storage refused to take a sent copy out; what another tab added to it since stays', async () => {
+    const one = await start();
+    const id = await make(one, 'Waiting', true);
+    const two = await tab('two');
+    reg.misbehave.rejectIds.clear();
+    stores.get('A')!.throwOnSet = true;
+    await make(one, 'While full'); // VeilCore takes both; the queue can't be written
+    stores.get('A')!.throwOnSet = false;
+    net.down = true;
+    await addClaim(two, id, 2);
+    await make(one, 'Room again');
+    expect(slots(await queued(two, id))).toEqual([2]);
+    expect(slots(await inTheEnd(id, two, one))).toEqual([2]);
+  });
+
+  it('discarded in one tab: gone for good, as was said; the other tab says so, and no copy comes back without its key', async () => {
+    net.down = true;
+    const one = await start();
+    const id = await make(one, 'Let go');
+    const two = await tab('two');
+    net.down = false;
+    const put = globalThis.fetch as Fetch;
+    vi.stubGlobal('fetch', (u: string, i?: RequestInit) =>
+      i?.method === 'PUT' ? Promise.reject(new TypeError('offline')) : put(u, i),
+    );
+    await reload(one);
+    expect(await one.run(() => one.m.records.discardUnsaved(id, 'discard'))).toBe('ok');
+    vi.stubGlobal('fetch', put);
+    await two.run(async () => {
+      two.m.records.addClaim(id, claim(1));
+      await settle(150);
+    });
+    expect(two.m.records.getRecord(id)).toBeUndefined();
+    expect(two.m.records.removedAsDeletedCount()).toBe(1);
+    await make(two, 'Another');
+    expect(reg.records.get(id)).toBeUndefined();
+    const again = await tab('again');
+    expect(again.m.records.getRecord(id)).toBeUndefined();
+  });
+});
+
 describe('joining two copies', () => {
   const r = (over: object = {}) => ({ id: 'VEIL-1', recordFingerprint: 'f', nonce: 'n', ...over });
 
