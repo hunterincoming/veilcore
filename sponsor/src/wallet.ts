@@ -295,7 +295,7 @@ export class FacadeWallet implements PayingWallet {
   /** Tests only: a wallet around a stand-in facade, with no keys and no network. */
   static forTests(
     facade: unknown,
-    opts: { restored?: boolean; stateDir?: string; chainEra?: Era; network?: string; preflight?: typeof preflight } = {},
+    opts: { restored?: boolean; stateDir?: string; chainEra?: Era; network?: string; preflight?: typeof preflight; syncOnly?: boolean } = {},
   ): FacadeWallet {
     return new FacadeWallet(
       facade as WalletFacade,
@@ -310,6 +310,7 @@ export class FacadeWallet implements PayingWallet {
       opts.chainEra,
       opts.network ?? 'test',
       opts.preflight ?? (() => ({ ok: 'skipped', facts: { circuits: [], dustSpends: 0, dustPaid: 0n }, why: 'test' })),
+      opts.syncOnly ?? false,
     );
   }
 
@@ -479,14 +480,17 @@ export class FacadeWallet implements PayingWallet {
    * (preprod, 10-11 Oct 2026). Set it aside (kept, renamed) and exit, so the platform
    * restarts the service and it syncs from the start. Exactly once: a run that started
    * from the start has no saved progress to blame, and restarting it again would only loop,
-   * so it is reported instead (log and the status page) for the operator.
+   * so it is reported instead (log and the status page) for the operator. A sync-only sponsor
+   * (SPONSOR_SYNC_ONLY) only ever reports it.
    */
   checkStall(exit: (code: number) => void = (c) => process.exit(c)): void {
     if (!this.stall.stalled()) {
       this.stallWarned = false;
       return;
     }
-    if (this.restored) {
+    // A sync-only sponsor may be days into a sync on a small allowance, and nothing waits on it: a
+    // provider's bad half hour must not throw that away. It is reported, and the operator decides.
+    if (this.restored && !this.syncOnly) {
       if (this.saveTimer) clearInterval(this.saveTimer); // never write the stuck state back
       if (this.stallTimer) clearInterval(this.stallTimer);
       const kept = this.progress.setAside();
@@ -499,7 +503,7 @@ export class FacadeWallet implements PayingWallet {
     }
     if (!this.stallWarned) {
       this.stallWarned = true;
-      log('error', 'wallet: sync stalled from the start; check the indexer (Blockfrost) and the deploy log', {
+      log('error', this.syncOnly ? 'wallet: sync stalled; saved progress is kept; check the indexer and the deploy log' : 'wallet: sync stalled from the start; check the indexer (Blockfrost) and the deploy log', {
         minutesStill: this.stall.minutesStill(),
       });
     }

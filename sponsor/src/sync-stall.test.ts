@@ -63,7 +63,7 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
     vi.doUnmock('./log.js');
   });
 
-  const setup = async (restored: boolean) => {
+  const setup = async (restored: boolean, syncOnly = false) => {
     vi.useFakeTimers();
     const logged: { level: string; msg: string; fields?: Record<string, unknown> }[] = [];
     vi.doMock('./log.js', () => ({
@@ -80,7 +80,7 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
       stop: () => Promise.resolve(),
     };
     const dir = mkdtempSync(join(tmpdir(), 'sponsor-stall-'));
-    const w = FacadeWallet.forTests(facade, { restored, stateDir: dir });
+    const w = FacadeWallet.forTests(facade, { restored, stateDir: dir, syncOnly });
     await w.start();
     const facadeState = (applied: bigint, tip: bigint) => ({
       // Wallet SDK 2: each wallet's state carries its progress directly.
@@ -128,6 +128,23 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
     }
     expect(exit).not.toHaveBeenCalled();
     expect(logged.filter((l) => l.msg.includes('stalled from the start'))).toHaveLength(1);
+    await w.stop();
+  });
+
+  it('a sync-only sponsor keeps its saved progress through a provider’s outage, and reports it', async () => {
+    const { w, states, facadeState, logged, dir } = await setup(true, true);
+    await w.saveProgress();
+    const files = readdirSync(dir);
+    const exit = vi.fn();
+    for (let m = 0; m <= 90; m++) {
+      states.next(facadeState(500n, 900n + BigInt(m)));
+      vi.advanceTimersByTime(60_000);
+      w.checkStall(exit);
+    }
+    expect(exit).not.toHaveBeenCalled();
+    expect(w.syncStalled()).toBe(true);
+    expect(readdirSync(dir)).toEqual(files);
+    expect(logged.filter((l) => l.msg.includes('saved progress is kept'))).toHaveLength(1);
     await w.stop();
   });
 

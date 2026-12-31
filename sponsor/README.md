@@ -270,7 +270,9 @@ do it while the first one keeps working:
 - Same `SPONSOR_SEED`, its own service and its own volume. **Add `SPONSOR_SYNC_ONLY=1` before
   the seed.**
 - `/sponsor/status` says `"syncOnly": true` and, under `syncProgress`, how far each part is. A site
-  deploy refuses a sponsor in this mode. `/sponsor/alerts` only reports `sync-stalled`.
+  deploy refuses a sponsor in this mode. `/sponsor/alerts` only reports `sync-stalled`, and its saved
+  progress is kept through an outage (a full sponsor sets it aside after 30 minutes without
+  movement and syncs from the start).
 
 **One paying sponsor per wallet.** Two would spend the same coins, each with its own daily budget.
 `STATE_DIR` remembers what it is for (`instance.json`, `src/instance-role.ts`):
