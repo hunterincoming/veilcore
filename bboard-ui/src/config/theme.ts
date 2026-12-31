@@ -474,6 +474,12 @@ const shared: ThemeOptions = {
  */
 export const lightTheme = createTheme({ ...shared, palette: muiPalette(paperRoles, 'light') });
 
+/**
+ * The night whatever the device's setting: Ask's sheet over the public pages, with the night's
+ * colour variables (ask/PublicAskSheet.tsx). Made when that sheet is, not with the first page.
+ */
+export const makeNightTheme = (): Theme => createTheme({ ...shared, palette: muiPalette(appNight, 'dark') });
+
 const DARK_MEDIA = '@media (prefers-color-scheme: dark)';
 const DARK_SCREEN = '@media screen and (prefers-color-scheme: dark)';
 /** `{ '@media (prefers-color-scheme: dark)': x }` anywhere in a style object, on screens only. */

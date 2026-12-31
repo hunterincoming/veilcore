@@ -14,6 +14,7 @@ import {
   Link,
   Stack,
   TextField,
+  ThemeProvider,
   Typography,
   useMediaQuery,
   useTheme,
@@ -21,12 +22,33 @@ import {
 import CloseIcon from '@mui/icons-material/Close';
 import { Link as RouterLink } from 'react-router-dom';
 import { useI18n } from '../../i18n';
+import { makeNightTheme } from '../../config/theme';
+import { appNight, vcVars } from '../../config/tokens';
 import { PUBLIC_ANSWERS, PUBLIC_CHIPS, QUESTION_MAX_CHARS, publicAnswer } from '../../ask/public-answers';
 import { hasRecordsHere } from '../site/returning';
 
 const linkSx = { display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'inherit' } as const;
 
-export default function PublicAskSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+type Props = { open: boolean; onClose: () => void };
+
+const nightTheme = makeNightTheme();
+const nightVars = vcVars(appNight);
+
+/**
+ * The public pages (SiteShell.tsx, `.vcm`) are always the night, but their header has the light
+ * theme and none of the app's colours: the sheet brings the night's. The check pages have the
+ * app's own already, by the device's light or dark setting.
+ */
+export default function PublicAskSheet(props: Props) {
+  if (!document.querySelector('.vcm')) return <Sheet {...props} />;
+  return (
+    <ThemeProvider theme={nightTheme}>
+      <Sheet {...props} vars={nightVars} />
+    </ThemeProvider>
+  );
+}
+
+function Sheet({ open, onClose, vars }: Props & { vars?: Record<string, string> }) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
   const { t, lang } = useI18n();
@@ -48,6 +70,7 @@ export default function PublicAskSheet({ open, onClose }: { open: boolean; onClo
       anchor={phone ? 'bottom' : 'right'}
       open={open}
       onClose={onClose}
+      sx={vars}
       slotProps={{
         transition: {
           onExited: () => {
