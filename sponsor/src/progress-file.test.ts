@@ -122,6 +122,24 @@ describe('one file for each indexer', { timeout: 120_000 }, () => {
     expect(own.stats.dustFrom[0]).toBe(297);
   });
 
+  it('set aside at the start (made before the Ledger 9 fork): the new sync is saved in that same run', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'veilcore-progress-'));
+    const p = await provider();
+    const on = async (chainEra: 'v8' | 'v9') => {
+      wallet = await FacadeWallet.build(SEED, { network: 'undeployed', indexer: p.indexer, indexerWS: p.indexerWS, nodeWS: p.nodeWS, proofServer: 'http://127.0.0.1:9', stateDir: dir, chainEra });
+      await wallet.start();
+    };
+    await on('v8');
+    await wallet!.saveProgress();
+    await wallet!.stop();
+    await on('v9');
+    expect(files(OWN)).toHaveLength(0);
+    expect(readdirSync(dir).filter((f) => f.includes('.stalled-'))).toHaveLength(1);
+    await until(() => applied() === dust[149].id);
+    await wallet!.saveProgress();
+    expect(files(OWN)).toHaveLength(1);
+  });
+
   it('moved aside by hand while the sponsor runs: its last save does not bring it back, and the next start is from the start', async () => {
     dir = mkdtempSync(join(tmpdir(), 'veilcore-progress-'));
     const p = await provider();
@@ -191,6 +209,15 @@ describe('is the saved place to blame? (asked of the indexer when a sync stands 
     expect(await ask(await provider({ highestTransactionId: 50 }), 'unshieldedTransactions', 80)).toBe(true);
     expect(await ask(await provider({ highestTransactionId: 50, ...behind }), 'unshieldedTransactions', 80)).toBe(false);
     expect(await ask(await provider({ highestTransactionId: 50 }), 'unshieldedTransactions', 50)).toBe(false);
+  });
+
+  it('unshielded: the indexer says its highest number first, and the transactions after it are waited for', async () => {
+    // The order and the numbers mainnet's indexer answered with on 1 January 2027.
+    const live = { highestTransactionId: 3922726, transactionIds: [3921971, 3922386, 3922726] };
+    expect(await ask(await provider(live), 'unshieldedTransactions', 3921971)).toBe(true);
+    expect(await ask(await provider(live), 'unshieldedTransactions', 3922726)).toBe(false);
+    // It knows of a later one and does not send it: the provider, not the saved place.
+    expect(await ask(await provider({ highestTransactionId: 3922726 }), 'unshieldedTransactions', 3921971)).toBe(false);
   });
 });
 

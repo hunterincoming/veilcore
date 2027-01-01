@@ -125,6 +125,8 @@ export type ProviderConfig = {
   readonly eventsPerDay?: number;
   /** The highest transaction number the indexer has for any address. */
   readonly highestTransactionId?: number;
+  /** The address's transactions: sent after the highest number, as the real indexer does. */
+  readonly transactionIds?: readonly number[];
   /** How old its latest block is: an indexer that has fallen behind. */
   readonly blockAgeMs?: number;
   readonly windowMs?: number;
@@ -311,14 +313,12 @@ export const startProvider = async (cfg: ProviderConfig): Promise<Provider> => {
         return push(m.id, cfg.dust ?? [], 'dustLedgerEvents', from);
       }
       if (/\bzswapLedgerEvents\b/.test(query)) return push(m.id, cfg.zswap ?? [], 'zswapLedgerEvents', from);
-      if (/\bunshieldedTransactions\b/.test(query))
-        return ws.send(
-          JSON.stringify({
-            type: 'next',
-            id: m.id,
-            payload: { data: { unshieldedTransactions: { type: 'UnshieldedTransactionsProgress', highestTransactionId: cfg.highestTransactionId ?? 0, protocolVersion: 2_001_000 } } },
-          }),
-        );
+      if (/\bunshieldedTransactions\b/.test(query)) {
+        const next = (x: object) => ws.send(JSON.stringify({ type: 'next', id: m.id, payload: { data: { unshieldedTransactions: x } } }));
+        next({ type: 'UnshieldedTransactionsProgress', highestTransactionId: cfg.highestTransactionId ?? 0, protocolVersion: 2_001_000 });
+        for (const id of cfg.transactionIds ?? []) if (id >= Number(variables.transactionId ?? 0)) next({ type: 'UnshieldedTransaction', transaction: { id } });
+        return;
+      }
       ws.send(JSON.stringify({ type: 'next', id: m.id, payload: answer(query, variables) }));
       ws.send(JSON.stringify({ type: 'complete', id: m.id }));
     });

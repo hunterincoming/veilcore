@@ -238,6 +238,7 @@ class ProgressFile {
     const to = `${this.path}.stalled-${now}`;
     try {
       renameSync(this.path, to);
+      this.had = false; // moved by us: a sync from the start in this same run is saved
       return to;
     } catch {
       return undefined;
