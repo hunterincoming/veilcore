@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { indexerName, isBuiltInIndexer } from './config.js';
 import { dustEvents, madeUpKey, startProvider, type LedgerEvent, type Provider, type ProviderConfig } from './test-provider.js';
-import { FacadeWallet, indexerId } from './wallet.js';
+import { askIndexer, FacadeWallet, indexerId, type Blames } from './wallet.js';
 
 const SEED = '07'.repeat(32);
 let dust: LedgerEvent[];
@@ -143,6 +143,39 @@ const minutesLater = async (w: FacadeWallet, minutes: number): Promise<number | 
   return code;
 };
 
+describe('is the saved place to blame? (asked of the indexer when a sync stands still)', { timeout: 60_000 }, () => {
+  const ask = (p: Provider, list: 'dustLedgerEvents' | 'unshieldedTransactions', applied: number) => askIndexer(p.indexer, p.indexerWS, 'mn_addr_undeployed1test', 500)(list, BigInt(applied));
+  const last = () => dust[149].id;
+  const behind = { blockAgeMs: 3_600_000 };
+
+  it('events beyond it: yes, also when the provider’s limit is reached right after', async () => {
+    expect(await ask(await provider(), 'dustLedgerEvents', dust[99].id)).toBe(true);
+    // connection_init, subscribe, the event at the place and the one after it: four, and the limit is there.
+    const p = await provider({ perMinute: 3 });
+    expect(await ask(p, 'dustLedgerEvents', dust[99].id)).toBe(true);
+  });
+
+  it('a limit reached before it can tell: no answer, and what was found before still counts', async () => {
+    expect(await ask(await provider({ perMinute: 1 }), 'dustLedgerEvents', dust[99].id)).toBeUndefined();
+    expect(await ask(await provider({ perMinute: 1 }), 'unshieldedTransactions', 50)).toBeUndefined();
+  });
+
+  it('a place past the end of the list: yes, if the indexer follows the chain; no, if it has only fallen behind', async () => {
+    expect(await ask(await provider(), 'dustLedgerEvents', last() + 500)).toBe(true);
+    expect(await ask(await provider(behind), 'dustLedgerEvents', last() + 500)).toBe(false);
+  });
+
+  it('a place at the end: no', async () => {
+    expect(await ask(await provider(), 'dustLedgerEvents', last())).toBe(false);
+  });
+
+  it('the unshielded part is asked about too', async () => {
+    expect(await ask(await provider({ highestTransactionId: 50 }), 'unshieldedTransactions', 80)).toBe(true);
+    expect(await ask(await provider({ highestTransactionId: 50, ...behind }), 'unshieldedTransactions', 80)).toBe(false);
+    expect(await ask(await provider({ highestTransactionId: 50 }), 'unshieldedTransactions', 50)).toBe(false);
+  });
+});
+
 describe('a sync that stands still', { timeout: 120_000 }, () => {
   const half = async () => {
     dir = mkdtempSync(join(tmpdir(), 'veilcore-progress-'));
@@ -184,5 +217,21 @@ describe('a sync that stands still', { timeout: 120_000 }, () => {
     for (const f of readdirSync(dir).filter((x) => x.includes('.stalled-'))) copyFileSync(join(dir, f), join(dir, f.replace(/-[0-9a-f]{12}\.bin/, `-${indexerId(again.indexer)}.bin`)));
     await syncTo(again, dust[149].id + 1, { carryProgress: true });
     expect(again.stats.dustFrom[0]).toBeNull();
+  });
+
+  it('a place past the end of the provider’s list: the progress is set aside too', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'veilcore-progress-'));
+    await syncTo(await provider(), dust[149].id, { builtIn: true });
+    const p = await provider({ dust: dust.slice(0, 100) });
+    const w = await start(p, { carryProgress: true });
+    // The indexer stays silent there; the real question waits 20 seconds for it.
+    (w as unknown as { blames: Blames }).blames = askIndexer(p.indexer, p.indexerWS, 'mn_addr_undeployed1test', 300);
+    await new Promise((r) => setTimeout(r, 1_500));
+    await w.saveProgress();
+    expect(await minutesLater(w, 60)).toBe(1);
+    expect(readdirSync(dir).filter((f) => f.includes('.stalled-'))).toHaveLength(1);
+    expect(files(FIRST)).toHaveLength(1);
+    wallet = undefined;
+    await w.facade.stop();
   });
 });

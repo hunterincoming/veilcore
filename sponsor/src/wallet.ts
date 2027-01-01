@@ -47,7 +47,8 @@ import type { SealedTx } from './policy.js';
 import { NotSentError, type PayingWallet } from './sponsor.js';
 import { log } from './log.js';
 import { indexerName, isBuiltInIndexer } from './config.js';
-import { readEvents, type EventList } from './event-reader.js';
+import { Limited, readEvents, readUnshielded, type EventList } from './event-reader.js';
+import { createUpstreamCheck } from './upstream-check.js';
 import { describeError, errorChain, type ErrorLink } from './error-chain.js';
 import { preflight, type Preflight, type TxFacts } from './preflight.js';
 import { StallTracker, type SyncPart } from './sync-stall.js';
@@ -256,21 +257,42 @@ export type WalletEndpoints = {
   readonly carryProgress?: boolean;
 };
 
+/** A part of the wallet's sync, as its indexer names it. */
+export type SyncList = EventList | 'unshieldedTransactions';
+
 /**
- * Is the indexer delivering events beyond `applied`? Asked when nothing has been applied for 30
- * minutes, to tell progress the wallet can't use from a provider that has gone quiet.
+ * Is the saved place to blame for a sync that stands still? Asked when nothing has been applied
+ * for 30 minutes, to tell progress the wallet can't use from a provider that has gone quiet. Yes:
+ *   - the indexer delivers something beyond `applied`, which the wallet then did not apply (also
+ *     when it does so and only then says its limit is reached); or
+ *   - `applied` is past the end of the indexer's whole list, and the indexer is following the
+ *     chain: it will never deliver from there. (One that has fallen behind is only late.)
+ * Undefined: its limit was reached before it could tell.
  */
-export type Delivering = (list: EventList, applied: bigint) => Promise<boolean>;
-const askIndexer =
-  (indexerWS: string): Delivering =>
-  async (list, applied) => {
-    // The list from the last applied event on (the cursor is inclusive): is there a later one?
-    const got = await readEvents(indexerWS, list, applied > 0n ? Number(applied) : null, 2, Infinity, 20_000).catch(() => []);
-    return got.some((e) => BigInt(e.id) > applied);
+export type Blames = (list: SyncList, applied: bigint) => Promise<boolean | undefined>;
+export const askIndexer = (indexer: string, indexerWS: string, address: string, timeoutMs = 20_000): Blames => {
+  const upstream = createUpstreamCheck({ indexer, cacheMs: 0 });
+  const pastTheEnd = async (end: number | undefined, applied: bigint) =>
+    end !== undefined && BigInt(end) < applied && (await upstream()).length === 0;
+  const ask: Blames = async (list, applied) => {
+    const from = Number(applied);
+    if (list === 'unshieldedTransactions') {
+      const { ids, highest } = await readUnshielded(indexerWS, address, from, timeoutMs);
+      return ids.some((id) => id > from) || pastTheEnd(highest, applied);
+    }
+    // From the last applied event on (the cursor is inclusive), until one after it comes.
+    const got = await readEvents(indexerWS, list, from > 0 ? from : null, Infinity, from + 1, timeoutMs).catch((e: unknown) => {
+      if (e instanceof Limited && e.got.length === 0) throw e;
+      return e instanceof Limited ? e.got : [];
+    });
+    if (got.length > 0 || from === 0) return got.some((e) => e.id > from);
+    return pastTheEnd((await readEvents(indexerWS, list, null, 1, Infinity, timeoutMs))[0]?.maxId, applied);
   };
+  return (list, applied) => ask(list, applied).catch((e: unknown) => (e instanceof Limited ? undefined : false));
+};
 /** So many answers in a row, this far apart, before the progress is blamed: one could be a provider just back. */
-const DELIVERING_ANSWERS = 3;
-const DELIVERING_EVERY_MS = 5 * 60_000;
+const BLAME_ANSWERS = 3;
+const BLAME_EVERY_MS = 5 * 60_000;
 
 /** What every refused call says on a sync-only wallet. Nothing was made, proved or sent. */
 export const SYNC_ONLY_REFUSAL = 'This sponsor only syncs its wallet (SPONSOR_SYNC_ONLY). It never pays, proves or sends anything.';
@@ -342,8 +364,8 @@ export class FacadeWallet implements PayingWallet {
   private stallTimer: NodeJS.Timeout | undefined;
   private readonly stall = new StallTracker();
   private stallWarned = false;
-  /** While stalled: how often in a row the indexer was found delivering, and when it may be asked next. */
-  private delivering = { answers: 0, nextAt: 0, asking: false };
+  /** While stalled: how often in a row the saved place was to blame, and when the indexer may be asked next. */
+  private blame = { answers: 0, nextAt: 0, asking: false };
   /** The ledger the network is on, as last read (fork.ts); written into saved progress. */
   private era: Era | undefined;
 
@@ -368,8 +390,8 @@ export class FacadeWallet implements PayingWallet {
     private readonly check: typeof preflight = preflight,
     /** Built to follow the chain only: paying, proving and sending are refused here too. */
     readonly syncOnly: boolean = false,
-    /** Whether the indexer delivers what the wallet does not apply (checkStall). */
-    private readonly isDelivering: Delivering = () => Promise.resolve(false),
+    /** Whether the saved place is to blame for a stall (checkStall). */
+    private readonly blames: Blames = () => Promise.resolve(false),
   ) {
     this.era = chainEra;
   }
@@ -377,7 +399,7 @@ export class FacadeWallet implements PayingWallet {
   /** Tests only: a wallet around a stand-in facade, with no keys and no network. */
   static forTests(
     facade: unknown,
-    opts: { restored?: boolean; stateDir?: string; chainEra?: Era; network?: string; preflight?: typeof preflight; syncOnly?: boolean; delivering?: Delivering } = {},
+    opts: { restored?: boolean; stateDir?: string; chainEra?: Era; network?: string; preflight?: typeof preflight; syncOnly?: boolean; blames?: Blames } = {},
   ): FacadeWallet {
     return new FacadeWallet(
       facade as WalletFacade,
@@ -393,7 +415,7 @@ export class FacadeWallet implements PayingWallet {
       opts.network ?? 'test',
       opts.preflight ?? (() => ({ ok: 'skipped', facts: { circuits: [], dustSpends: 0, dustPaid: 0n }, why: 'test' })),
       opts.syncOnly ?? false,
-      opts.delivering,
+      opts.blames,
     );
   }
 
@@ -511,7 +533,7 @@ export class FacadeWallet implements PayingWallet {
       ep.network,
       preflight,
       ep.syncOnly === true,
-      askIndexer(ep.indexerWS),
+      askIndexer(ep.indexer, ep.indexerWS, keystore.getBech32Address().asString()),
     );
   }
 
@@ -568,8 +590,8 @@ export class FacadeWallet implements PayingWallet {
   /**
    * A stalled sync that resumed from saved progress. Either that progress is bad (preprod, 10-11
    * Oct 2026: events kept coming and none could be applied) or the provider has gone quiet, and
-   * the progress is good. So the indexer is asked: only when it delivers later events three times
-   * in a row over ten minutes, and still none is applied, is the progress set aside (kept,
+   * the progress is good. So the indexer is asked (Blames): only when the saved place is to blame
+   * three times in a row over ten minutes, and still nothing is applied, is it set aside (kept,
    * renamed), and the process exits so the platform restarts it and it syncs from the start.
    * Otherwise the progress stays and the stall is reported. Exactly once: a run that started
    * from the start has no saved progress to blame, and restarting it again would only loop,
@@ -579,13 +601,13 @@ export class FacadeWallet implements PayingWallet {
   checkStall(exit: (code: number) => void = (c) => process.exit(c)): void {
     if (!this.stall.stalled()) {
       this.stallWarned = false;
-      this.delivering = { answers: 0, nextAt: 0, asking: false };
+      this.blame = { answers: 0, nextAt: 0, asking: false };
       return;
     }
     // A sync-only sponsor may be days into a sync on a small allowance, and nothing waits on it: a
     // provider's bad half hour must not throw that away. It is reported, and the operator decides.
-    if (this.restored && !this.syncOnly) this.askDelivering();
-    if (this.restored && !this.syncOnly && this.delivering.answers >= DELIVERING_ANSWERS) {
+    if (this.restored && !this.syncOnly) this.askWhy();
+    if (this.restored && !this.syncOnly && this.blame.answers >= BLAME_ANSWERS) {
       if (this.saveTimer) clearInterval(this.saveTimer); // never write the stuck state back
       if (this.stallTimer) clearInterval(this.stallTimer);
       const kept = this.progress.setAside();
@@ -604,25 +626,31 @@ export class FacadeWallet implements PayingWallet {
     }
   }
 
-  /** Ask whether the indexer is delivering, at most every five minutes; the answer is there at a later check. */
-  private askDelivering(): void {
-    const d = this.delivering;
+  /** Ask whether the saved place is to blame, at most every five minutes; the answer is there at a later check. */
+  private askWhy(): void {
+    const d = this.blame;
     const now = Date.now();
     if (d.asking || now < d.nextAt) return;
     const parts = this.latest
       ? ([
-          ['dustLedgerEvents', this.latest.dust.progress],
-          ['zswapLedgerEvents', this.latest.shielded.progress],
+          ['dustLedgerEvents', this.latest.dust.progress, 'appliedIndex'],
+          ['zswapLedgerEvents', this.latest.shielded.progress, 'appliedIndex'],
+          ['unshieldedTransactions', this.latest.unshielded.progress, 'appliedId'],
         ] as const).filter(([, p]) => !isStrictlyComplete(p))
       : [];
     d.asking = true;
-    d.nextAt = now + DELIVERING_EVERY_MS;
+    d.nextAt = now + BLAME_EVERY_MS;
     void (async () => {
-      let yes = false;
-      for (const [list, p] of parts) yes ||= await this.isDelivering(list, (p as { appliedIndex?: bigint }).appliedIndex ?? 0n).catch(() => false);
-      d.answers = yes ? d.answers + 1 : 0;
+      let yes: boolean | undefined = false;
+      for (const [list, p, at] of parts) {
+        const one = await this.blames(list, (p as unknown as Record<string, bigint | undefined>)[at] ?? 0n).catch(() => false);
+        if (one !== false) yes = one;
+        if (one) break;
+      }
+      // At the provider's limit there is no answer: what was found before still counts.
+      if (yes !== undefined) d.answers = yes ? d.answers + 1 : 0;
       d.asking = false;
-      log('warn', yes ? 'wallet: stalled while the indexer delivers events' : 'wallet: stalled and the indexer delivers nothing new; saved progress is kept', {
+      log('warn', yes ? 'wallet: stalled, and the indexer has events the saved progress can’t use' : 'wallet: stalled, and the indexer delivers nothing new; saved progress is kept', {
         minutesStill: this.stall.minutesStill(),
         answers: d.answers,
       });

@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { Subject } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STALL_MS, StallTracker, progressSignature, type SyncPart } from './sync-stall.js';
+import type { Blames } from './wallet.js';
 
 const prog = (applied: bigint, tip: bigint) => ({
   appliedIndex: applied,
@@ -63,7 +64,7 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
     vi.doUnmock('./log.js');
   });
 
-  const setup = async (restored: boolean, syncOnly = false, delivering = true) => {
+  const setup = async (restored: boolean, syncOnly = false, delivering: boolean | Blames = true) => {
     vi.useFakeTimers();
     const logged: { level: string; msg: string; fields?: Record<string, unknown> }[] = [];
     vi.doMock('./log.js', () => ({
@@ -80,7 +81,7 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
       stop: () => Promise.resolve(),
     };
     const dir = mkdtempSync(join(tmpdir(), 'sponsor-stall-'));
-    const w = FacadeWallet.forTests(facade, { restored, stateDir: dir, syncOnly, delivering: () => Promise.resolve(delivering) });
+    const w = FacadeWallet.forTests(facade, { restored, stateDir: dir, syncOnly, blames: typeof delivering === 'function' ? delivering : () => Promise.resolve(delivering) });
     await w.start();
     const facadeState = (applied: bigint, tip: bigint) => ({
       // Wallet SDK 2: each wallet's state carries its progress directly.
@@ -130,6 +131,25 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
     }
     expect(exit).not.toHaveBeenCalled();
     expect(logged.filter((l) => l.msg.includes('stalled from the start'))).toHaveLength(1);
+    await w.stop();
+  });
+
+  it('only the unshielded part stands still: it is the one asked about, and a limit in between does not start the count again', async () => {
+    const answers = [true, undefined, true, undefined, true];
+    const asked: unknown[] = [];
+    const { w, states, facadeState } = await setup(true, false, (list, applied) => (asked.push([list, applied]), Promise.resolve(answers[asked.length - 1])));
+    await w.saveProgress();
+    const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+    for (let m = 0; m <= 52; m++) {
+      if (m === 50) expect(exit).not.toHaveBeenCalled();
+      const s = facadeState(900n, 900n);
+      s.unshielded.progress = { appliedId: 7n, highestTransactionId: 9n, isConnected: true, isStrictlyComplete: () => false } as never;
+      states.next(s);
+      await vi.advanceTimersByTimeAsync(60_000);
+    }
+    expect(asked).toEqual(answers.map(() => ['unshieldedTransactions', 7n]));
+    expect(exit).toHaveBeenCalledWith(1);
+    exit.mockRestore();
     await w.stop();
   });
 

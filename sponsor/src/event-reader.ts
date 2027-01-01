@@ -22,11 +22,45 @@ const eventsQuery = (list: EventList): string => `subscription VEILCORE_COMPARE(
 
 /**
  * The events of a list from `from` on (null: from the first): `count` of them, or fewer when
- * number `upTo` is reached. Undefined when the list has none there.
+ * number `upTo` is reached. Empty when the list has none there.
  */
 export const readEvents = (url: string, list: EventList, from: number | null, count: number, upTo: number, timeoutMs: number): Promise<LedgerEvent[]> =>
+  subscribe<LedgerEvent>(url, eventsQuery(list), { id: from }, timeoutMs, (data, got) => {
+    const e = data?.[list] as LedgerEvent | undefined;
+    if (!e || !Number.isInteger(e.id) || typeof e.raw !== 'string') throw new NoAnswer('it refused the question');
+    got.push({ ...e, raw: e.raw.toLowerCase().replace(/^0x/, '') });
+    return got.length >= count || e.id >= upTo;
+  });
+
+const UNSHIELDED = `subscription VEILCORE_UNSHIELDED($address: UnshieldedAddress!, $transactionId: Int) {
+  unshieldedTransactions(address: $address, transactionId: $transactionId) {
+    ... on UnshieldedTransaction { transaction { id } }
+    ... on UnshieldedTransactionsProgress { highestTransactionId }
+  }
+}`;
+
+/** An address's transactions from number `from` on, as the wallet asks for them: the numbers that came, up to the indexer's own "highest" one. */
+export const readUnshielded = async (url: string, address: string, from: number, timeoutMs: number): Promise<{ readonly ids: number[]; readonly highest?: number }> => {
+  type Item = { transaction?: { id?: number }; highestTransactionId?: number };
+  const got = await subscribe<Item>(url, UNSHIELDED, { address, transactionId: from }, timeoutMs, (data, all) => {
+    const x = data?.unshieldedTransactions as Item | undefined;
+    if (!x) throw new NoAnswer('it refused the question');
+    all.push(x);
+    return x.highestTransactionId !== undefined || (x.transaction?.id ?? 0) > from;
+  });
+  return { ids: got.flatMap((x) => (x.transaction?.id === undefined ? [] : [x.transaction.id])), highest: got.find((x) => x.highestTransactionId !== undefined)?.highestTransactionId };
+};
+
+/** One subscription on a socket of its own: `take` keeps what it needs of each answer and says when that is enough. */
+const subscribe = <T>(
+  url: string,
+  query: string,
+  variables: Record<string, unknown>,
+  timeoutMs: number,
+  take: (data: Record<string, unknown> | null | undefined, got: T[]) => boolean,
+): Promise<T[]> =>
   new Promise((resolve, reject) => {
-    const got: LedgerEvent[] = [];
+    const got: T[] = [];
     let settled = false;
     const sock = new WebSocket(url, ['graphql-transport-ws'], { handshakeTimeout: timeoutMs });
     const end = (e?: Error) => {
@@ -34,7 +68,7 @@ export const readEvents = (url: string, list: EventList, from: number | null, co
       settled = true;
       clearTimeout(timer);
       sock.terminate(); // at once: anything still on its way would be counted for nothing
-      if (e instanceof Limited) e.got = got;
+      if (e instanceof Limited) e.got = got as never;
       if (e) reject(e);
       else resolve(got);
     };
@@ -57,14 +91,15 @@ export const readEvents = (url: string, list: EventList, from: number | null, co
       }
       if (m.type === 'ping') return sock.send(JSON.stringify({ type: 'pong' }));
       if (m.type === 'connection_ack')
-        return sock.send(JSON.stringify({ type: 'subscribe', id: '1', payload: { query: eventsQuery(list), variables: { id: from } } }));
+        return sock.send(JSON.stringify({ type: 'subscribe', id: '1', payload: { query, variables } }));
       // The provider's words are free text and could repeat its address: not shown.
       if (m.type === 'error') return end(/rate|limit|too many/i.test(JSON.stringify(m.payload)) ? new Limited() : new NoAnswer('it refused the question'));
       if (m.type === 'complete') return end();
       if (m.type !== 'next') return;
-      const e = (m.payload as { data?: Record<string, LedgerEvent | undefined> | null } | undefined)?.data?.[list];
-      if (!e || !Number.isInteger(e.id) || typeof e.raw !== 'string') return end(new NoAnswer('it refused the question'));
-      got.push({ ...e, raw: e.raw.toLowerCase().replace(/^0x/, '') });
-      if (got.length >= count || e.id >= upTo) end();
+      try {
+        if (take((m.payload as { data?: Record<string, unknown> | null } | undefined)?.data, got)) end();
+      } catch (e) {
+        end(e instanceof NoAnswer ? e : new NoAnswer('it answered something unexpected'));
+      }
     });
   });

@@ -123,6 +123,10 @@ export type ProviderConfig = {
   /** A paid plan's indexer: pushed events at most this fast, and not counted as requests. Unset: Free. */
   readonly eventsPerSecond?: number;
   readonly eventsPerDay?: number;
+  /** The highest transaction number the indexer has for any address. */
+  readonly highestTransactionId?: number;
+  /** How old its latest block is: an indexer that has fallen behind. */
+  readonly blockAgeMs?: number;
   readonly windowMs?: number;
   readonly dust?: readonly LedgerEvent[];
   readonly zswap?: readonly LedgerEvent[];
@@ -206,7 +210,7 @@ export const startProvider = async (cfg: ProviderConfig): Promise<Provider> => {
               : {
                   height: h,
                   hash: createHash('sha256').update(`block ${h}`).digest('hex'),
-                  timestamp: Date.now(),
+                  timestamp: Date.now() - (cfg.blockAgeMs ?? 0),
                   protocolVersion: 2_001_000,
                   ledgerParameters: LEDGER_PARAMETERS,
                   ...(txs ? { transactions: txs } : {}),
@@ -312,7 +316,7 @@ export const startProvider = async (cfg: ProviderConfig): Promise<Provider> => {
           JSON.stringify({
             type: 'next',
             id: m.id,
-            payload: { data: { unshieldedTransactions: { type: 'UnshieldedTransactionsProgress', highestTransactionId: 0, protocolVersion: 2_001_000 } } },
+            payload: { data: { unshieldedTransactions: { type: 'UnshieldedTransactionsProgress', highestTransactionId: cfg.highestTransactionId ?? 0, protocolVersion: 2_001_000 } } },
           }),
         );
       ws.send(JSON.stringify({ type: 'next', id: m.id, payload: answer(query, variables) }));
