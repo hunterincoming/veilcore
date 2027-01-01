@@ -21,6 +21,10 @@ exception: **for contract version 2's three keys (Parts C, D and F), this runboo
 [deploy-v2.md](deploy-v2.md), step 18, win**, because maintenance-committee.md's own mainnet
 steps were written for three one-key holders and are marked superseded.
 
+**Paste one line at a time**, and wait for it to finish. A command that asks a question takes the
+next pasted line as its answer. If a `npm run committee` command stops, the line that says why is
+above the ones that start `npm error`.
+
 ---
 
 ## Where things stand (23 November 2026; updates first)
@@ -343,69 +347,26 @@ in. Nothing below is done before that.
 Wi-Fi off is fine for this step. The two founders do not need to be online at the same time,
 and nothing secret passes between them.
 
-The public cards are kept in one folder outside the code, `~/veilcore-v2/keys`, on each
-founder's computer. Every command below gives full paths, so it works from any folder.
+**The exact steps, one list for each founder, are in [make-your-keys.md](make-your-keys.md)**
+(Hunter on the Mac; Mako on Windows or a Mac, from a computer without the code). They are kept
+there only, so two pages can't drift apart. At the end each founder has:
 
-**Hunter**, on the Mac:
-
-```
-cd ~/Desktop/veilcore && git checkout main && git pull --ff-only && npm ci
-mkdir -p ~/veilcore-v2/keys && cd ~/veilcore-v2/keys
-node ~/Desktop/veilcore/scripts/committee/cli.mjs keygen --holder hunter --paper
-node ~/Desktop/veilcore/scripts/committee/cli.mjs keygen --holder spare-part-hunter --paper
-```
-
-**Mako**, on his computer (needs Node 24 and git; the first line once):
-
-```
-cd ~ && git clone https://github.com/hunterincoming/veilcore && cd ~/veilcore && npm ci
-mkdir -p ~/veilcore-v2/keys && cd ~/veilcore-v2/keys
-node ~/veilcore/scripts/committee/cli.mjs keygen --holder mako --paper
-node ~/veilcore/scripts/committee/cli.mjs keygen --holder spare-part-mako --paper
-```
-
-Each `keygen` shows 64 characters **once**:
-
-1. Write them on **two sheets** of paper.
-2. Type `WRITTEN`.
-3. Type them back from the **second** sheet, to prove the copy is right.
-4. It writes a public card in `~/veilcore-v2/keys`. The card has no secret.
-
-The first command makes **your own key**: label both sheets "my key". Its card is
-`committee-key-hunter.json` (Mako: `-mako`). The second makes **your part of the spare** and
-says so in capitals (`YOUR PART OF THE SPARE KEY`): label both sheets "spare, my part", and
-keep them in different places from the sheets of your key. Its card is
-`committee-key-spare-part-hunter.json` (Mako: `-mako`). Close the Terminal window (Cmd+W) when
-both are done. Neither is stored anywhere on the computer.
-
-Each founder sends the other his **two public cards**, any way (email is fine; they are
-public). Each saves the other's two cards in his own `~/veilcore-v2/keys`.
-
-**Then each builds the spare's card**, from the two part cards. It asks for no key. Hunter:
-
-```
-node ~/Desktop/veilcore/scripts/committee/cli.mjs spare-card --mine ~/veilcore-v2/keys/committee-key-spare-part-hunter.json --theirs ~/veilcore-v2/keys/committee-key-spare-part-mako.json --out ~/veilcore-v2/keys/committee-key-spare.json
-```
-
-Mako:
-
-```
-node ~/veilcore/scripts/committee/cli.mjs spare-card --mine ~/veilcore-v2/keys/committee-key-spare-part-mako.json --theirs ~/veilcore-v2/keys/committee-key-spare-part-hunter.json --out ~/veilcore-v2/keys/committee-key-spare.json
-```
-
-It writes `committee-key-spare.json` and prints the
-spare's public key and its fingerprint. The spare is the sum of the two parts. It has not been
-put together, and nobody holds it.
+- two sheets labelled "my key" and two labelled "spare, my part", in four places;
+- in `~/veilcore-v2/keys`, five public cards: `committee-key-hunter.json`,
+  `committee-key-mako.json`, `committee-key-spare-part-hunter.json`,
+  `committee-key-spare-part-mako.json`, and `committee-key-spare.json`, which each builds himself
+  from the two part cards. The spare is the sum of the two parts. It has not been put together,
+  and nobody holds it.
 
 ### C4. Confirm the cards on the booked call (15 minutes, both founders)
 
-Three **fingerprints** (the first and last 8 characters of a public key) are read out loud:
+Three **fingerprints** (the first and last 8 characters of a public key) are read out loud. Each
+runs `cards` in his `keys` folder ([make-your-keys.md](make-your-keys.md), "The call"): it checks
+the five cards and lists the three.
 
-1. Hunter reads his key's, from the line `Fingerprint to read out loud when you confirm it:`.
-   Mako checks it against `committee-key-hunter.json` as he received it.
-2. Mako reads his key's. Hunter checks it against `committee-key-mako.json`.
-3. Both read the spare's, from the line `Fingerprint to read out loud to the other founder:`
-   that `spare-card` printed. **Both must have the same.** That shows each has the other's real
+1. Hunter reads his key's. Mako checks it on his own screen.
+2. Mako reads his key's. Hunter checks it on his own screen.
+3. Both read the spare's. **Both must have the same.** That shows each has the other's real
    part card.
 
 This stops someone swapping a card in transit. If one doesn't match, that founder makes that

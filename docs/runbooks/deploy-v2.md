@@ -53,13 +53,21 @@ Decisions the design still lists as open, which both founders settle in writing:
 
 ## B. Rules for every step
 
+- **Paste one line at a time**, and wait for it to finish. A command that asks a question takes
+  the next pasted line as its answer. If a `npm run committee` command stops, the line that says
+  why is above the ones that start `npm error`.
 - **Secrets only at hidden prompts.** A wallet recovery phrase, a Blockfrost project id, an age
   passphrase or a maintenance key is never typed on a command line, pasted in a chat or written
   to a file in the repository. The tools ask for the recovery phrase and the age passphrase at
   their own hidden prompts. The Blockfrost id goes in like this:
 
   ```sh
-  read -s VEILCORE_BLOCKFROST_PREPROD_PROJECT_ID     # paste, press Enter; nothing shows
+  read -s VEILCORE_BLOCKFROST_PREPROD_PROJECT_ID
+  ```
+
+  Paste the id, press Enter (nothing shows). Then:
+
+  ```sh
   export VEILCORE_BLOCKFROST_PREPROD_PROJECT_ID
   ```
 
@@ -505,7 +513,44 @@ the smoke run's calls are the one exception, section B.)
 
     It must end **`RESULT: PASS`** and say "held by the 2-of-3 committee" for both (the
     checker's words today for three keys with two needed; they change with the handover's
-    wording PR). Then delete the practice keys: `rm /tmp/practice-*.key`.
+    wording PR).
+
+    **Before you delete the practice keys, one more send is worth it: the recovery**, on the same practice
+    contract. Steps 13 and 14 show a real node taking the handover. This shows a real node taking a
+    change signed by two keys, one of them the spare put together from its two parts, which nothing
+    but Midnight's code in memory has shown so far. From `bboard-cli`, one line at a time:
+
+    ```sh
+    node ../scripts/committee/cli.mjs keygen --practice --holder practice-hunter --out /tmp/practice-hunter2.key --card /tmp/practice-hunter2.json
+    node ../scripts/committee/cli.mjs keygen --practice --holder practice-spare-part-hunter --out /tmp/practice-part-hunter2.key --card /tmp/practice-part-hunter2.json
+    node ../scripts/committee/cli.mjs keygen --practice --holder practice-spare-part-mako --out /tmp/practice-part-mako2.key --card /tmp/practice-part-mako2.json
+    node ../scripts/committee/cli.mjs spare-card --mine /tmp/practice-part-hunter2.json --theirs /tmp/practice-part-mako2.json --out /tmp/practice-spare2.json
+    npm run committee -- preprod request --v2-record ~/veilcore-v2/preprod-record.json --replace --card /tmp/practice-hunter2.json --card /tmp/practice-mako.json --card /tmp/practice-spare2.json --reason "practice: a lost key" --out /tmp/v2-recovery.json
+    node ../scripts/committee/cli.mjs sign --request /tmp/v2-recovery.json --my-part-card /tmp/practice-part-mako2.json --key-file /tmp/practice-mako.key --out /tmp/v2-recovery-mako.json
+    node ../scripts/committee/cli.mjs sign --request /tmp/v2-recovery.json --spare-card /tmp/practice-spare.json --my-part-card /tmp/practice-part-hunter2.json --out /tmp/v2-recovery-spare.json
+    ```
+
+    Type `SIGN` at the first `sign`, `REBUILD SPARE` at the second. The second then asks for the two
+    **old** parts. They are practice keys, so here the clipboard is fine: just before each question,
+    in a second Terminal window, copy Hunter's part, then Mako's, and paste each:
+
+    ```sh
+    node -p "JSON.parse(fs.readFileSync('/tmp/practice-part-hunter.key','utf8')).signingKey" | pbcopy
+    node -p "JSON.parse(fs.readFileSync('/tmp/practice-part-mako.key','utf8')).signingKey" | pbcopy
+    ```
+
+    Then the dry run, the send (type `SEND`) and the check:
+
+    ```sh
+    npm run committee -- preprod submit --v2-record ~/veilcore-v2/preprod-record.json --request /tmp/v2-recovery.json --sig /tmp/v2-recovery-mako.json --sig /tmp/v2-recovery-spare.json --dry-run --out /tmp/v2-recovery-dry.json
+    npm run committee -- preprod submit --v2-record ~/veilcore-v2/preprod-record.json --request /tmp/v2-recovery.json --sig /tmp/v2-recovery-mako.json --sig /tmp/v2-recovery-spare.json --out ~/veilcore-v2/preprod-recovery-main.json
+    npm run committee -- preprod show --v2-record ~/veilcore-v2/preprod-record.json --card /tmp/practice-hunter2.json --card /tmp/practice-mako.json --card /tmp/practice-spare2.json
+    ```
+
+    `show` must name all three keys, with the counter one higher than after step 13. Do this only
+    after step 14's `verify:deployment`, which checks v2 up to its handover.
+
+    Then delete the practice keys: `rm /tmp/practice-*.key`.
 
 Only when 10 to 14 all pass on preprod, with the exact build, go on.
 
@@ -598,58 +643,15 @@ Only when 10 to 14 all pass on preprod, with the exact build, go on.
        [notices/contract-v2-handover.md](../notices/contract-v2-handover.md). The day it is
        merged to `main` is the day it is published.
     2. Wait **at least 14 days** from the notice. The earliest handover is notice + 14 days.
-    3. **Any time before the day, each founder on his own computer** (Wi-Fi off is fine). The
-       public cards are kept in `~/veilcore-v2/keys` on each computer. Hunter:
+    3. **Any time before the day, each founder on his own computer:**
+       [make-your-keys.md](make-your-keys.md), every step of his own list. Then the call in it,
+       where the two compare three fingerprints. If one differs: stop.
 
-       ```sh
-       cd ~/Desktop/veilcore && git checkout main && git pull --ff-only && npm ci
-       mkdir -p ~/veilcore-v2/keys && cd ~/veilcore-v2/keys
-       node ~/Desktop/veilcore/scripts/committee/cli.mjs keygen --holder hunter --paper
-       node ~/Desktop/veilcore/scripts/committee/cli.mjs keygen --holder spare-part-hunter --paper
-       ```
-
-       Mako (his copy of the code is `~/veilcore`):
-
-       ```sh
-       cd ~/veilcore && git checkout main && git pull --ff-only && npm ci
-       mkdir -p ~/veilcore-v2/keys && cd ~/veilcore-v2/keys
-       node ~/veilcore/scripts/committee/cli.mjs keygen --holder mako --paper
-       node ~/veilcore/scripts/committee/cli.mjs keygen --holder spare-part-mako --paper
-       ```
-
-       Each command shows 64 characters once: write them on **two sheets**, type `WRITTEN`, and
-       type them back from the second sheet. Label the first pair "my key" and the second pair
-       "spare, my part", and keep the two pairs in different places. Each founder then sends
-       the other his two public cards (they hold no secret; email is fine), and each saves the
-       other's two in his own `~/veilcore-v2/keys`. Then each builds the spare's card from the
-       two part cards. It asks for no key. Hunter:
-
-       ```sh
-       node ~/Desktop/veilcore/scripts/committee/cli.mjs spare-card --mine ~/veilcore-v2/keys/committee-key-spare-part-hunter.json --theirs ~/veilcore-v2/keys/committee-key-spare-part-mako.json --out ~/veilcore-v2/keys/committee-key-spare.json
-       ```
-
-       Mako:
-
-       ```sh
-       node ~/veilcore/scripts/committee/cli.mjs spare-card --mine ~/veilcore-v2/keys/committee-key-spare-part-mako.json --theirs ~/veilcore-v2/keys/committee-key-spare-part-hunter.json --out ~/veilcore-v2/keys/committee-key-spare.json
-       ```
-
-       **On a call, read three fingerprints out loud:** Hunter's key, Mako's key, and the
-       spare's, which both computers must show the same. If one differs, a card was changed on
-       the way: stop. Last, each checks every sheet, key and part, from paper (it must say `OK`
-       each time). Hunter:
-
-       ```sh
-       node ~/Desktop/veilcore/scripts/committee/cli.mjs check --card ~/veilcore-v2/keys/committee-key-hunter.json
-       node ~/Desktop/veilcore/scripts/committee/cli.mjs check --card ~/veilcore-v2/keys/committee-key-spare-part-hunter.json
-       ```
-
-       Mako:
-
-       ```sh
-       node ~/veilcore/scripts/committee/cli.mjs check --card ~/veilcore-v2/keys/committee-key-mako.json
-       node ~/veilcore/scripts/committee/cli.mjs check --card ~/veilcore-v2/keys/committee-key-spare-part-mako.json
-       ```
+       **The day before, Hunter brings the wallet up to date**, or the send waits for it with Mako
+       on the call (the chain grows by about 50,000 events a day). With the mainnet provider set as
+       in section B, run `npm run mainnet` in `bboard-cli`, give the same private-state password
+       and the wallet that holds the DUST, and wait for `Sync complete`. Then leave by the menu's
+       exit. Deploy nothing: this only saves the wallet's place.
 
     4. **On the day, with both founders on one call.** Hunter, the dry runs (they send nothing):
 
@@ -665,7 +667,7 @@ Only when 10 to 14 all pass on preprod, with the exact build, go on.
        contract. Each dry run shows the one key now and the three keys afterwards, the third
        ending `(spare, in two parts: spare-part-hunter (...) + spare-part-mako (...))`, and a
        check code. Hunter sends both dry-run files to Mako (they are public: no key in them),
-       who saves them in his `~/veilcore-v2`.
+       who saves them in his `keys` folder.
 
        **Each founder then confirms four times**, on his own computer: each of the two dry
        runs, once with his own key and once with his part. Hunter:
@@ -677,14 +679,8 @@ Only when 10 to 14 all pass on preprod, with the exact build, go on.
        node ~/Desktop/veilcore/scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-claims.json --card ~/veilcore-v2/keys/committee-key-spare-part-hunter.json --out ~/veilcore-v2/confirm-claims-part-hunter.json
        ```
 
-       Mako:
-
-       ```sh
-       node ~/veilcore/scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-main.json --card ~/veilcore-v2/keys/committee-key-mako.json --out ~/veilcore-v2/confirm-main-mako.json
-       node ~/veilcore/scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-main.json --card ~/veilcore-v2/keys/committee-key-spare-part-mako.json --out ~/veilcore-v2/confirm-main-part-mako.json
-       node ~/veilcore/scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-claims.json --card ~/veilcore-v2/keys/committee-key-mako.json --out ~/veilcore-v2/confirm-claims-mako.json
-       node ~/veilcore/scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-claims.json --card ~/veilcore-v2/keys/committee-key-spare-part-mako.json --out ~/veilcore-v2/confirm-claims-part-mako.json
-       ```
+       Mako: the four lines in [make-your-keys.md](make-your-keys.md), "On the day of the
+       handover" (they work on Windows too).
 
        Each time, the screen must name the contract as `VeilCore's main contract, version 2 on
        MAINNET (the pinned address)` or `VeilCore's claims contract, version 2 on MAINNET (the

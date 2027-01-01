@@ -74,6 +74,7 @@ VeilCore, and how: [agent-team.md](agent-team.md).
 | [notices/template-key-replacement.md](notices/template-key-replacement.md) | Template for the notice if a key or the spare ever has to be replaced |
 | [key-checks.md](key-checks.md) | The yearly check of the keys, each January: the dated record |
 | [runbooks/deploy-v2.md](runbooks/deploy-v2.md) | Runbook: how contract version 2 was deployed (team only) |
+| [runbooks/make-your-keys.md](runbooks/make-your-keys.md) | Step lists for the two founders: make a key and a part of the spare, on paper, and compare the public cards on a call |
 | [runbooks/two-of-three.md](runbooks/two-of-three.md) | Runbook, not yet run on mainnet: handing version 2 to two of three keys, and retiring version 1's key |
 | [committee-rehearsal.md](committee-rehearsal.md) | Rehearsing the three keys with throwaway keys: one command on Midnight's ledger code, and the full run on a local network |
 | [mainnet-completeness.md](mainnet-completeness.md) | Historical: what was required before mainnet (kept as written; README has current status) |
