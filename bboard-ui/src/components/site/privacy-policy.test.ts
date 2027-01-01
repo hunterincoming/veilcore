@@ -112,9 +112,9 @@ describe('the privacy policy in every language', () => {
 
   it('writes the date in the reader’s language', () => {
     expect(POLICY_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(policyDate('en')).toBe('26 December 2026');
-    expect(policyDate('ja')).toBe('2026年12月26日');
-    expect(policyDate('de')).toBe('26. Dezember 2026');
+    expect(policyDate('en', '2026-12-26')).toBe('26 December 2026');
+    expect(policyDate('ja', '2026-12-26')).toBe('2026年12月26日');
+    expect(policyDate('de', '2026-12-26')).toBe('26. Dezember 2026');
   });
 });
 
@@ -258,31 +258,33 @@ describe('what the English says', () => {
   });
 
   // The switch off Blockfrost (docs/ops/own-midnight-endpoints.md): the fee sponsor and the relay
-  // reach Midnight through Demeter, on veilcore.org and on the test site. Not to be released
-  // before both services have moved.
+  // of veilcore.org reach Midnight through Demeter. Not to be released before both have moved. The
+  // test site's own sponsor does not move with them, so its note still names Blockfrost.
   it('names Demeter, and no longer Blockfrost, in every language', () => {
     for (const [lang, dict] of Object.entries({ en: EN, ...TRANSLATIONS })) {
       expect(Object.values(dict).join('\n'), lang).not.toMatch(/blockfrost/i);
       expect(dict['m.pp.others.demeter.n'], lang).toBe('Demeter (TxPipe)');
       for (const part of ['does', 'gets']) expect(dict[`m.pp.others.demeter.${part}`], lang).toBeTruthy();
     }
-    // The hosting note: how many forms of it each file holds (mainnet's two, the test site's one;
-    // Japanese keeps all three in one file).
-    const notes = {
-      'en-mainnet': 2,
-      'de-mainnet': 2,
-      'es-mainnet': 2,
-      'fr-mainnet': 2,
-      'en-testchain': 1,
-      de: 1,
-      es: 1,
-      fr: 1,
-      ja: 3,
+    // The hosting note: how many name each (mainnet has two forms, the test site one; Japanese
+    // keeps all three in one file).
+    const notes: Record<string, [demeter: number, blockfrost: number]> = {
+      'en-mainnet': [2, 0],
+      'de-mainnet': [2, 0],
+      'es-mainnet': [2, 0],
+      'fr-mainnet': [2, 0],
+      'en-testchain': [0, 1],
+      de: [0, 1],
+      es: [0, 1],
+      fr: [0, 1],
+      ja: [2, 1],
     };
-    for (const [file, n] of Object.entries(notes)) {
+    for (const [file, expected] of Object.entries(notes)) {
       const text = read(`../../i18n/${file}.ts`);
-      expect(text, file).not.toMatch(/blockfrost/i);
-      expect(text.match(/Demeter/g), file).toHaveLength(n);
+      expect(
+        [/Demeter/g, /Blockfrost/g].map((name) => text.match(name)?.length ?? 0),
+        file,
+      ).toEqual(expected);
     }
   });
 
