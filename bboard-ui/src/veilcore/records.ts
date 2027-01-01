@@ -1247,9 +1247,18 @@ export const refresh = async (opts: { resave?: boolean } = {}): Promise<boolean>
   const notes = linkNotes();
   // The plan for this key, read alongside (billing.ts): known before the holder makes a record.
   void refreshPlan();
+  // What storage had no room for is tried again at every sync, with or without a connection.
+  joinPage();
   let loaded: StrainRecord[];
   try {
-    loaded = await store.load(RECORDS_KEY, isStrainRecord);
+    for (let again = 0; ; again++) {
+      const waited = Object.keys(outboxRecords());
+      loaded = await store.load(RECORDS_KEY, isStrainRecord);
+      // One that waited here when VeilCore was asked and no longer does: another tab's save of it
+      // landed meanwhile, so it can be in neither this answer nor the queue. Asked again, twice at most.
+      const landed = waited.some((id) => !inOutbox(id) && !isDiscarded(id) && !savedSinceRead(RECORDS_KEY, id));
+      if (!landed || again === 2) break;
+    }
   } catch {
     // The registry could not answer now: keep what is shown, try again at the next sync. A
     // first load still shows what this browser keeps for the registry (outbox.ts).

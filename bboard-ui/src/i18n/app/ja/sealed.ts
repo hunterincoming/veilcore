@@ -201,6 +201,8 @@ export const sealed = {
   'app.sealed.unsaved.letGoUnknown': 'VeilCoreに接続できなかったため、何も削除していません。もう一度お試しください。',
   'app.sealed.unsaved.undoReloadFailed':
     'VeilCoreに接続できず、そのコピーを再表示できませんでした。変更はこのブラウザに残っており、保存されていません。',
+  'app.sealed.unsaved.letGoFull':
+    'このブラウザの保存領域がいっぱいのため、完全に削除できず、何も変更されていません。空き容量を増やしてから、もう一度お試しください。',
   'app.sealed.unsaved.letGoChanged': '状況が変わったため、何も行われていません。もう一度確認して選んでください。',
   'app.sealed.sendNotSaved':
     'この記録はまだVeilCoreに保存されていないため、送れません。先にバックアップを保存して確認してください。',

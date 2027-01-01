@@ -224,6 +224,8 @@ export const sealed = {
   'app.sealed.unsaved.letGoUnknown': 'VeilCore n’a pas pu être joint, donc rien n’a été supprimé. Réessayez.',
   'app.sealed.unsaved.undoReloadFailed':
     'VeilCore n’a pas pu être joint pour réafficher sa copie. Votre modification reste dans ce navigateur et n’est pas enregistrée.',
+  'app.sealed.unsaved.letGoFull':
+    'Le stockage de ce navigateur est plein : ceci n’a pas pu être retiré définitivement et rien n’a été changé. Libérez de l’espace, puis réessayez.',
   'app.sealed.unsaved.letGoChanged': 'Quelque chose a changé ; rien n’a été fait. Regardez à nouveau et choisissez.',
   'app.sealed.sendNotSaved':
     'Cet enregistrement n’est pas encore enregistré sur VeilCore, il ne peut donc pas être envoyé. Enregistrez d’abord une sauvegarde et vérifiez-la.',

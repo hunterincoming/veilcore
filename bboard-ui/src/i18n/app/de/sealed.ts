@@ -225,6 +225,8 @@ export const sealed = {
     'VeilCore war nicht erreichbar, daher wurde nichts entfernt. Versuchen Sie es erneut.',
   'app.sealed.unsaved.undoReloadFailed':
     'VeilCore war nicht erreichbar, um seine Kopie wieder anzuzeigen. Ihre Änderung bleibt in diesem Browser und ist nicht gespeichert.',
+  'app.sealed.unsaved.letGoFull':
+    'Der Speicher dieses Browsers ist voll. Deshalb konnte dies nicht endgültig entfernt werden, und es wurde nichts geändert. Geben Sie etwas Speicher frei und versuchen Sie es dann erneut.',
   'app.sealed.unsaved.letGoChanged':
     'Etwas hat sich geändert; es wurde nichts getan. Sehen Sie noch einmal nach und wählen Sie erneut.',
   'app.sealed.sendNotSaved':

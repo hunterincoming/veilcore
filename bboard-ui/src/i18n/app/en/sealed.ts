@@ -224,6 +224,8 @@ export const sealed = {
   'app.sealed.unsaved.letGoUnknown': 'VeilCore couldn’t be reached, so nothing was removed. Try again.',
   'app.sealed.unsaved.undoReloadFailed':
     'VeilCore couldn’t be reached to show its copy again. Your change is still kept in this browser and isn’t saved.',
+  'app.sealed.unsaved.letGoFull':
+    'This browser’s storage is full, so this couldn’t be removed for good and nothing was changed. Free up some space, then try again.',
   'app.sealed.unsaved.letGoChanged': 'Something changed; nothing was done. Look again and choose.',
   'app.sealed.sendNotSaved':
     'This record isn’t saved on VeilCore yet, so it can’t be sent. Save a backup and check it first.',
