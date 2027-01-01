@@ -207,7 +207,7 @@ export const policyEn = {
   'm.pp.others.railway.does': 'Runs our registry, the fee sponsor, and the relay your browser reads Midnight through',
   'm.pp.others.railway.gets':
     'Your IP address and your requests to them (checking a record names its ID), and the registry’s stored data. Railway keeps request logs, with your IP address.',
-  'm.pp.others.blockfrost.n': 'Blockfrost',
+  'm.pp.others.blockfrost.n': 'Blockfrost or Demeter (TxPipe)',
   'm.pp.others.blockfrost.does': 'Connects our fee sponsor and relay to Midnight',
   'm.pp.others.blockfrost.gets':
     'The transactions the fee sponsor sends, and the relay’s questions (what the app and check pages look up on Midnight). They come from our service, not from your browser.',
