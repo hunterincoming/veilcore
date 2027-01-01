@@ -26,13 +26,10 @@ const witnesses = new Proxy({}, { get: () => (ctx: { privateState: unknown }) =>
 
 /** The real constructor and the real anchorBatch circuit, run locally: no chain involved. */
 const forgedBatchState = (root: Uint8Array): string => {
-  const c = new Contract(witnesses as never);
+  const c = new Contract(witnesses);
   const init = c.initialState(createConstructorContext({}, COIN));
   const cs: ContractState = init.currentContractState;
-  const ctx = c.impureCircuits.anchorBatch(
-    createCircuitContext(sampleContractAddress(), COIN, cs, {}) as never,
-    root,
-  ).context;
+  const ctx = c.impureCircuits.anchorBatch(createCircuitContext(sampleContractAddress(), COIN, cs, {}), root).context;
   cs.data = ctx.currentQueryContext.state;
   cs.maintenanceAuthority = new ContractMaintenanceAuthority([signatureVerifyingKey(sampleSigningKey())], 1, 16n);
   return Buffer.from(cs.serialize()).toString('hex');
