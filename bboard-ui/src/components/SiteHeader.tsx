@@ -289,7 +289,7 @@ export const SiteHeader: React.FC<{
         <Stack
           direction="row"
           useFlexGap
-          sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: { xs: 0.5, sm: 1, md: 1.5 }, rowGap: 0.5 }}
+          sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: { xs: 0.5, sm: 1, md: 1.25 }, rowGap: 0.5 }}
         >
           <Stack
             component={RouterLink}
