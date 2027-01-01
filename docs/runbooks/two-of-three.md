@@ -6,8 +6,8 @@ parts. Nothing here has been run on mainnet.** It follows the fresh-start design
 
 - **Version 2 (v2)** is deployed with a temporary single key, then handed to three keys, any
   two of which must sign: one with each founder, and a **spare that exists only as two parts,
-  one with each founder** (contract-v2.md, section 5 and decision 2; pending both founders'
-  written approval). So after the handover any change needs both founders, and one lost key can
+  one with each founder** (contract-v2.md, section 5 and decision 2; approved by
+  both founders 1 January 2027). So after the handover any change needs both founders, and one lost key can
   be replaced. It is a two-person rule with a spare. There is no independent holder yet.
 - **Version 1 (v1)** gets no committee. After v2 is public and audited, v1's existing single
   key is used once, to **retire** v1's authority. After that, nobody can change v1 again.
@@ -23,7 +23,11 @@ steps were written for three one-key holders and are marked superseded.
 
 ---
 
-## Where things stand (23 November 2026; update of 14 December 2026 first)
+## Where things stand (23 November 2026; updates first)
+
+**Update, 1 January 2027:** both founders approved the spare in two parts (decision 2), and the
+14-day notice was published ([notice](../notices/contract-v2-handover.md)): the handover is on or
+after 16 January 2027, and only once the rehearsals have passed and the keys are made (Part C).
 
 **Update, 14 December 2026:**
 
@@ -31,7 +35,7 @@ steps were written for three one-key holders and are marked superseded.
   independently reviewed; not for your records) and pinned. It is still held by its one
   temporary key. The handover has not happened.
 - **The third key is to be a spare in two parts** (decision 2, pending both founders' written
-  approval). The committee tool supports it, and until that change the offline tool could not
+  approval on that day). The committee tool supports it, and until that change the offline tool could not
   confirm or sign for v2 on mainnet at all.
 - **The quick rehearsal ran and passed on 14 December 2026**, on Midnight's ledger code
   ([log](../log/committee-rehearsal-2026-12-14.md)). The full rehearsal on a local network and
@@ -94,7 +98,7 @@ The list below is as it stood on 23 November.
    | **C. Sealed by one founder** | One founder makes and seals it | **No** |
    | **D. A spare in two parts** | Each founder makes one part on his own computer. The spare's public key is worked out from the two parts' public cards. Nobody holds the spare whole when it is made | Yes in normal running. In a recovery, the founder who lost his key puts it together (Part F) |
 
-   **D is the proposal**, until both founders have signed it. A stays the aim once a suitable person exists: the spare is then
+   **D is the choice**, approved by both founders on 1 January 2027. A stays the aim once a suitable person exists: the spare is then
    replaced by that person's key, with two signatures and the 14-day notice. B needs both
    founders in one room and a box both must attend, and they live in different countries. C is
    rejected: that founder could act alone.
