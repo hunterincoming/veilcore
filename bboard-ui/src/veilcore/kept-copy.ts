@@ -137,6 +137,9 @@ const sideOf = (
   if (base && alike(mine, base)) return { from: theirs, clash: false };
   if (base && alike(theirs, base)) return { from: mine, clash: false };
   if (!onto) return { from: later(), clash: false };
+  // No copy to tell who changed it (this page was opened since): a later DNA report replaced the
+  // earlier one, as it does here. Anything else can't say which came first, and VeilCore's stays.
+  if (!base && keys === REPORT && later() === mine) return { from: mine, clash: false };
   // Only one of them has it, and nothing says it was taken off in the other: it was added.
   if (!base && !(has(mine) && has(theirs))) return { from: has(mine) ? mine : theirs, clash: false };
   return { from: theirs, clash: true };

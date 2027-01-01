@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeRegistry, type FakeRegistry } from './fixtures/fake-registry';
 import { browser, installStorage, settle, stores, type Browser } from './fixtures/browsers';
 import { stubWebLocks } from './fixtures/web-locks';
-import { joinCopies } from './kept-copy';
+import { joinCopies, joinOnto } from './kept-copy';
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 let reg: FakeRegistry;
@@ -464,6 +464,28 @@ describe('joining two copies', () => {
       expect(joinCopies(base, r(), full)).toEqual(full);
       expect(joinCopies(base, full, r())).toEqual(full);
     }
+  });
+
+  it('onto VeilCore’s copy with no base (the page was opened since): the later report, or VeilCore’s, and it is said', () => {
+    const r = (name: string, at: number) => ({
+      id: 'VEIL-1',
+      recordFingerprint: 'f',
+      dnaFingerprint: name,
+      dnaPairedAt: at,
+    });
+    expect(joinOnto(undefined, r('new', 2), r('old', 1))).toMatchObject({
+      joined: { dnaFingerprint: 'new' },
+      clash: false,
+    });
+    expect(joinOnto(undefined, r('old', 1), r('new', 2))).toMatchObject({
+      joined: { dnaFingerprint: 'new' },
+      clash: true,
+    });
+    // Known to have changed in both: VeilCore's.
+    expect(joinOnto(r('was', 0), r('mine', 2), r('theirs', 1))).toMatchObject({
+      joined: { dnaFingerprint: 'theirs' },
+      clash: true,
+    });
   });
 
   it('what stopped being shared stays so, whichever tab did it', () => {
