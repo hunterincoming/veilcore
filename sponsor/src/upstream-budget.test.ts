@@ -60,8 +60,15 @@ describe('UpstreamBudget', () => {
   it('the two settings come together, or not at all', () => {
     const p: string[] = [];
     expect(relayAllowance({}, p)).toBeUndefined();
-    expect(relayAllowance({ RELAY_UPSTREAM_PER_MINUTE: '300', RELAY_UPSTREAM_SOCKETS: '5' }, p)).toEqual({ perMinute: 300, sockets: 5 });
+    expect(relayAllowance({ RELAY_UPSTREAM_PER_MINUTE: '300', RELAY_UPSTREAM_SOCKETS: '5' }, p)).toEqual({ perMinute: 300, countEvents: true, sockets: 5 });
     expect(p).toEqual([]);
+    const plan = { RELAY_UPSTREAM_PER_MINUTE: '1200', RELAY_UPSTREAM_SOCKETS: '10' };
+    expect(relayAllowance({ ...plan, RELAY_UPSTREAM_EVENTS: 'separate' }, p)).toMatchObject({ countEvents: false });
+    expect(relayAllowance({ ...plan, RELAY_UPSTREAM_EVENTS: 'counted' }, p)).toMatchObject({ countEvents: true });
+    expect(p).toEqual([]);
+    relayAllowance({ ...plan, RELAY_UPSTREAM_EVENTS: 'maybe' }, p);
+    relayAllowance({ RELAY_UPSTREAM_EVENTS: 'separate' }, p);
+    expect(p.splice(0)).toHaveLength(2);
     relayAllowance({ RELAY_UPSTREAM_PER_MINUTE: '300' }, p);
     relayAllowance({ RELAY_UPSTREAM_PER_MINUTE: 'lots', RELAY_UPSTREAM_SOCKETS: '5' }, p);
     expect(p).toHaveLength(2);
@@ -129,7 +136,7 @@ const providerWith = async (perMinute: number, maxSockets: number, dust: LedgerE
 describe('the relay on a small allowance', { timeout: 20_000 }, () => {
   it('one busy visitor is told to wait, the next one is served, and the provider never has to refuse', async () => {
     const p = await providerWith(100, 5);
-    const port = await relayOn({ indexer: p.indexer, indexerWS: p.indexerWS, retryLater: true, upstream: { perMinute: 100, sockets: 5 } });
+    const port = await relayOn({ indexer: p.indexer, indexerWS: p.indexerWS, retryLater: true, upstream: { perMinute: 100, countEvents: true, sockets: 5 } });
     const busy: Response[] = [];
     for (let i = 0; i < 40; i++) busy.push(await ask(port, '203.0.113.9'));
     expect(busy.filter((r) => r.status === 200)).toHaveLength(23); // a quarter of 95
@@ -149,7 +156,7 @@ describe('the relay on a small allowance', { timeout: 20_000 }, () => {
 
   it('pushed events count: a visitor watching a busy list is stopped at its share with 1013', async () => {
     const p = await providerWith(100, 5, events(1_000));
-    const port = await relayOn({ indexer: p.indexer, indexerWS: p.indexerWS, retryLater: true, upstream: { perMinute: 100, sockets: 5 } });
+    const port = await relayOn({ indexer: p.indexer, indexerWS: p.indexerWS, retryLater: true, upstream: { perMinute: 100, countEvents: true, sockets: 5 } });
     const ended = await watch(port, '203.0.113.9');
     expect(ended).toMatchObject({ code: 1013, reason: 'Try again later.' });
     expect(ended.got).toBe(21); // 23, less connection_init and subscribe
@@ -157,14 +164,42 @@ describe('the relay on a small allowance', { timeout: 20_000 }, () => {
     expect(await watch(port, '203.0.113.9')).toMatchObject({ code: 429 });
   });
 
+  it('on a plan with events of their own, a pushed event is not counted as a request', async () => {
+    const p = await startProvider({ indexerKey: madeUpKey('graphql', 'paid'), nodeKey: madeUpKey('rpc', 'paid'), perMinute: 100, maxSockets: 5, windowMs: 3_600_000, eventsPerSecond: 2_000, dust: events(500) });
+    providers.push(p);
+    const port = await relayOn({ indexer: p.indexer, indexerWS: p.indexerWS, retryLater: true, quietMs: 400, upstream: { perMinute: 100, countEvents: false, sockets: 5 } });
+    const ended = await watch(port, '203.0.113.9');
+    expect(ended).toMatchObject({ code: 1013, got: 500 }); // all of them; closed only once it was quiet
+    expect(p.stats.counted).toBeLessThan(5);
+  });
+
+  it('three visitors on all the sockets don’t keep a fourth out, and a quiet socket is given back', async () => {
+    const p = await providerWith(10_000, 10);
+    const port = await relayOn({ indexer: p.indexer, indexerWS: p.indexerWS, retryLater: true, quietMs: 1_500, upstream: { perMinute: 10_000, countEvents: true, sockets: 10 } });
+    const ends: Promise<Ended>[] = [];
+    const opened = (visitor: string) => {
+      const e = watch(port, visitor);
+      ends.push(e);
+      return Promise.race([e.then((x) => x.code), new Promise<'open'>((r) => setTimeout(() => r('open'), 150))]);
+    };
+    for (const v of ['203.0.113.9', '198.51.100.7', '192.0.2.1']) for (let i = 0; i < 4; i++) await opened(v);
+    expect(await opened('198.18.0.1')).toBe('open');
+    expect(p.stats.refusedSockets).toBe(0);
+    // Nothing more is asked on any of them: each is closed after the quiet time, not after ten minutes.
+    const all = await Promise.all(ends);
+    expect(all.filter((e) => e.code !== 429).every((e) => e.code === 1013)).toBe(true);
+  });
+
   it('one visitor gets a third of the sockets, and there are never more than the provider allows', async () => {
     const p = await providerWith(1_000, 5);
-    const port = await relayOn({ indexer: p.indexer, indexerWS: p.indexerWS, retryLater: true, upstream: { perMinute: 1_000, sockets: 5 } });
+    const port = await relayOn({ indexer: p.indexer, indexerWS: p.indexerWS, retryLater: true, upstream: { perMinute: 1_000, countEvents: true, sockets: 5 } });
     const opened = (visitor: string) =>
       Promise.race([watch(port, visitor).then((e) => e.code), new Promise<'open'>((r) => setTimeout(() => r('open'), 300))]);
     expect([await opened('203.0.113.9'), await opened('203.0.113.9'), await opened('203.0.113.9')]).toEqual(['open', 'open', 429]);
     expect([await opened('198.51.100.7'), await opened('198.51.100.7'), await opened('192.0.2.1')]).toEqual(['open', 'open', 'open']);
-    expect(await opened('192.0.5.1')).toBe(429);
+    // (Those closed the quietest of whoever had two.) With one each, and all just used, no more.
+    expect(await opened('192.0.5.1')).toBe('open');
+    expect(await opened('192.0.6.1')).toBe(429);
     expect(p.stats.refusedSockets).toBe(0);
   });
 

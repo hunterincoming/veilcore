@@ -63,7 +63,7 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
     vi.doUnmock('./log.js');
   });
 
-  const setup = async (restored: boolean, syncOnly = false) => {
+  const setup = async (restored: boolean, syncOnly = false, delivering = true) => {
     vi.useFakeTimers();
     const logged: { level: string; msg: string; fields?: Record<string, unknown> }[] = [];
     vi.doMock('./log.js', () => ({
@@ -80,7 +80,7 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
       stop: () => Promise.resolve(),
     };
     const dir = mkdtempSync(join(tmpdir(), 'sponsor-stall-'));
-    const w = FacadeWallet.forTests(facade, { restored, stateDir: dir, syncOnly });
+    const w = FacadeWallet.forTests(facade, { restored, stateDir: dir, syncOnly, delivering: () => Promise.resolve(delivering) });
     await w.start();
     const facadeState = (applied: bigint, tip: bigint) => ({
       // Wallet SDK 2: each wallet's state carries its progress directly.
@@ -98,9 +98,11 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
     expect(file).toMatch(/^wallet-test-[0-9a-f]{16}\.bin$/);
     const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
     try {
-      for (let m = 0; m <= 31; m++) {
+      for (let m = 0; m <= 42; m++) {
+        // Asked three times over ten minutes first: one answer could be a provider just back.
+        if (m === 40) expect(exit).not.toHaveBeenCalled();
         states.next(facadeState(500n, 900n + BigInt(m)));
-        vi.advanceTimersByTime(60_000);
+        await vi.advanceTimersByTimeAsync(60_000);
       }
       expect(exit).toHaveBeenCalledTimes(1);
       expect(exit).toHaveBeenCalledWith(1);
@@ -145,6 +147,23 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
     expect(w.syncStalled()).toBe(true);
     expect(readdirSync(dir)).toEqual(files);
     expect(logged.filter((l) => l.msg.includes('saved progress is kept'))).toHaveLength(1);
+    await w.stop();
+  });
+
+  it('a full sponsor whose provider has gone quiet keeps its progress too, and reports it', async () => {
+    const { w, states, facadeState, logged, dir } = await setup(true, false, false);
+    await w.saveProgress();
+    const files = readdirSync(dir);
+    const exit = vi.fn();
+    for (let m = 0; m <= 300; m++) {
+      states.next(facadeState(500n, 900n + BigInt(m)));
+      await vi.advanceTimersByTimeAsync(60_000);
+      w.checkStall(exit);
+    }
+    expect(exit).not.toHaveBeenCalled();
+    expect(w.syncStalled()).toBe(true);
+    expect(readdirSync(dir)).toEqual(files);
+    expect(logged.filter((l) => l.level === 'error' && l.msg.includes('saved progress is kept'))).toHaveLength(1);
     await w.stop();
   });
 

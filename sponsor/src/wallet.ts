@@ -21,8 +21,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import * as Rx from 'rxjs';
 import * as Ledger8 from '@midnightntwrk/ledger-v8';
 import { DustSecretKey, LedgerParameters, Transaction, ZswapSecretKeys } from '@midnightntwrk/ledger-v9';
@@ -46,6 +46,8 @@ import type { UnboundTx } from '@midnight-ntwrk/midnight-js-types';
 import type { SealedTx } from './policy.js';
 import { NotSentError, type PayingWallet } from './sponsor.js';
 import { log } from './log.js';
+import { indexerName, isBuiltInIndexer } from './config.js';
+import { readEvents, type EventList } from './event-reader.js';
 import { describeError, errorChain, type ErrorLink } from './error-chain.js';
 import { preflight, type Preflight, type TxFacts } from './preflight.js';
 import { StallTracker, type SyncPart } from './sync-stall.js';
@@ -121,22 +123,79 @@ export const isFacadeSynced = (s: FacadeState): boolean =>
   isStrictlyComplete(s.dust.progress) &&
   isStrictlyComplete(s.unshielded.progress);
 
-/** `era`: the ledger the network was on when this was saved (absent in files from before it was recorded). */
-type Saved = { shielded: string; unshielded: string; dust: string; era?: Era };
+/**
+ * `era`: the ledger the network was on when this was saved (absent in files from before it was recorded).
+ * `indexer`: which indexer's numbering the progress is in (indexerId; absent in files from before it was).
+ */
+type Saved = { shielded: string; unshielded: string; dust: string; era?: Era; indexer?: string };
 
-/** Encrypted sync progress on the volume. */
+/** A short name for an indexer: a hash of its host without the key (config.ts indexerName). */
+export const indexerId = (address: string): string =>
+  createHash('sha256').update(`veilcore:indexer:${indexerName(address)}`).digest('hex').slice(0, 12);
+
+/**
+ * Encrypted sync progress on the volume, one file per indexer: a saved place is a number in that
+ * indexer's own list, and means nothing in another's.
+ *
+ * The indexers the sponsor always knew (Blockfrost's, Midnight's own) keep the file name they have
+ * always had, so an older build put back (a rollback) finds it where it looks. Any other has its
+ * indexerId in the name, and never touches that file: going back to the old provider carries on
+ * from where the old provider's progress was left.
+ */
 class ProgressFile {
   readonly path: string;
+  /** The file name from before there was one for each indexer. */
+  private readonly first: string;
   private readonly key: Buffer;
-  constructor(dir: string, network: string, seed: string) {
+  constructor(
+    dir: string,
+    network: string,
+    seed: string,
+    /** indexerId, and whether it is one of the indexers that keep the first file name. */
+    private readonly indexer?: { readonly id: string; readonly builtIn: boolean },
+    /** SPONSOR_CARRY_PROGRESS: start a new indexer from progress noted as another's. */
+    private readonly carry = false,
+  ) {
     const id = createHash('sha256').update(`veilcore:sponsor-wallet-state:${network}:${seed}`).digest();
     this.key = createHash('sha256').update(Buffer.concat([Buffer.from('veilcore:sponsor-state-key:'), id])).digest();
-    this.path = join(dir, `wallet-${network}-${id.toString('hex').slice(0, 16)}.bin`);
+    const name = `wallet-${network}-${id.toString('hex').slice(0, 16)}`;
+    this.first = join(dir, `${name}.bin`);
+    this.path = indexer && !indexer.builtIn ? join(dir, `${name}-${indexer.id}.bin`) : this.first;
   }
+
+  /**
+   * The progress to resume on this indexer: its own. A new indexer with none yet takes the first
+   * file's when that one does not say whose it is (written before it was noted: it may well be this
+   * one's, and is never dropped for not saying), or when it is another's and SPONSOR_CARRY_PROGRESS
+   * says the two number alike. It is copied, not moved, and not a second time after it was set aside.
+   */
   read(): Saved | undefined {
+    const own = this.load(this.path);
+    if (own) return own;
+    if (this.path === this.first || this.wasSetAside()) return undefined;
+    const first = this.load(this.first);
+    if (!first) return undefined;
+    if (!this.mine(first) && !this.carry) {
+      log('info', 'wallet: the saved sync progress was made on another indexer, so it is left as it is; syncing from the start on this one');
+      return undefined;
+    }
+    log('info', 'wallet: starting this indexer from the progress made before; that file is left as it is', { noted: first.indexer !== undefined });
+    return first;
+  }
+  private mine(s: Saved): boolean {
+    return s.indexer === undefined || this.indexer === undefined || s.indexer === this.indexer.id;
+  }
+  private wasSetAside(): boolean {
+    try {
+      return readdirSync(dirname(this.path)).some((f) => f.startsWith(`${basename(this.path)}.stalled-`));
+    } catch {
+      return false;
+    }
+  }
+  private load(path: string): Saved | undefined {
     let blob: Buffer;
     try {
-      blob = readFileSync(this.path);
+      blob = readFileSync(path);
     } catch {
       return undefined;
     }
@@ -158,7 +217,8 @@ class ProgressFile {
   write(s: Saved): void {
     const iv = randomBytes(12);
     const c = createCipheriv('aes-256-gcm', this.key, iv);
-    const body = Buffer.concat([c.update(JSON.stringify(s), 'utf8'), c.final()]);
+    const noted = this.indexer ? { ...s, indexer: this.indexer.id } : s;
+    const body = Buffer.concat([c.update(JSON.stringify(noted), 'utf8'), c.final()]);
     mkdirSync(join(this.path, '..'), { recursive: true });
     writeFileSync(`${this.path}.tmp`, Buffer.concat([iv, c.getAuthTag(), body]), { mode: 0o600 });
     renameSync(`${this.path}.tmp`, this.path);
@@ -192,7 +252,25 @@ export type WalletEndpoints = {
    * wallet is built with nothing that can prove or send, so no code path can.
    */
   readonly syncOnly?: boolean;
+  /** SPONSOR_CARRY_PROGRESS: see ProgressFile.read. */
+  readonly carryProgress?: boolean;
 };
+
+/**
+ * Is the indexer delivering events beyond `applied`? Asked when nothing has been applied for 30
+ * minutes, to tell progress the wallet can't use from a provider that has gone quiet.
+ */
+export type Delivering = (list: EventList, applied: bigint) => Promise<boolean>;
+const askIndexer =
+  (indexerWS: string): Delivering =>
+  async (list, applied) => {
+    // The list from the last applied event on (the cursor is inclusive): is there a later one?
+    const got = await readEvents(indexerWS, list, applied > 0n ? Number(applied) : null, 2, Infinity, 20_000).catch(() => []);
+    return got.some((e) => BigInt(e.id) > applied);
+  };
+/** So many answers in a row, this far apart, before the progress is blamed: one could be a provider just back. */
+const DELIVERING_ANSWERS = 3;
+const DELIVERING_EVERY_MS = 5 * 60_000;
 
 /** What every refused call says on a sync-only wallet. Nothing was made, proved or sent. */
 export const SYNC_ONLY_REFUSAL = 'This sponsor only syncs its wallet (SPONSOR_SYNC_ONLY). It never pays, proves or sends anything.';
@@ -264,6 +342,8 @@ export class FacadeWallet implements PayingWallet {
   private stallTimer: NodeJS.Timeout | undefined;
   private readonly stall = new StallTracker();
   private stallWarned = false;
+  /** While stalled: how often in a row the indexer was found delivering, and when it may be asked next. */
+  private delivering = { answers: 0, nextAt: 0, asking: false };
   /** The ledger the network is on, as last read (fork.ts); written into saved progress. */
   private era: Era | undefined;
 
@@ -288,6 +368,8 @@ export class FacadeWallet implements PayingWallet {
     private readonly check: typeof preflight = preflight,
     /** Built to follow the chain only: paying, proving and sending are refused here too. */
     readonly syncOnly: boolean = false,
+    /** Whether the indexer delivers what the wallet does not apply (checkStall). */
+    private readonly isDelivering: Delivering = () => Promise.resolve(false),
   ) {
     this.era = chainEra;
   }
@@ -295,7 +377,7 @@ export class FacadeWallet implements PayingWallet {
   /** Tests only: a wallet around a stand-in facade, with no keys and no network. */
   static forTests(
     facade: unknown,
-    opts: { restored?: boolean; stateDir?: string; chainEra?: Era; network?: string; preflight?: typeof preflight; syncOnly?: boolean } = {},
+    opts: { restored?: boolean; stateDir?: string; chainEra?: Era; network?: string; preflight?: typeof preflight; syncOnly?: boolean; delivering?: Delivering } = {},
   ): FacadeWallet {
     return new FacadeWallet(
       facade as WalletFacade,
@@ -311,6 +393,7 @@ export class FacadeWallet implements PayingWallet {
       opts.network ?? 'test',
       opts.preflight ?? (() => ({ ok: 'skipped', facts: { circuits: [], dustSpends: 0, dustPaid: 0n }, why: 'test' })),
       opts.syncOnly ?? false,
+      opts.delivering,
     );
   }
 
@@ -366,7 +449,13 @@ export class FacadeWallet implements PayingWallet {
     };
     // Wallet SDK 2: the keystore names its signature kind (ledger 9 keys are tagged).
     const keystore = createKeystore({ kind: 'schnorr', secret: seeds.unshielded }, ep.network as never);
-    const progress = new ProgressFile(ep.stateDir, ep.network, seedHex);
+    const progress = new ProgressFile(
+      ep.stateDir,
+      ep.network,
+      seedHex,
+      { id: indexerId(ep.indexer), builtIn: isBuiltInIndexer(ep.indexer) },
+      ep.carryProgress === true,
+    );
     const saved = openProgress(progress, ep.chainEra);
 
     const shieldedB = ShieldedWallet(config as never);
@@ -422,6 +511,7 @@ export class FacadeWallet implements PayingWallet {
       ep.network,
       preflight,
       ep.syncOnly === true,
+      askIndexer(ep.indexerWS),
     );
   }
 
@@ -476,9 +566,12 @@ export class FacadeWallet implements PayingWallet {
   }
 
   /**
-   * A stalled sync that resumed from saved progress: that progress is the likely cause
-   * (preprod, 10-11 Oct 2026). Set it aside (kept, renamed) and exit, so the platform
-   * restarts the service and it syncs from the start. Exactly once: a run that started
+   * A stalled sync that resumed from saved progress. Either that progress is bad (preprod, 10-11
+   * Oct 2026: events kept coming and none could be applied) or the provider has gone quiet, and
+   * the progress is good. So the indexer is asked: only when it delivers later events three times
+   * in a row over ten minutes, and still none is applied, is the progress set aside (kept,
+   * renamed), and the process exits so the platform restarts it and it syncs from the start.
+   * Otherwise the progress stays and the stall is reported. Exactly once: a run that started
    * from the start has no saved progress to blame, and restarting it again would only loop,
    * so it is reported instead (log and the status page) for the operator. A sync-only sponsor
    * (SPONSOR_SYNC_ONLY) only ever reports it.
@@ -486,11 +579,13 @@ export class FacadeWallet implements PayingWallet {
   checkStall(exit: (code: number) => void = (c) => process.exit(c)): void {
     if (!this.stall.stalled()) {
       this.stallWarned = false;
+      this.delivering = { answers: 0, nextAt: 0, asking: false };
       return;
     }
     // A sync-only sponsor may be days into a sync on a small allowance, and nothing waits on it: a
     // provider's bad half hour must not throw that away. It is reported, and the operator decides.
-    if (this.restored && !this.syncOnly) {
+    if (this.restored && !this.syncOnly) this.askDelivering();
+    if (this.restored && !this.syncOnly && this.delivering.answers >= DELIVERING_ANSWERS) {
       if (this.saveTimer) clearInterval(this.saveTimer); // never write the stuck state back
       if (this.stallTimer) clearInterval(this.stallTimer);
       const kept = this.progress.setAside();
@@ -503,10 +598,35 @@ export class FacadeWallet implements PayingWallet {
     }
     if (!this.stallWarned) {
       this.stallWarned = true;
-      log('error', this.syncOnly ? 'wallet: sync stalled; saved progress is kept; check the indexer and the deploy log' : 'wallet: sync stalled from the start; check the indexer (Blockfrost) and the deploy log', {
+      log('error', this.syncOnly || this.restored ? 'wallet: sync stalled; saved progress is kept; check the indexer and the deploy log' : 'wallet: sync stalled from the start; check the indexer (Blockfrost) and the deploy log', {
         minutesStill: this.stall.minutesStill(),
       });
     }
+  }
+
+  /** Ask whether the indexer is delivering, at most every five minutes; the answer is there at a later check. */
+  private askDelivering(): void {
+    const d = this.delivering;
+    const now = Date.now();
+    if (d.asking || now < d.nextAt) return;
+    const parts = this.latest
+      ? ([
+          ['dustLedgerEvents', this.latest.dust.progress],
+          ['zswapLedgerEvents', this.latest.shielded.progress],
+        ] as const).filter(([, p]) => !isStrictlyComplete(p))
+      : [];
+    d.asking = true;
+    d.nextAt = now + DELIVERING_EVERY_MS;
+    void (async () => {
+      let yes = false;
+      for (const [list, p] of parts) yes ||= await this.isDelivering(list, (p as { appliedIndex?: bigint }).appliedIndex ?? 0n).catch(() => false);
+      d.answers = yes ? d.answers + 1 : 0;
+      d.asking = false;
+      log('warn', yes ? 'wallet: stalled while the indexer delivers events' : 'wallet: stalled and the indexer delivers nothing new; saved progress is kept', {
+        minutesStill: this.stall.minutesStill(),
+        answers: d.answers,
+      });
+    })();
   }
 
   async saveProgress(): Promise<void> {

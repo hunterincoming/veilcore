@@ -58,6 +58,8 @@ export type RelayConfig = {
    * Blockfrost, whose answers are handled as they always were.
    */
   readonly retryLater?: boolean;
+  /** With an allowance: a socket with nothing asked and nothing pushed for this long is closed (default 2 minutes). */
+  readonly quietMs?: number;
   /** The provider's allowance, shared among visitors (upstream-budget.ts). Unset: not counted. */
   readonly upstream?: UpstreamAllowance;
 };
@@ -674,10 +676,27 @@ export const createIndexerRelay = (cfg: RelayConfig): IndexerRelay => {
   const leaks = upstreamLeaks([o.indexer, o.indexerWS]);
   const budget = cfg.upstream ? new UpstreamBudget(cfg.upstream.perMinute, now) : undefined;
   // With a small number of upstream sockets, one visitor gets at most a third of them.
-  const maxSockets = cfg.upstream ? Math.min(o.maxSockets, cfg.upstream.sockets) : o.maxSockets;
+  // One is kept free where there are enough: a socket just closed can still count at the provider.
+  const maxSockets = cfg.upstream ? Math.min(o.maxSockets, cfg.upstream.sockets >= 4 ? cfg.upstream.sockets - 1 : cfg.upstream.sockets) : o.maxSockets;
   const maxSocketsPerBucket = cfg.upstream
     ? Math.min(o.maxSocketsPerBucket, Math.ceil(cfg.upstream.sockets / 3))
     : o.maxSocketsPerBucket;
+  const quietMs = cfg.quietMs ?? 2 * 60_000;
+  /** The open sockets, for makeRoom; `useful` is when something was last asked or pushed on it. */
+  const held = new Set<{ readonly bucket: string; useful: number; readonly end: () => void }>();
+  /**
+   * With every upstream socket taken, room for a visitor who has fewer than another: the visitor
+   * holding the most loses its quietest socket (and dials again, in its turn). Between equals, only
+   * a socket quiet for 15 seconds goes.
+   */
+  const makeRoom = (bucket: string): void => {
+    const mine = perBucket.get(bucket) ?? 0;
+    const most = Math.max(0, ...perBucket.values());
+    const spare = [...held]
+      .filter((h) => h.bucket !== bucket && perBucket.get(h.bucket) === most && (most > mine + 1 || (most > mine && now() - h.useful > 15_000)))
+      .sort((a, b) => a.useful - b.useful)[0];
+    spare?.end();
+  };
   /** Until when the provider asked to be left alone (429 with Retry-After). */
   let holdUntil = 0;
   const busy = (res: ServerResponse, seconds: number, cors: Record<string, string>) =>
@@ -903,6 +922,8 @@ export const createIndexerRelay = (cfg: RelayConfig): IndexerRelay => {
           const ip = clientIp(req);
           if (ip === undefined) return refuse(socket, 400, "Bad Request");
           const bucket = clientBucket(ip);
+          // All upstream sockets taken: the visitor with the most of them gives up its quietest one.
+          if (cfg.upstream && open >= maxSockets) makeRoom(bucket);
           if (
             open >= maxSockets ||
             (perBucket.get(bucket) ?? 0) >= maxSocketsPerBucket ||
@@ -930,6 +951,8 @@ export const createIndexerRelay = (cfg: RelayConfig): IndexerRelay => {
               if (left > 0) perBucket.set(bucket, left);
               else perBucket.delete(bucket);
               if (idle) clearTimeout(idle);
+              if (quiet) clearInterval(quiet);
+              held.delete(me);
               try {
                 client.close(code, reason);
               } catch {
@@ -946,6 +969,14 @@ export const createIndexerRelay = (cfg: RelayConfig): IndexerRelay => {
               idle = setTimeout(() => finish(1000, "idle"), o.idleMs);
             };
             touch();
+            // On a small number of sockets a ping keeps nothing open: only use does.
+            const me = { bucket, useful: now(), end: () => finish(TRY_AGAIN_LATER, "Try again later.") };
+            const quiet = cfg.upstream
+              ? setInterval(() => {
+                  if (now() - me.useful > quietMs) me.end();
+                }, Math.min(5_000, quietMs))
+              : undefined;
+            held.add(me);
             client.on("message", (data: RawData, binary: boolean) => {
               touch();
               if (binary) return finish(4400, "Text messages only.");
@@ -988,6 +1019,7 @@ export const createIndexerRelay = (cfg: RelayConfig): IndexerRelay => {
                     problem.message,
                   );
                 payload = forwardedQuery(m.payload as Record<string, unknown>);
+                me.useful = now();
                 if (!ids.has(m.id)) {
                   if (ids.size >= MAX_IDS_PER_SOCKET)
                     return finish(4429, "Too many subscriptions.");
@@ -1018,11 +1050,12 @@ export const createIndexerRelay = (cfg: RelayConfig): IndexerRelay => {
               if (o.retryLater && isRateError(out))
                 return finish(TRY_AGAIN_LATER, "Try again later.");
               if (client.readyState === WebSocket.OPEN) client.send(out);
-              // An event the provider pushed counts too. This one is passed on; then this visitor
+              // On a plan that counts pushed events as requests, this is one. It is passed on; then this visitor
               // (or, with nothing left at all, everyone) waits.
-              if (budget && out.startsWith('{"type":"next"')) {
-                budget.count(bucket);
-                if (budget.spent(bucket)) finish(TRY_AGAIN_LATER, "Try again later.");
+              if (out.startsWith('{"type":"next"')) {
+                me.useful = now();
+                if (cfg.upstream?.countEvents) budget?.count(bucket);
+                if (cfg.upstream?.countEvents && budget?.spent(bucket)) finish(TRY_AGAIN_LATER, "Try again later.");
               }
             });
             upstream.on("close", (code) =>
@@ -1114,6 +1147,7 @@ export const READ_RELAY_SETTINGS: readonly string[] = [
   // Optional: what a provider with a small allowance gives (config.ts relayAllowance).
   "RELAY_UPSTREAM_PER_MINUTE",
   "RELAY_UPSTREAM_SOCKETS",
+  "RELAY_UPSTREAM_EVENTS",
   // Optional: a Blockfrost Cardano project id, for GET /cardano/tx/<hash> (cardano-relay.ts).
   "CARDANO_BLOCKFROST_PROJECT_ID",
 ];

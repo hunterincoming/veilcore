@@ -129,7 +129,7 @@ describe('the sponsor as a process', { timeout: 120_000 }, () => {
     });
     expect((await get(run, '/sponsor/challenge')).body).toHaveProperty('challenge');
     expect(await stop(run)).toBe(0);
-    expect(readdirSync(dir).filter((f) => !/^wallet-undeployed-[0-9a-f]{16}\.bin$/.test(f))).toEqual([]);
+    expect(readdirSync(dir).filter((f) => !/^wallet-undeployed-[0-9a-f]{16}-[0-9a-f]{12}\.bin$/.test(f))).toEqual([]);
     expect(run.output()).not.toMatch(/SYNC_ONLY|TAKE_OVER|syncOnly/);
     expect(run.output()).not.toMatch(KEYS);
   });

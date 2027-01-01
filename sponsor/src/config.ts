@@ -201,6 +201,41 @@ export const hostSecrets = (hostname: string): string[] => {
 };
 
 /**
+ * Which indexer an address is, without its key: the host and port, less any part of the host that
+ * looks like a key by itself. So a new key is the same indexer, and another provider is not.
+ */
+export const indexerName = (address: string): string => {
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return "";
+  }
+  const labels = url.hostname.split(".");
+  const kept = labels.filter((l, i) => i >= labels.length - 2 || plainLabel(l) || !keyOnItsOwn(l));
+  return kept.join(".") + (url.port ? `:${url.port}` : "");
+};
+
+/** Blockfrost's hosts, Midnight's own, and this machine: the indexers the sponsor knew before it took others. */
+export const isBuiltInIndexer = (address: string): boolean => {
+  const name = indexerName(address).replace(/:\d+$/, "");
+  return /(^|\.)(blockfrost\.io|midnight\.network)$/.test(name) || name === "localhost" || /^127(\.\d+){3}$/.test(name);
+};
+
+/**
+ * A setting as it was pasted, and the address in it: with quotes around it, or with "NAME=" or
+ * "export NAME=" in front, it is refused as an address and still holds the key.
+ */
+const asPasted = (raw: string): string[] => {
+  const bare = raw
+    .trim()
+    .replace(/^(?:export\s+)?[A-Z][A-Z0-9_]{3,}\s*=\s*/, "")
+    .replace(/^["'`\u2018-\u201d<]+|["'`\u2018-\u201d>;,]+$/g, "")
+    .trim();
+  return bare === raw ? [raw] : [raw, bare];
+};
+
+/**
  * What must stay out of the logs when an endpoint address carries its own key: every query
  * value, the user name and password, the part after "#", any path part that looks like a key,
  * and any host-name label that could be one (hostSecrets), each in every form it can be
@@ -211,7 +246,9 @@ export const hostSecrets = (hostname: string): string[] => {
  */
 export const endpointSecrets = (urls: readonly string[]): string[] => {
   const out = new Set<string>();
-  for (const u of urls) {
+  for (const u of urls.flatMap(asPasted)) {
+    // A key pasted on its own, where the address belongs.
+    if (/^[A-Za-z0-9_-]+$/.test(u) && keyOnItsOwn(u)) for (const v of valueForms(u)) out.add(v);
     let url: URL;
     try {
       url = new URL(u);
@@ -484,6 +521,8 @@ export type Config = {
   readonly syncOnly?: true;
   /** SPONSOR_TAKE_OVER: the code from this STATE_DIR that lets it start paying (instance-role.ts). */
   readonly takeOver?: string;
+  /** SPONSOR_CARRY_PROGRESS=1: start a new indexer from the progress made on the old one (wallet.ts ProgressFile). */
+  readonly carryProgress?: true;
   /** What the relay may use of a small upstream allowance (relayAllowance); absent: as before. */
   readonly relayUpstream?: UpstreamAllowance;
   readonly anchorer:
@@ -683,15 +722,18 @@ export const endpointsFromSettings = (env: Record<string, string | undefined>): 
 
 /** What the indexer relay may use of its provider's allowance (indexer-relay.ts). */
 export type UpstreamAllowance = {
-  /** Requests a minute, counted as the provider counts them: every message sent, every event pushed. */
+  /** Requests a minute, counted as the provider counts them: every message sent, and events as below. */
   readonly perMinute: number;
+  /** Whether an event pushed on a subscription counts as a request (RELAY_UPSTREAM_EVENTS). */
+  readonly countEvents: boolean;
   /** Open sockets to the provider. */
   readonly sockets: number;
 };
 
 /**
  * RELAY_UPSTREAM_PER_MINUTE and RELAY_UPSTREAM_SOCKETS, for a provider with a small allowance:
- * both, or neither (then the relay limits each visitor only, as before).
+ * both, or neither (then the relay limits each visitor only, as before). RELAY_UPSTREAM_EVENTS says
+ * whether the plan counts pushed events among those requests ("counted") or apart ("separate").
  */
 export const relayAllowance = (
   env: Record<string, string | undefined>,
@@ -699,6 +741,9 @@ export const relayAllowance = (
 ): UpstreamAllowance | undefined => {
   const names = ["RELAY_UPSTREAM_PER_MINUTE", "RELAY_UPSTREAM_SOCKETS"] as const;
   const given = names.filter((n) => env[n]?.trim());
+  const events = (env.RELAY_UPSTREAM_EVENTS ?? "").trim().toLowerCase();
+  if (!["", "counted", "separate"].includes(events) || (events !== "" && given.length === 0))
+    problems.push("RELAY_UPSTREAM_EVENTS is counted or separate, and goes with RELAY_UPSTREAM_PER_MINUTE and RELAY_UPSTREAM_SOCKETS.");
   if (given.length === 0) return undefined;
   if (given.length < names.length) {
     problems.push("RELAY_UPSTREAM_PER_MINUTE and RELAY_UPSTREAM_SOCKETS are set together or not at all.");
@@ -706,6 +751,8 @@ export const relayAllowance = (
   }
   return {
     perMinute: int(env.RELAY_UPSTREAM_PER_MINUTE, 0, 20, 1_000_000, "RELAY_UPSTREAM_PER_MINUTE", problems),
+    // Not said: counted, the careful way round.
+    countEvents: events !== "separate",
     sockets: int(env.RELAY_UPSTREAM_SOCKETS, 0, 1, 10_000, "RELAY_UPSTREAM_SOCKETS", problems),
   };
 };
@@ -872,6 +919,9 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
   if (wsCompression && wsCompression !== "on" && wsCompression !== "off")
     problems.push("VEILCORE_MIDNIGHT_WS_COMPRESSION must be on or off (or not set).");
   const relayUpstream = relayAllowance(env, problems);
+  const carry = (env.SPONSOR_CARRY_PROGRESS ?? "").trim();
+  if (carry !== "" && carry !== "0" && carry !== "1")
+    problems.push("SPONSOR_CARRY_PROGRESS must be 1, or not set.");
   const powDifficulty = int(env.POW_DIFFICULTY, 18, 0, 28, "POW_DIFFICULTY", problems);
   // Four more bits is 16 times the work: a few seconds on a phone becomes under half a minute.
   const powMaxDifficulty = int(
@@ -1007,6 +1057,7 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
       : {}),
     ...(syncOnly ? { syncOnly: true as const } : {}),
     ...(env.SPONSOR_TAKE_OVER?.trim() ? { takeOver: env.SPONSOR_TAKE_OVER.trim() } : {}),
+    ...(carry === "1" ? { carryProgress: true as const } : {}),
     ...(relayUpstream ? { relayUpstream } : {}),
     anchorer: syncOnly
       ? { enabled: false, why: "SPONSOR_SYNC_ONLY=1" }

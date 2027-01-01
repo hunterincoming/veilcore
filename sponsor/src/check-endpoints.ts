@@ -15,7 +15,7 @@
 
 import { WebSocket } from "ws";
 import { indexerPublicDataProvider } from "@midnight-ntwrk/midnight-js-indexer-public-data-provider";
-import { compareSavedProgress, type IndexerPair } from "./compare-indexers.js";
+import { comparisonProblem, compareSavedProgress, type IndexerPair } from "./compare-indexers.js";
 import { endpointLogSecrets, endpointSecrets, resolveMainnetEndpoints } from "./config.js";
 import { checkMainnetEndpoints, contractReader } from "./endpoint-check.js";
 import { MAINNET_CLAIMS_PINS, MAINNET_KEY_CHANGEOVERS, MAINNET_MIN_HEIGHT, MAINNET_VEILCORE_PINS } from "./mainnet-pins.js";
@@ -49,6 +49,11 @@ const main = async (): Promise<number> => {
       );
       return 2;
     }
+  }
+  const same = old && endpoints ? comparisonProblem(old, endpoints) : undefined;
+  if (same) {
+    console.error(`Not checked: ${same}`);
+    return 2;
   }
   const compression = (process.env.VEILCORE_MIDNIGHT_WS_COMPRESSION ?? "").trim().toLowerCase();
   if (compression === "on" || compression === "off") setWsCompression(compression);
@@ -87,9 +92,9 @@ const main = async (): Promise<number> => {
 
 const SAVED_PROGRESS_RESULT = {
   pass:
-    "SAVED PROGRESS: PASS. Both indexers number the same events and transactions the same way at every place checked, so a sponsor moved to the new one should carry on from its saved place. (Places are samples, not the whole list. If one in between differs, the wallet refuses it, and after 30 minutes the sponsor sets its progress aside and syncs from the start.)",
+    "SAVED PROGRESS: PASS. Both indexers number the same events and transactions the same way at every place checked, up to the newest, so a sponsor moved to the new one should carry on from its saved place. (Not a guarantee: places are samples, and a provider may run several indexers behind one address that number differently. The newest stretch was read five times to make that unlikely. If it goes wrong, the wallet refuses the events, and the sponsor sets the new progress aside and syncs from the start; the old provider's progress is kept.)",
   fail:
-    "SAVED PROGRESS: FAIL. The two indexers number things differently, so the saved place means nothing on the new one. A sponsor there has to sync from the start: let a second, sync-only sponsor do that first (sponsor/README.md, SPONSOR_SYNC_ONLY).",
+    "SAVED PROGRESS: FAIL. The two indexers number things differently, so the saved place means nothing on the new one. A sponsor there has to sync from the start, which it does by itself (docs/ops/own-midnight-endpoints.md, part 7).",
   "not-checked":
     'SAVED PROGRESS: NOT CHECKED. Something could not be compared (the lines with "??"). This is not a pass: try again, or plan for a sync from the start.',
 } as const;

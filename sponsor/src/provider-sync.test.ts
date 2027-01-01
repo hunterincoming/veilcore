@@ -2,9 +2,10 @@
 // (test-provider.ts): cut off again and again, it continues from where it was, and a new process
 // continues from the saved place.
 //
-// How long would a real sync take? MEASURE_SYNC=<requests a minute>:<events> runs the same
+// How long would a real sync take? MEASURE_SYNC=<requests a minute>:<events>[:<events a second>] runs the same
 // thing at a provider's real pace (one-minute windows) and prints what it took:
-//   MEASURE_SYNC=1200:20000 npx vitest run src/provider-sync.test.ts -t measure
+// (and, on a paid plan, a third number: pushed events a second, which are not requests there)
+//   MEASURE_SYNC=1200:20000:500 npx vitest run src/provider-sync.test.ts -t measure
 // SPDX-License-Identifier: Apache-2.0
 
 import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -103,15 +104,27 @@ describe('a wallet sync on a small allowance', { timeout: 120_000 }, () => {
     expect(provider.stats.pushed).toBeLessThan(150 - Math.floor(reached / 3) + 5);
   });
 
-  const measure = /^(\d+):(\d+)$/.exec(process.env.MEASURE_SYNC ?? '');
+  it('on a paid plan it is slowed, not cut off', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'veilcore-sync-'));
+    const dust = dustEvents(150, 3);
+    provider = await startProvider({ ...KEYS, perMinute: 60, windowMs: 3_600_000, maxSockets: 10, eventsPerSecond: 60, dust });
+    wallet = await open(provider);
+    const began = Date.now();
+    await until(() => applied(wallet!) === dust[149].id, 60_000);
+    expect(Date.now() - began).toBeGreaterThan(1_500);
+    expect(provider.stats.limitCloses).toEqual([]);
+    expect(provider.stats.dustFrom).toHaveLength(1);
+  });
+
+  const measure = /^(\d+):(\d+)(?::(\d+))?$/.exec(process.env.MEASURE_SYNC ?? '');
   it.skipIf(!measure)('measure', { timeout: 7_200_000 }, async () => {
-    const [perMinute, count] = [Number(measure![1]), Number(measure![2])];
+    const [perMinute, count, eventsPerSecond] = [Number(measure![1]), Number(measure![2]), measure![3] ? Number(measure![3]) : undefined];
     const out = process.env.MEASURE_SYNC_LOG;
     const say = (line: string) => (out ? appendFileSync(out, `${line}\n`) : process.stderr.write(`${line}\n`));
     dir = mkdtempSync(join(tmpdir(), 'veilcore-sync-'));
     const dust = dustEvents(count);
-    say(`${count} events made; ${perMinute} requests a minute`);
-    provider = await startProvider({ ...KEYS, perMinute, maxSockets: 10, dust });
+    say(`${count} events made; ${perMinute} requests a minute${eventsPerSecond ? `, ${eventsPerSecond} events a second apart from them` : ''}`);
+    provider = await startProvider({ ...KEYS, perMinute, maxSockets: 10, dust, ...(eventsPerSecond ? { eventsPerSecond } : {}) });
     const began = Date.now();
     wallet = await open(provider);
     const timer = setInterval(
@@ -123,6 +136,7 @@ describe('a wallet sync on a small allowance', { timeout: 120_000 }, () => {
     } finally {
       clearInterval(timer);
     }
+    say(`pushed ${provider.stats.pushed}, counted as requests ${provider.stats.counted}`);
     say(`done: ${count} events in ${Math.round((Date.now() - began) / 1000)} s; cut off at ${provider.stats.limitCloses.map((t) => Math.round((t - began) / 1000)).join(', ')} s`);
   });
 });

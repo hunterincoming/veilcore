@@ -186,6 +186,7 @@ const main = async (): Promise<void> => {
     stateDir: cfg.stateDir,
     chainEra,
     ...(cfg.syncOnly ? { syncOnly: true } : {}),
+    ...(cfg.carryProgress ? { carryProgress: true } : {}),
   });
   let fork: ForkReading = readFork(first.protocolVersion, wallet.forksV9, first.stateEra);
   log(fork.agree ? "info" : "error", "fork check", forkLogFields(fork));

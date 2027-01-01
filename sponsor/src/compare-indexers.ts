@@ -7,7 +7,12 @@
 // chain again from the start (about 2.5 million DUST events in December 2026).
 //
 // So this asks both for the same stretch of each list at several places (the start, a quarter,
-// half and three quarters of the way, and near the end) and compares the numbers and the contents.
+// half and three quarters of the way, and the newest 200 numbers right up to the newest event both
+// have, which is where a running wallet's saved place is) and compares the numbers and the
+// contents. The newest stretch is read from the new indexer five times, each on a connection of
+// its own: a provider may run several indexers behind one address, and if they number differently
+// a wallet would meet another one after any reconnect. Five equal answers make that unlikely; they
+// don't rule it out.
 // It only reads, needs no wallet, and prints no address: `npm run check-endpoints -w sponsor --
 // --saved-progress` (check-endpoints.ts).
 //
@@ -17,7 +22,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createHash } from 'node:crypto';
-import { WebSocket } from 'ws';
+import { indexerName } from './config.js';
+import { type LedgerEvent as Event, type EventList as List, Limited, NoAnswer, readEvents } from './event-reader.js';
 
 export type IndexerPair = { readonly indexer: string; readonly indexerWS: string };
 export type Verdict = 'pass' | 'fail' | 'not-checked';
@@ -29,73 +35,18 @@ export type CompareOptions = {
   /** How far the new indexer may be behind the old one, in events. */
   readonly maxBehind?: number;
   readonly timeoutMs?: number;
+  /** How often the newest stretch is read from the new indexer, each time on a new connection. */
+  readonly repeats?: number;
+  /** Blocks looked through, back from the newest both have, for one with a transaction in it. */
+  readonly blocksBack?: number;
   /** Waits after a provider's limit is reached, and how often that may happen in all. */
   readonly waitMs?: number;
   readonly maxWaits?: number;
   readonly say?: (line: string) => void;
 };
 
-type Event = { readonly id: number; readonly raw: string; readonly protocolVersion: number; readonly maxId: number };
 type Side = 'old' | 'new';
-type List = 'dustLedgerEvents' | 'zswapLedgerEvents';
 const NAME: Record<List, string> = { dustLedgerEvents: 'DUST events', zswapLedgerEvents: 'shielded events' };
-
-/** The provider's limit was reached: wait, then ask again. */
-class Limited extends Error {}
-/** The question could not be answered; the text is ours, with no address in it. */
-class NoAnswer extends Error {}
-
-const LIMIT_CLOSES = new Set([1008, 1013, 4429]);
-
-const eventsQuery = (list: List): string => `subscription VEILCORE_COMPARE($id: Int) { ${list}(id: $id) { id raw protocolVersion maxId } }`;
-
-/**
- * The events of a list from `from` on (null: from the first): `count` of them, or fewer when
- * number `upTo` is reached. Undefined when the list has none there.
- */
-const readEvents = (url: string, list: List, from: number | null, count: number, upTo: number, timeoutMs: number): Promise<Event[]> =>
-  new Promise((resolve, reject) => {
-    const got: Event[] = [];
-    let settled = false;
-    const sock = new WebSocket(url, ['graphql-transport-ws'], { handshakeTimeout: timeoutMs });
-    const end = (e?: Error) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      sock.terminate(); // at once: anything still on its way would be counted for nothing
-      if (e) reject(e);
-      else resolve(got);
-    };
-    const timer = setTimeout(() => (got.length > 0 ? end(new NoAnswer('it stopped answering part way')) : end()), timeoutMs);
-    sock.on('unexpected-response', (_req, res) => {
-      res.resume();
-      const status = res.statusCode ?? 0;
-      end(status === 429 || status === 503 ? new Limited() : new NoAnswer(`its websocket answered HTTP ${status}`));
-    });
-    sock.on('error', () => end(new NoAnswer('its websocket could not be reached')));
-    sock.on('close', (code) => end(LIMIT_CLOSES.has(code) ? new Limited() : new NoAnswer(`its websocket closed (${code})`)));
-    sock.on('open', () => sock.send(JSON.stringify({ type: 'connection_init', payload: {} })));
-    sock.on('message', (raw) => {
-      if (settled) return;
-      let m: { type?: unknown; payload?: unknown };
-      try {
-        m = JSON.parse(String(raw)) as typeof m;
-      } catch {
-        return end(new NoAnswer('it answered something that is not JSON'));
-      }
-      if (m.type === 'ping') return sock.send(JSON.stringify({ type: 'pong' }));
-      if (m.type === 'connection_ack')
-        return sock.send(JSON.stringify({ type: 'subscribe', id: '1', payload: { query: eventsQuery(list), variables: { id: from } } }));
-      // The provider's words are free text and could repeat its address: not shown.
-      if (m.type === 'error') return end(/rate|limit|too many/i.test(JSON.stringify(m.payload)) ? new Limited() : new NoAnswer('it refused the question'));
-      if (m.type === 'complete') return end();
-      if (m.type !== 'next') return;
-      const e = (m.payload as { data?: Record<string, Event | undefined> | null } | undefined)?.data?.[list];
-      if (!e || !Number.isInteger(e.id) || typeof e.raw !== 'string') return end(new NoAnswer('it refused the question'));
-      got.push({ ...e, raw: e.raw.toLowerCase().replace(/^0x/, '') });
-      if (got.length >= count || e.id >= upTo) end();
-    });
-  });
 
 type BlockAnswer = { height: number; hash: string; transactions: { id: number; hash: string }[] };
 const BLOCK = 'query VEILCORE_COMPARE_BLOCK($offset: BlockOffset) { block(offset: $offset) { height hash transactions { id hash } } }';
@@ -104,7 +55,8 @@ const readBlock = async (url: string, height: number | undefined, timeoutMs: num
   try {
     res = await fetch(url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      // A connection of its own each time, so a repeated question can reach another of its indexers.
+      headers: { 'content-type': 'application/json', accept: 'application/json', connection: 'close' },
       body: JSON.stringify({ query: BLOCK, variables: { offset: height === undefined ? null : { height } } }),
       redirect: 'error',
       signal: AbortSignal.timeout(timeoutMs),
@@ -125,11 +77,23 @@ const readBlock = async (url: string, height: number | undefined, timeoutMs: num
 
 const digest = (s: string): string => createHash('sha256').update(s).digest('hex').slice(0, 12);
 
+/** Why two addresses can't be compared for a move, or undefined. Keys aside, one host is one provider. */
+export const comparisonProblem = (old: IndexerPair, next: IndexerPair): string | undefined => {
+  const isBlockfrost = (a: string) => /(^|\.)blockfrost\.io(:\d+)?$/.test(indexerName(a));
+  if ([next.indexer, next.indexerWS].some(isBlockfrost))
+    return 'INDEXER_URL is Blockfrost itself. It is the provider to move away from: put the new one there.';
+  if (indexerName(old.indexer) === indexerName(next.indexer) || indexerName(old.indexerWS) === indexerName(next.indexerWS))
+    return 'The old and the new indexer are the same provider, so comparing them says nothing.';
+  return undefined;
+};
+
 /** Compare the two indexers. Never throws; no address and no provider's own words in the lines. */
 export const compareSavedProgress = async (old: IndexerPair, next: IndexerPair, options: CompareOptions = {}): Promise<Comparison> => {
   const count = options.count ?? 20;
   const maxBehind = options.maxBehind ?? 2_000;
   const timeoutMs = options.timeoutMs ?? 20_000;
+  const repeats = options.repeats ?? 5;
+  const blocksBack = options.blocksBack ?? 300;
   const waitMs = options.waitMs ?? 61_000;
   let waitsLeft = options.maxWaits ?? 60;
   const lines: string[] = [];
@@ -155,8 +119,25 @@ export const compareSavedProgress = async (old: IndexerPair, next: IndexerPair, 
       }
     }
   };
-  const events = (side: Side, list: List, from: number | null, n: number, upTo: number) =>
-    ask(side, () => readEvents(urls[side].indexerWS, list, from, n, upTo, timeoutMs));
+  const events = async (side: Side, list: List, from: number | null, n: number, upTo: number): Promise<Event[]> => {
+    const all: Event[] = [];
+    const add = (got: readonly Event[]) => {
+      for (const e of got) if (all.length < n && (all.length === 0 || e.id > all[all.length - 1].id)) all.push(e);
+    };
+    const enough = () => all.length >= n || (all.length > 0 && all[all.length - 1].id >= upTo);
+    return ask(side, async () => {
+      // After a limit, from the last one that arrived (the cursor is inclusive, so one more than are missing).
+      if (enough()) return all;
+      const last = all[all.length - 1]?.id;
+      try {
+        add(await readEvents(urls[side].indexerWS, list, last ?? from, n - all.length + (last === undefined ? 0 : 1), upTo, timeoutMs));
+      } catch (e) {
+        if (e instanceof Limited) add(e.got);
+        if (!(e instanceof Limited && enough())) throw e;
+      }
+      return all;
+    });
+  };
 
   const compareList = async (list: List, required: boolean): Promise<void> => {
     const [a] = await events('old', list, null, 1, Infinity);
@@ -171,16 +152,19 @@ export const compareSavedProgress = async (old: IndexerPair, next: IndexerPair, 
       return say(`  ??    ${NAME[list]}: the new indexer is at ${b.maxId}, the old one at ${a.maxId}. It has not caught up; ask again later`);
     }
     const end = Math.min(a.maxId, b.maxId);
-    const places: [string, number | null][] = [
-      ['the start', null],
-      ['a quarter', Math.floor(end / 4)],
-      ['half way', Math.floor(end / 2)],
-      ['three quarters', Math.floor((end * 3) / 4)],
-      ['near the end', Math.max(1, end - 10 * count)],
+    // At the newest, everything up to the newest number both have, not a few from before it.
+    const newest = ['the newest', Math.max(1, end - 200), Infinity] as const;
+    const places: (readonly [string, number | null, number])[] = [
+      ['the start', null, count],
+      ['a quarter', Math.floor(end / 4), count],
+      ['half way', Math.floor(end / 2), count],
+      ['three quarters', Math.floor((end * 3) / 4), count],
+      ...Array.from({ length: repeats }, (_, i) => (i === 0 ? newest : ([`the newest, read again (${i + 1} of ${repeats})`, newest[1], newest[2]] as const))),
     ];
-    for (const [where, from] of places) {
-      const x = await events('old', list, from, count, end);
-      const y = await events('new', list, from, count, end);
+    let x: Event[] = [];
+    for (const [where, from, many] of places) {
+      if (!where.includes('read again')) x = await events('old', list, from, many, end);
+      const y = await events('new', list, from, many, end);
       const wrong = x.findIndex((e, i) => y[i]?.id !== e.id || y[i]?.raw !== e.raw || y[i]?.protocolVersion !== e.protocolVersion);
       if (x.length === 0 || (wrong < 0 && x.length === y.length)) {
         if (x.length === 0 && y.length === 0) {
@@ -190,7 +174,7 @@ export const compareSavedProgress = async (old: IndexerPair, next: IndexerPair, 
         }
         if (x.length > 0) {
           compared++;
-          say(`  same  ${NAME[list]}, ${where}: ${x.length} from number ${x[0].id}, same numbers and same contents`);
+          say(`  same  ${NAME[list]}, ${where}: ${x.length} from number ${x[0].id} to ${x[x.length - 1].id}, same numbers and same contents`);
           continue;
         }
       }
@@ -207,19 +191,27 @@ export const compareSavedProgress = async (old: IndexerPair, next: IndexerPair, 
     const a = await block('old');
     const b = await block('new');
     if (!a || !b) throw new NoAnswer('an indexer gave no latest block');
-    const end = Math.min(a.height, b.height) - 30;
-    let seen = 0;
-    for (const [where, from] of [
-      ['early', Math.max(1, Math.floor(end / 10))],
-      ['half way', Math.max(1, Math.floor(end / 2))],
-      ['near the end', Math.max(1, end - 25)],
+    let newestWithOne: BlockAnswer | undefined;
+    const end = Math.min(a.height, b.height);
+    for (const [where, from, step, within] of [
+      ['early', Math.max(1, Math.floor(end / 10)), 1, 25],
+      ['half way', Math.max(1, Math.floor(end / 2)), 1, 25],
+      ['the newest', end, -1, Math.min(blocksBack, end)],
+      ...Array.from({ length: repeats - 1 }, (_, i) => [`the newest, read again (${i + 2} of ${repeats})`, 0, 0, 0] as const),
     ] as const) {
-      // The first block from there on with a transaction in it, within 25.
-      let x: BlockAnswer | undefined;
-      for (let h = from; h < from + 25 && !(x && x.transactions.length > 0); h++) x = await block('old', h);
+      // The first block from there with a transaction in it: onwards, or back from the newest.
+      if (step !== 0) {
+        newestWithOne = undefined;
+        for (let n = 0; n < within && !(newestWithOne && newestWithOne.transactions.length > 0); n++) newestWithOne = await block('old', from + n * step);
+      }
+      const x = newestWithOne;
       if (!x || x.transactions.length === 0) {
-        say(`  --    transactions, ${where}: none in 25 blocks from ${from}`);
-        continue;
+        if (step === 1) {
+          say(`  --    transactions, ${where}: none in ${within} blocks from ${from}`);
+          continue;
+        }
+        unchecked.push('transactions');
+        return say(`  ??    transactions, ${where}: none in the ${within} blocks up to ${end}, so the newest could not be compared`);
       }
       const y = await block('new', x.height);
       const list = (t: BlockAnswer | undefined) => JSON.stringify((t?.transactions ?? []).map((i) => [i.id, String(i.hash).toLowerCase()]));
@@ -229,11 +221,9 @@ export const compareSavedProgress = async (old: IndexerPair, next: IndexerPair, 
           `  DIFFERENT  transactions, ${where}: in block ${x.height} the first is number ${x.transactions[0].id} on the old indexer and ${y?.transactions[0]?.id ?? 'missing'} on the new one`,
         );
       }
-      seen++;
       compared++;
       say(`  same  transactions, ${where}: ${x.transactions.length} in block ${x.height}, same numbers and same hashes`);
     }
-    if (seen === 0) unchecked.push('transactions');
   };
 
   for (const [name, run] of [

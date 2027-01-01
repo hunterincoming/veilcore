@@ -1,16 +1,20 @@
 // A stand-in for a hosted Midnight provider with a small allowance, for the tests only (left out
 // of the build: tsconfig.build.json). It keeps the rules Demeter publishes for its Midnight
-// indexer and node (https://demeter.run/docs/midnight, read 30 December 2026):
+// indexer and node (https://demeter.run/docs/midnight, a copy of 31 December 2026, 22:06 UTC, read
+// 1 January 2027; an earlier copy said other things about paid plans and message sizes):
 //   - the key is the first label of the host name, one key for the indexer and another for the
 //     node; no key or a wrong one is 401;
-//   - a number of requests a minute. Every message a client sends counts, and so does every
-//     event the server pushes on a subscription;
-//   - over the number: an HTTP request is 429 with Retry-After; a message on an open socket gets
+//   - a number of requests a minute. Every message a client sends counts. On the Free plan, and on
+//     the node's address on every plan, so does every event the server pushes on a subscription;
+//   - on a paid plan's indexer, pushed events have a speed of their own instead
+//     (`eventsPerSecond`): faster ones are slowed down and the socket stays open. They also have a
+//     number a day (`eventsPerDay`), and the one that passes it closes the socket with 1008;
+//   - over the number of requests: an HTTP request is 429 with Retry-After; a message on an open socket gets
 //     an error for that message only; a pushed event that passes the number is still delivered,
 //     and then the socket is closed with 1008;
 //   - a number of open sockets: one more is refused at the handshake with 429;
 //   - `connect`, `disconnect` and `shieldedTransactions` are switched off;
-//   - the node takes no batches (-32600) and no message over 64 KiB (1009; 413 over HTTP).
+//   - the node takes no batches (-32600) and no message over 512 KiB (1009; 413 over HTTP).
 // The page does not say how the minute is counted: here it is a fixed window, `windowMs` long.
 //
 // The dust events it serves are real Ledger 9 events (dustEvents below), so the real wallet reads
@@ -53,7 +57,7 @@ export const dustEvents = (count: number, step = 1, firstId = 1): LedgerEvent[] 
   strict.verifyContractProofs = false;
   strict.enforceLimits = false;
   strict.verifySignatures = false;
-  const signingKey = L.sampleSigningKey();
+  const signingKey: L.SigningKey = { tag: 'schnorr', value: '01'.repeat(32) };
   const vk = L.signatureVerifyingKey(signingKey);
   const owner = L.addressFromKey(vk);
   const signature = () => new L.SignatureEnabled(L.signData(signingKey, new Uint8Array(4)));
@@ -114,6 +118,9 @@ export type ProviderConfig = {
   readonly nodeKey: string;
   readonly perMinute: number;
   readonly maxSockets: number;
+  /** A paid plan's indexer: pushed events at most this fast, and not counted as requests. Unset: Free. */
+  readonly eventsPerSecond?: number;
+  readonly eventsPerDay?: number;
   readonly windowMs?: number;
   readonly dust?: readonly LedgerEvent[];
   readonly zswap?: readonly LedgerEvent[];
@@ -147,7 +154,7 @@ export type Provider = {
 
 const LEDGER_PARAMETERS = Buffer.from(L.LedgerParameters.initialParameters().serialize()).toString('hex');
 const DISABLED = /\b(connect|disconnect|shieldedTransactions)\s*\(/;
-const NODE_MAX_BYTES = 64 * 1024;
+const NODE_MAX_BYTES = 512 * 1024;
 
 export const startProvider = async (cfg: ProviderConfig): Promise<Provider> => {
   dns.lookup = localLookup;
@@ -176,7 +183,8 @@ export const startProvider = async (cfg: ProviderConfig): Promise<Provider> => {
   };
   const ports = { indexer: allowance(), node: allowance() };
   const portOf = (req: IncomingMessage): 'indexer' | 'node' | undefined => {
-    const label = (req.headers.host ?? '').split('.')[0];
+    // Or as a query value, the way Blockfrost takes it.
+    const label = /[?&]project_id=([^&]+)/.exec(req.url ?? '')?.[1] ?? (req.headers.host ?? '').split('.')[0];
     const isNode = !(req.url ?? '/').startsWith('/api/');
     if (label === (isNode ? cfg.nodeKey : cfg.indexerKey).toLowerCase()) return isNode ? 'node' : 'indexer';
     return undefined;
@@ -239,6 +247,18 @@ export const startProvider = async (cfg: ProviderConfig): Promise<Provider> => {
     maxPayload: NODE_MAX_BYTES,
     handleProtocols: (p) => (p.has('graphql-transport-ws') ? 'graphql-transport-ws' : false),
   });
+  let tokens = 0;
+  let filledAt = Date.now();
+  /** Whether one more event may go out now, at a paid plan's events a second. */
+  const speed = (): boolean => {
+    const rate = cfg.eventsPerSecond ?? Infinity;
+    const t = Date.now();
+    tokens = Math.min(rate, tokens + ((t - filledAt) / 1000) * rate);
+    filledAt = t;
+    if (tokens < 1) return false;
+    tokens--;
+    return true;
+  };
   const indexerSocket = (ws: WebSocket) => {
     const port = ports.indexer;
     const live = new Set<string>();
@@ -250,8 +270,12 @@ export const startProvider = async (cfg: ProviderConfig): Promise<Provider> => {
         for (let n = 0; n < 50; n++) {
           if (!live.has(id) || ws.readyState !== ws.OPEN || i >= list.length) return;
           const e = list[i++];
-          const within = port.take();
+          if (cfg.eventsPerSecond !== undefined && !speed()) {
+            i--;
+            return void setTimeout(step, 10);
+          }
           stats.pushed++;
+          const within = cfg.eventsPerSecond === undefined ? port.take() : stats.pushed <= (cfg.eventsPerDay ?? Infinity);
           ws.send(JSON.stringify({ type: 'next', id, payload: { data: { [field]: { type: 'DustLedgerEvent', __typename: 'DustLedgerEvent', ...e, maxId } } } }));
           if (!within) {
             stats.limitCloses.push(Date.now());
@@ -303,7 +327,7 @@ export const startProvider = async (cfg: ProviderConfig): Promise<Provider> => {
       }
       ws.send(JSON.stringify(rpc(text)));
     });
-    ws.on('error', () => undefined); // over 64 KiB: ws closes it with 1009
+    ws.on('error', () => undefined); // over 512 KiB: ws closes it with 1009
   };
   http.on('upgrade', (req, socket, head) => {
     const refuse = (line: string) => socket.end(`HTTP/1.1 ${line}\r\nConnection: close\r\nRetry-After: 7\r\nContent-Length: 0\r\n\r\n`);

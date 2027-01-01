@@ -411,7 +411,10 @@ export const runSecrets = (argv, env = process.env) => {
     for (const p of [v, ...v.split(/\s+/)]) for (const f of valueForms(p)) out.add(f);
   }
   for (const [n, v] of Object.entries(env)) if (/^VEILCORE_BLOCKFROST(_PREPROD)?_PROJECT_ID$/.test(n) && v) out.add(v.trim());
-  for (const t of texts) {
+  for (const raw of texts) {
+    // As it was pasted: with quotes around it, or NAME= in front, it still holds its key.
+    const t = raw.trim().replace(/^(?:export\s+)?[A-Z][A-Z0-9_]{3,}\s*=\s*/, '').replace(/^["'`\u2018-\u201d<]+|["'`\u2018-\u201d>;,]+$/g, '');
+    if (/^[A-Za-z0-9_-]{20,}$/.test(t) && /\d/.test(t)) out.add(t);
     // An address typed without its scheme is refused, and still holds its key.
     for (const a of [t, `https://${t}`]) {
       try {

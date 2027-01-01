@@ -26,11 +26,13 @@ describe('with the settings in use before', () => {
     expect(plain(loadReadRelayConfig(SETTINGS.relay))).toEqual(before.relay);
   });
 
-  it('the running sponsor’s STATE_DIR is left alone: no guard, no file, empty or not', () => {
+  // A mainnet sponsor on an EMPTY folder is the one thing that changed on purpose (instance-role.ts):
+  // it is what a copy of the running service looks like. The running one's folder is in use.
+  it('the running sponsor’s STATE_DIR is left alone: no guard, no file', () => {
     for (const settings of [SETTINGS.preprodSponsor, SETTINGS.mainnetSponsor]) {
       const dir = mkdtempSync(join(tmpdir(), 'veilcore-state-'));
       const cfg = { ...loadConfig(settings), stateDir: dir };
-      expect(claimStateDir(cfg)).toEqual({});
+      if (cfg.network !== 'mainnet') expect(claimStateDir(cfg)).toEqual({});
       expect(readdirSync(dir)).toEqual([]);
       writeFileSync(join(dir, 'budget.json'), '{}');
       expect(claimStateDir(cfg)).toEqual({});

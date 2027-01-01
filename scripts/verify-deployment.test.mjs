@@ -592,6 +592,9 @@ test('verify:deployment never prints a key, wherever it was given and whatever t
     assert.match(out, /CANNOT CHECK/);
     assert.doesNotMatch(out, /qqsecret/, JSON.stringify(args));
   }
+  // Pasted with quotes, or with the setting's name in front: refused, and hidden all the same.
+  for (const v of [`"${HOST_KEYED}"`, `VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL=${HOST_KEYED}`, `export X_URL='${HOST_KEYED}'`, `INDEXER_URL=${HOST_KEY}`, HOST_KEY])
+    assert.doesNotMatch(hide(`bad address ${v}, ${HOST_KEY}`, runSecrets([], { VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL: v })), /qqsecret/, v);
   // An indexer that repeats its own address in an error, and an error of our own with a stack.
   const secrets = runSecrets(['--indexer', HOST_KEYED], { VEILCORE_MIDNIGHT_MAINNET_AUTH_HEADER: `x-api-key: ${KEY}` });
   const e = new Error(`refused ${HOST_KEYED} with ${KEY}`);

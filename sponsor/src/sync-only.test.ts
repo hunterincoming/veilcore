@@ -97,6 +97,9 @@ describe('a key in the host name', () => {
       for (const t of [text, text.toLowerCase(), `getaddrinfo ENOTFOUND ${text.toLowerCase()}`, `connect to ${text} failed\n    at x (${text}:1:2)`])
         expect(hide(t), t).not.toMatch(/qqtestkey/i);
     }
+    // Pasted with quotes, with the setting's name in front, or the key alone: refused, and hidden.
+    for (const v of [`"${second.INDEXER_URL}"`, `INDEXER_URL=${second.INDEXER_URL}`, `export INDEXER_URL="${second.INDEXER_URL}"`, `INDEXER_URL=${KEY}`, `'${KEY}'`, KEY])
+      expect(scrubber(endpointLogSecrets({ INDEXER_URL: v }))(`bad value ${v}; ${KEY}`), v).not.toMatch(/qqtestkey/);
     expect(scrubber(endpointLogSecrets(second))(`only the key: ${KEY} and ${NODE}`)).toBe('only the key: [redacted] and [redacted]');
   });
 });
@@ -184,6 +187,36 @@ describe('one paying sponsor per wallet: what a STATE_DIR remembers', () => {
     expect(() => claimStateDir({ ...full, stateDir: other, takeOver: code })).toThrow(ConfigError);
     // The setting added after all: it syncs.
     expect(claimStateDir({ ...only, stateDir })).toEqual({ code });
+  });
+
+  it('a copy of the running service on an empty volume (Railway’s Duplicate) does not start paying, on any provider', () => {
+    const live = loadConfig(SETTINGS.mainnetSponsor);
+    const stateDir = folder();
+    expect(() => claimStateDir({ ...live, stateDir })).toThrow(/never use Railway's Duplicate/);
+    expect(() => claimStateDir({ ...live, stateDir })).toThrow(ConfigError); // nor at the next restart
+  });
+
+  it('a sponsor whose volume is not attached is told so', () => {
+    const live = loadConfig(SETTINGS.mainnetSponsor);
+    const refusal = (env: Record<string, string>) => {
+      try {
+        claimStateDir({ ...live, stateDir: folder() }, undefined, env);
+      } catch (e) {
+        return (e as Error).message;
+      }
+      return 'started';
+    };
+    expect(refusal({ RAILWAY_SERVICE_ID: 'x' })).toMatch(/no volume at STATE_DIR \(none is attached\).*attach its volume again and change nothing else/);
+    expect(refusal({ RAILWAY_SERVICE_ID: 'x', RAILWAY_VOLUME_MOUNT_PATH: '/elsewhere' })).toMatch(/its volume is mounted at \/elsewhere/);
+    expect(refusal({ RAILWAY_SERVICE_ID: 'x', RAILWAY_VOLUME_MOUNT_PATH: tmpdir() })).not.toMatch(/no volume/);
+    expect(refusal({})).not.toMatch(/no volume/);
+  });
+
+  it('a folder synced on one provider is not taken over by a sponsor still on another', () => {
+    const stateDir = folder();
+    const { code } = claimStateDir({ ...only, stateDir });
+    const live = loadConfig(SETTINGS.mainnetSponsor);
+    expect(() => claimStateDir({ ...live, stateDir, takeOver: code })).toThrow(/read another indexer/);
   });
 
   it('the running sponsor moved to its own endpoints is not stopped: its folder is in use', () => {
