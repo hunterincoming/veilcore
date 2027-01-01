@@ -79,7 +79,7 @@ describe('the privacy policy in every language', () => {
           .map(([k]) => k);
         for (const k of same)
           expect(k, `${lang} ${k} is still English`).toMatch(
-            /\.(vercel|railway|blockfrost|backblaze)\.n$|^m\.pp\.col\.service$/,
+            /\.(vercel|railway|demeter|backblaze)\.n$|^m\.pp\.col\.service$/,
           );
         if (lang === 'ja')
           for (const [k, v] of Object.entries(dict))
@@ -90,7 +90,7 @@ describe('the privacy policy in every language', () => {
           const facts = (s: string) =>
             [
               ...s.matchAll(
-                /\b\d+\b|hunter@veilcore\.org|mempool\.space|blockstream\.info|FreeTSA|DigiCert|Backblaze B2|Railway|Vercel|Blockfrost|OpenTimestamps|ICAR|veilcore[.-][\w<>-]+(?:\.[\w<>-]+)*/g,
+                /\b\d+\b|hunter@veilcore\.org|mempool\.space|blockstream\.info|FreeTSA|DigiCert|Backblaze B2|Railway|Vercel|Demeter \(TxPipe\)|OpenTimestamps|ICAR|veilcore[.-][\w<>-]+(?:\.[\w<>-]+)*/g,
               ),
             ].map((m) => m[0]);
           // Every one the English states is there (a language may add a digit of its own: 1日1回).
@@ -112,9 +112,9 @@ describe('the privacy policy in every language', () => {
 
   it('writes the date in the reader’s language', () => {
     expect(POLICY_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(policyDate('en')).toBe('26 December 2026');
-    expect(policyDate('ja')).toBe('2026年12月26日');
-    expect(policyDate('de')).toBe('26. Dezember 2026');
+    expect(policyDate('en', '2026-12-26')).toBe('26 December 2026');
+    expect(policyDate('ja', '2026-12-26')).toBe('2026年12月26日');
+    expect(policyDate('de', '2026-12-26')).toBe('26. Dezember 2026');
   });
 });
 
@@ -242,7 +242,7 @@ describe('what the English says', () => {
     for (const name of [
       'Vercel',
       'Railway',
-      'Blockfrost',
+      'Demeter (TxPipe)',
       'Midnight',
       'OpenTimestamps',
       'FreeTSA',
@@ -255,6 +255,37 @@ describe('what the English says', () => {
       'A lab’s own website',
     ])
       expect(all, name).toContain(name);
+  });
+
+  // The switch off Blockfrost (docs/ops/own-midnight-endpoints.md): the fee sponsor and the relay
+  // of veilcore.org reach Midnight through Demeter. Not to be released before both have moved. The
+  // test site's own sponsor does not move with them, so its note still names Blockfrost.
+  it('names Demeter, and no longer Blockfrost, in every language', () => {
+    for (const [lang, dict] of Object.entries({ en: EN, ...TRANSLATIONS })) {
+      expect(Object.values(dict).join('\n'), lang).not.toMatch(/blockfrost/i);
+      expect(dict['m.pp.others.demeter.n'], lang).toBe('Demeter (TxPipe)');
+      for (const part of ['does', 'gets']) expect(dict[`m.pp.others.demeter.${part}`], lang).toBeTruthy();
+    }
+    // The hosting note: how many name each (mainnet has two forms, the test site one; Japanese
+    // keeps all three in one file).
+    const notes: Record<string, [demeter: number, blockfrost: number]> = {
+      'en-mainnet': [2, 0],
+      'de-mainnet': [2, 0],
+      'es-mainnet': [2, 0],
+      'fr-mainnet': [2, 0],
+      'en-testchain': [0, 1],
+      de: [0, 1],
+      es: [0, 1],
+      fr: [0, 1],
+      ja: [2, 1],
+    };
+    for (const [file, expected] of Object.entries(notes)) {
+      const text = read(`../../i18n/${file}.ts`);
+      expect(
+        [/Demeter/g, /Blockfrost/g].map((name) => text.match(name)?.length ?? 0),
+        file,
+      ).toEqual(expected);
+    }
   });
 
   it('lists the hosts the security policy lets a page reach, and no others', () => {
