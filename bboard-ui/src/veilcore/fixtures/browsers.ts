@@ -30,7 +30,7 @@ export const installStorage = (): void => {
       const s = cur();
       if (s.throwOnSet) throw new Error('QuotaExceededError');
       s.map.set(k, v);
-      for (const p of s.lagPeers ?? []) setTimeout(() => stores.get(p)!.map.set(k, v), LAG_MS);
+      for (const p of s.lagPeers ?? []) setTimeout(() => stores.get(p)?.map.set(k, v), LAG_MS);
     },
     removeItem: (k: string) => {
       const s = cur();

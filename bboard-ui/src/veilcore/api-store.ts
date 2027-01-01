@@ -1266,7 +1266,9 @@ const sealForSave = async (kind: RowKind, value: readonly unknown[], now: readon
     const hash = await contentHash(kind, item);
     const rk = revKey(kind, id);
     const prev = lastSealed.get(rk);
-    if (prev && prev.hash === hash && sureOf(rk)) {
+    // A sharing choice is sent even when it is this page's last (`now`): another device may have made
+    // another since, and only VeilCore can say.
+    if (prev && prev.hash === hash && sureOf(rk) && !now.includes(id)) {
       stored.push(id);
       continue;
     }
