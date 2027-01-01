@@ -10,7 +10,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { vi } from 'vitest';
 
-const als = new AsyncLocalStorage<string>();
+export const als = new AsyncLocalStorage<string>();
 type Store = { map: Map<string, string>; throwOnSet?: boolean; lagPeers?: string[] };
 export const stores = new Map<string, Store>();
 const LAG_MS = 15;
@@ -30,7 +30,7 @@ export const installStorage = (): void => {
       const s = cur();
       if (s.throwOnSet) throw new Error('QuotaExceededError');
       s.map.set(k, v);
-      for (const p of s.lagPeers ?? []) setTimeout(() => stores.get(p)!.map.set(k, v), LAG_MS);
+      for (const p of s.lagPeers ?? []) setTimeout(() => stores.get(p)?.map.set(k, v), LAG_MS);
     },
     removeItem: (k: string) => {
       const s = cur();

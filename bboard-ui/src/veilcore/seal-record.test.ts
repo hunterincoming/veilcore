@@ -46,7 +46,9 @@ const fakeRegistry = (answer?: (value: StrainRecord[]) => SaveResult) => {
     const out = answer?.(v) ?? { ok: true, refused: [] };
     if (!out.offline && !out.refused.some((r) => r.id === '*')) {
       const no = new Set(out.refused.map((r) => r.id));
-      held = v.filter((r) => !no.has(r.id));
+      // A save never removes a record it doesn't name (the registry keeps by id).
+      const stored = v.filter((r) => !no.has(r.id));
+      held = [...stored, ...held.filter((r) => !stored.some((x) => x.id === r.id))];
     }
     return Promise.resolve(out);
   });
@@ -139,7 +141,7 @@ describe('a plant logged by hand and a row of a collection', () => {
 });
 
 describe('createRecords: a batch of new records in one save', () => {
-  it('one save: the batch first, then every record already here; the set is read back after', async () => {
+  it('one save of the batch alone, as nothing else waits; the set is read back after', async () => {
     const reg = fakeRegistry();
     const old = await sealRowRecord({ ...ROW, strainName: 'Old' });
     reg.set([old]);
@@ -151,14 +153,14 @@ describe('createRecords: a batch of new records in one save', () => {
     const out = await createRecords([a, b]);
     expect(out).toEqual({ ok: true, refused: [] });
     expect(reg.saves).toHaveLength(1);
-    expect(reg.saves[0].map((r) => r.id)).toEqual([a.id, b.id, old.id]);
+    expect(reg.saves[0].map((r) => r.id)).toEqual([a.id, b.id]);
     expect(reg.saves[0][0]).toEqual(a);
     expect(reg.load).toHaveBeenCalledTimes(1);
     expect(allRecords().map((r) => r.id)).toEqual([a.id, b.id, old.id]);
 
     // Sent again (no answer last time): the same records, not new ones, and not twice.
     await createRecords([a]);
-    expect(reg.saves[1].map((r) => r.id)).toEqual([a.id, b.id, old.id]);
+    expect(reg.saves[1].map((r) => r.id)).toEqual([a.id]);
   });
 
   it('not read back when the registry could not be reached or refused the whole save', async () => {

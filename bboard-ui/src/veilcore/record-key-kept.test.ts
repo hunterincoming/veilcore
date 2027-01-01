@@ -329,11 +329,10 @@ describe('a new record VeilCore refuses by row, again and again, is still here',
     });
     await again(b);
     expect(b.m.records.getRecord(sealed.id)?.dnaFingerprint).toBe('ab'.repeat(32));
-    // A change too large to go isn't kept over the copy that can.
-    await b.run(async () => {
-      b.m.records.pairDna(sealed.id, 'cd'.repeat(32), 'x'.repeat(270_000));
-      await settle(150);
-    });
+    // A report that would make it too large to go is refused, and the one saved stays.
+    await b.run(() =>
+      expect(() => b.m.records.pairDna(sealed.id, 'cd'.repeat(32), 'x'.repeat(270_000))).toThrow(/too full/),
+    );
     await again(b);
     expect(b.m.records.getRecord(sealed.id)?.dnaFingerprint).toBe('ab'.repeat(32));
     reg.misbehave.fault = null;

@@ -20,6 +20,7 @@
 
 import { holderKeyIfAny } from './holder';
 import { isObject, isString } from './json';
+import { joinCopies, same, sameContents } from './kept-copy';
 
 const OUTBOX = 'veilcore.outbox.v1';
 const NAMES = 'veilcore.outbox-names.v1';
@@ -28,27 +29,86 @@ const SAMPLE_NUMBERS = 'veilcore.outbox-sample-numbers.v1';
 
 type PerHolder<T> = Record<string, Record<string, T>>;
 
-/** A browser that keeps nothing: this page's memory only. */
-const memory = new Map<string, unknown>();
+/**
+ * What storage refused (full): what this page added or changed since, and what it let go, joined
+ * with what storage holds at each read (kept-copy.ts; `base`: what storage held when it refused),
+ * so neither is lost from sight and another tab's writes stay. `removed` goes only while storage
+ * still has the copy that was to go.
+ */
+type Unsaved = {
+  readonly set: PerHolder<unknown>;
+  readonly base: PerHolder<unknown>;
+  readonly removed: ReadonlySet<string>;
+};
+const unsaved = new Map<string, Unsaved>();
 
-const readAll = <T>(storageKey: string): PerHolder<T> => {
+/**
+ * In the queue in place of a record its holder let go of for good (records.ts discardUnsaved), so
+ * another tab still showing it neither keeps nor sends it, and says so. It holds no id, so a tab
+ * running an older build passes over it.
+ */
+type Discard = { readonly discarded: number };
+const isDiscard = (v: unknown): v is Discard => isObject(v) && typeof v.discarded === 'number' && v.id === undefined;
+/** How long it is kept: a tab left open longer than this without a sync is not expected. */
+const DISCARD_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Two values kept under one id: a record is joined, a map by delivery has both sides' entries. */
+const joinValues = (base: unknown, mine: unknown, theirs: unknown): unknown => {
+  if (!isObject(mine) || !isObject(theirs)) return mine;
+  if (isDiscard(mine)) return mine;
+  // Put back on purpose over the mark that was there (undiscard), or let go of by another tab since.
+  if (isDiscard(theirs)) return same(base, theirs) ? mine : theirs;
+  if (isString(mine.id) && isString(theirs.id)) return joinCopies(isObject(base) ? base : undefined, mine, theirs);
+  return { ...theirs, ...mine };
+};
+
+const onDisk = <T>(storageKey: string): PerHolder<T> => {
   try {
     const raw = localStorage.getItem(storageKey);
-    if (raw === null) return (memory.get(storageKey) as PerHolder<T> | undefined) ?? {};
-    const v: unknown = JSON.parse(raw);
+    const v: unknown = raw === null ? {} : JSON.parse(raw);
     return isObject(v) ? (v as PerHolder<T>) : {};
   } catch {
-    return (memory.get(storageKey) as PerHolder<T> | undefined) ?? {};
+    return {};
   }
+};
+
+const readAll = <T>(storageKey: string): PerHolder<T> => {
+  const all = onDisk<T>(storageKey);
+  const u = unsaved.get(storageKey);
+  if (!u) return all;
+  for (const [h, m] of Object.entries(u.set)) {
+    const there: Record<string, T> = isObject(all[h]) ? all[h] : {};
+    all[h] = there;
+    for (const [id, v] of Object.entries(m)) there[id] = joinValues(u.base[h]?.[id], v, there[id]) as T;
+  }
+  for (const entry of u.removed) {
+    const [h, id] = entry.split('\n');
+    // Only the copy that was to go: another tab may have added to it since.
+    if (all[h] && same(all[h][id], u.base[h]?.[id])) delete all[h][id];
+  }
+  return all;
 };
 
 const writeAll = <T>(storageKey: string, all: PerHolder<T>): void => {
   try {
     localStorage.setItem(storageKey, JSON.stringify(all));
-    memory.delete(storageKey);
+    unsaved.delete(storageKey);
   } catch {
-    memory.set(storageKey, all);
+    const disk = onDisk<T>(storageKey);
+    const set: PerHolder<unknown> = {};
+    const removed = new Set<string>();
+    for (const [h, m] of Object.entries(all))
+      for (const [id, v] of Object.entries(m)) if (!same(disk[h]?.[id], v)) (set[h] ??= {})[id] = v;
+    for (const [h, m] of Object.entries(disk))
+      for (const id of Object.keys(m)) if (!(all[h] && id in all[h])) removed.add(`${h}\n${id}`);
+    unsaved.set(storageKey, { set, base: disk, removed });
   }
+};
+
+/** Whether the waiting copy of this record is only in this page's memory: closing the page loses it. */
+export const onlyOnPage = (id: string): boolean => {
+  const h = holderKeyIfAny()?.toLowerCase();
+  return !!h && !!unsaved.get(OUTBOX)?.set[h] && id in unsaved.get(OUTBOX)!.set[h];
 };
 
 /** The per-holder stores of this module, by storage name (all keyed by holder key, lower case). */
@@ -73,7 +133,9 @@ export const moveHolderStores = (from: string, to: string): void => {
   for (const name of [DEVICE_ONLY_NAME, DEVICE_ONLY_BACKED_NAME, OUTBOX, NAMES, OFFER_KEYS, SAMPLE_NUMBERS]) {
     const all = readAll<unknown>(name);
     if (!(f in all)) continue;
-    const moved = { ...(isObject(all[f]) ? all[f] : {}), ...(isObject(all[t]) ? all[t] : {}) };
+    const moved: Record<string, unknown> = isObject(all[f]) ? { ...all[f] } : {};
+    for (const [id, v] of Object.entries(isObject(all[t]) ? all[t] : {}))
+      moved[id] = id in moved ? joinValues(undefined, v, moved[id]) : v;
     delete all[f];
     all[t] = moved;
     writeAll(name, all);
@@ -123,12 +185,60 @@ export const outboxRecords = (): Record<string, Record<string, unknown>> => {
   return out;
 };
 
+/** Write the queue's records, with the marks of those let go of beside them. */
+const writeQueue = (here: Record<string, Record<string, unknown>>): void => {
+  const marks = Object.entries(mine<unknown>(OUTBOX)).filter(
+    ([id, v]) => isDiscard(v) && !(id in here) && Date.now() - v.discarded < DISCARD_KEPT_MS,
+  );
+  setMine<unknown>(OUTBOX, { ...Object.fromEntries(marks), ...here });
+};
+
+/** Whether the holder let go of this record for good in this browser. */
+export const isDiscarded = (id: string): boolean => isDiscard(mine<unknown>(OUTBOX)[id]);
+
+/** Whether storage itself still has a copy of this record waiting, so a reload would bring it back. */
+export const stillStored = (id: string): boolean => {
+  const v = waitingInStorage()?.[id];
+  return v !== undefined && !isDiscard(v);
+};
+
+/**
+ * Take a record out of the queue for good. False, and nothing is changed, when storage is full and
+ * still holds it: a mark kept only in this page's memory could later take away a record put back on
+ * purpose in another tab, and wouldn't outlive this page.
+ */
+export const discardFromOutbox = (id: string): boolean => {
+  const before = mine<unknown>(OUTBOX);
+  setMine(OUTBOX, { ...before, [id]: { discarded: Date.now() } satisfies Discard });
+  if (stillStored(id)) {
+    setMine(OUTBOX, before);
+    return false;
+  }
+  seenWaiting.delete(id);
+  if (!unsaved.has(OUTBOX)) return true;
+  // Never stored, so no other tab took it from there and there is nothing to mark.
+  delete before[id];
+  setMine(OUTBOX, before);
+  return true;
+};
+
+/** The holder put these back on purpose (a backup file): kept and sent again like any other. */
+export const undiscard = (ids: readonly string[]): void => {
+  const here = mine<unknown>(OUTBOX);
+  const hit = ids.filter((id) => isDiscard(here[id]));
+  for (const id of hit) delete here[id];
+  if (hit.length) setMine(OUTBOX, here);
+};
+
 /** Take these ids out of the queue as stored, readable there or not. */
 const purgeFromOutbox = (ids: readonly string[]): void => {
   const stored = mine<unknown>(OUTBOX);
   const hit = ids.filter((id) => id in stored);
   if (hit.length === 0) return;
-  for (const id of hit) delete stored[id];
+  for (const id of hit) {
+    delete stored[id];
+    seenWaiting.delete(id);
+  }
   setMine(OUTBOX, stored);
 };
 
@@ -142,8 +252,9 @@ export const purgeDeviceOnlyFromOutbox = (): void => purgeFromOutbox(Object.keys
 export const inOutbox = (id: string): boolean => id in outboxRecords();
 
 /**
- * Keep these records here until the registry has them (replacing any kept copy). Never a record
- * kept on this device only (below): this is the queue of what waits to be sent.
+ * Keep these records here until the registry has them, joined with any copy kept already
+ * (kept-copy.ts). Never a record kept on this device only (below): this is the queue of what waits
+ * to be sent.
  */
 /**
  * What a record is kept as here (records.ts sets it): never with the secrets of a record whose
@@ -157,11 +268,129 @@ export const scrubBeforeKeeping = (f: Scrub): void => {
 };
 
 export const putInOutbox = (records: readonly Record<string, unknown>[]): void => {
-  const sendable = records.filter((r) => !neverSend(r) && !namesDeviceOnly(r));
+  const sendable = records.filter(
+    (r) => !neverSend(r) && !namesDeviceOnly(r) && !(isString(r.id) && isDiscarded(r.id)),
+  );
   if (sendable.length === 0) return;
   const here = outboxRecords();
-  for (const r of sendable) if (isString(r.id)) here[r.id] = scrub(r);
-  setMine(OUTBOX, here);
+  for (const r of sendable)
+    if (isString(r.id)) here[r.id] = scrub(here[r.id] ? joinCopies(held.get(r.id), r, here[r.id]) : r);
+  writeQueue(here);
+  noteWaiting();
+};
+
+// The queue is the one place a change not yet on VeilCore is kept. It is written before anything is
+// sent, only what is in it is sent, and it leaves when VeilCore has exactly that (records.ts
+// settle). Two copies beside it say what "a change" is:
+
+/** Each record as VeilCore has it, as far as this page knows: last read from it, or taken by it. */
+const known = new Map<string, Record<string, unknown>>();
+/** Each record as this page last had it in step with the queue, or with VeilCore when none waits. */
+const held = new Map<string, Record<string, unknown>>();
+/** Ids this page has seen waiting in storage, which it hasn't taken out itself. */
+const seenWaiting = new Set<string>();
+
+/** VeilCore's copy of a record as this page knows it: what a change made here is joined from. */
+export const knownCopy = (id: string): Record<string, unknown> | undefined => known.get(id);
+
+/** What waits in storage itself for this holder; undefined when storage can't be read, which says nothing. */
+const waitingInStorage = (): Record<string, unknown> | undefined => {
+  const h = holderKeyIfAny()?.toLowerCase();
+  if (!h) return undefined;
+  try {
+    const all: unknown = JSON.parse(localStorage.getItem(OUTBOX) ?? '{}');
+    const mine = isObject(all) ? all[h] : undefined;
+    return isObject(mine) ? mine : {};
+  } catch {
+    return undefined;
+  }
+};
+const noteWaiting = (): void => {
+  for (const [id, v] of Object.entries(waitingInStorage() ?? {})) if (!isDiscard(v)) seenWaiting.add(id);
+};
+
+/** The page shows these copies now, from this browser's storage. */
+export const noteHeld = (records: readonly Record<string, unknown>[]): void => {
+  for (const r of records) if (isString(r.id)) held.set(r.id, r);
+  noteWaiting();
+};
+
+/** VeilCore has these copies; `waiting`: ids the queue has something newer for, which stays what the page is in step with. */
+export const noteKnown = (
+  records: readonly Record<string, unknown>[],
+  waiting: (id: string) => boolean = () => false,
+): void => {
+  for (const r of records)
+    if (isString(r.id)) {
+      known.set(r.id, r);
+      if (!waiting(r.id)) held.set(r.id, r);
+    }
+};
+
+/**
+ * Bring the page and the queue in step, before every save: what this page changed since goes into
+ * the queue, joined with what waits there (kept-copy.ts), and the result is the page's copy too. So a
+ * change is in this browser's storage before it is sent, and the next tab to write here joins it.
+ * (Two tabs writing in the very same instant can still miss each other, as browser storage has no lock
+ * for this: the one overwritten is written again with that tab's next save.) `skip`: ids whose row at
+ * VeilCore stands as it is. The same list when nothing changed.
+ */
+export const joinWaiting = <T extends Record<string, unknown>>(records: T[], skip: (id: string) => boolean): T[] => {
+  const here = outboxRecords();
+  const stored = waitingInStorage();
+  let write = unsaved.has(OUTBOX); // refused before: tried again, there may be room now
+  let changed = false;
+  const next = records.map((r) => {
+    if (!isString(r.id) || neverSend(r) || skip(r.id) || isDiscarded(r.id)) return r;
+    const id = r.id;
+    const was = held.get(id);
+    const waiting = here[id];
+    if (!waiting) {
+      // It waited, and another tab's save of it landed: VeilCore has what this page last had in step.
+      if (was && stored && seenWaiting.delete(id)) known.set(id, was);
+      if (!was || r === was) return r;
+      if (!sameContents(was, r) && !namesDeviceOnly(r)) {
+        here[id] = scrub(r);
+        write = true;
+      }
+      held.set(id, r);
+      return r;
+    }
+    if (waiting.recordFingerprint !== r.recordFingerprint) return r;
+    const joined = joinCopies(was, r, waiting) as T;
+    const keep = scrub(joined);
+    if (!same(keep, waiting)) {
+      here[id] = keep;
+      write = true;
+    }
+    const mine = same(joined, r) ? r : joined;
+    if (mine !== r) changed = true;
+    held.set(id, mine);
+    return mine;
+  });
+  if (write) writeQueue(here);
+  noteWaiting();
+  return changed ? next : records;
+};
+
+/** What waits for this record, as it is now that VeilCore was read: `copy`, or nothing when that is VeilCore's own. */
+export const setWaiting = (id: string, copy: Record<string, unknown>, needed: boolean): void => {
+  const here = outboxRecords();
+  held.set(id, copy);
+  if (!needed) return takeFromOutbox([id]);
+  const keep = scrub(copy);
+  if (same(keep, here[id])) return;
+  here[id] = keep;
+  writeQueue(here);
+  noteWaiting();
+};
+
+/** takeFromOutbox, only for copies still as they were sent. */
+export const takeUnchanged = (sent: readonly Record<string, unknown>[]): void => {
+  const here = outboxRecords();
+  takeFromOutbox(
+    sent.flatMap((r) => (isString(r.id) && here[r.id] && sameContents(here[r.id], scrub(r)) ? [r.id] : [])),
+  );
 };
 
 /** The registry has these now (or they were let go): no longer kept here. */
@@ -169,12 +398,13 @@ export const takeFromOutbox = (ids: readonly string[]): void => {
   const here = outboxRecords();
   let changed = false;
   for (const id of ids) {
+    seenWaiting.delete(id);
     if (id in here) {
       delete here[id];
       changed = true;
     }
   }
-  if (changed) setMine(OUTBOX, here);
+  if (changed) writeQueue(here);
 };
 
 // ---- records kept on this device only (docs/device-only-records.md) ----------------------------
@@ -375,8 +605,6 @@ const withChanges = (
   for (const id of u.removed) delete out[id];
   return Object.assign(out, u.set);
 };
-
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * The list this page goes by: what storage holds now (whichever tab saved it), with this page's

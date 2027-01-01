@@ -79,7 +79,7 @@ export const sealed = {
   // Round 2 (CONTRACT.md #15-#26): saves the browser refuses itself
   'app.sealed.refuse.backupFirst':
     'it was saved before records were locked. Save a backup and check it first; then changes to it can be saved',
-  'app.sealed.refuse.tooLarge': 'it’s too large to save. Shorten its notes and try again',
+  'app.sealed.refuse.tooLarge': 'it’s too large to save. Make a new one with shorter notes',
   'app.sealed.refuse.unknown':
     'VeilCore couldn’t be reached to check your records, so nothing was saved. Try again soon.',
   'app.sealed.refuse.cantStore':
@@ -87,6 +87,8 @@ export const sealed = {
   // LogFlow.tsx, AnimalForm.tsx, CorrectRecord.tsx: the size limit, said while typing
   'app.sealed.tooLarge':
     'This record is too large to save. Shorten its notes and try again. Nothing you typed was lost.',
+  'app.sealed.tooLargeForReport':
+    'This record is too full to take a lab report, so nothing was changed. To keep the report with it, make a new record with shorter notes.',
   'app.sealed.size.near': '{used} KB of {max} KB used.',
   'app.sealed.size.over': 'Too large to save. Shorten the notes.',
   // LockedRecords.tsx: an older copy from the server
@@ -204,6 +206,8 @@ export const sealed = {
     'This correction names a record its holder deleted, so VeilCore won’t save it. It’s kept only in this browser. Let it go here.',
   'app.sealed.unsaved.tooLarge':
     'This record is too large for VeilCore to save, so it’s kept only in this browser. To have it saved, make a new one with shorter notes.',
+  'app.sealed.unsaved.memory':
+    'Not saved on VeilCore yet, and this browser’s storage is full or blocked, so it’s only on this open page. Save your backup file now: it holds this record and its key. Until then, don’t close or reload the page.',
   'app.sealed.unsaved.shortRetry': 'Not saved yet',
   'app.sealed.unsaved.discardConfirm':
     'Let go of what this browser keeps for this record? It isn’t on VeilCore, so it can’t be brought back.',
@@ -220,6 +224,8 @@ export const sealed = {
   'app.sealed.unsaved.letGoUnknown': 'VeilCore couldn’t be reached, so nothing was removed. Try again.',
   'app.sealed.unsaved.undoReloadFailed':
     'VeilCore couldn’t be reached to show its copy again. Your change is still kept in this browser and isn’t saved.',
+  'app.sealed.unsaved.letGoFull':
+    'This browser’s storage is full, so this couldn’t be removed for good and nothing was changed. Free up some space, then try again.',
   'app.sealed.unsaved.letGoChanged': 'Something changed; nothing was done. Look again and choose.',
   'app.sealed.sendNotSaved':
     'This record isn’t saved on VeilCore yet, so it can’t be sent. Save a backup and check it first.',

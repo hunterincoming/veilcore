@@ -357,10 +357,9 @@ describe('sealed rows load back', () => {
     expect(lic2.allLicenses()[0]).toMatchObject({ recordId: 'VEIL-X', terms: { licensee: S.licensee } });
   });
 
-  it('a later save of a row goes above an earlier one, however long the earlier one takes to seal', async () => {
-    // A record saved as made, then saved again at once with its pairing (records.ts createRecord,
-    // pairDna). The first save's hashing finishes last, as it can on a busy machine: it used to
-    // take the higher rev, and the registry then kept the copy without the pairing.
+  it('a row with a save on its way takes no second one beside it: the later copy goes once that is answered', async () => {
+    // A record saved as made, then again at once with its pairing (records.ts createRecord, pairDna),
+    // while the first is still being sealed or sent.
     const { api } = await modules();
     const nonce = 'ab'.repeat(16);
     const first = { id: 'VEIL-ORDER', ...(await plantInput({ nonce, notes: 'first-copy' })) };
@@ -372,23 +371,30 @@ describe('sealed rows load back', () => {
       if (text.includes('first-copy')) await new Promise((r) => setTimeout(r, 100));
       return out;
     });
+    const puts = () =>
+      sent
+        .filter((s) => s.method === 'PUT' && new URL(s.url).pathname === '/api/records')
+        .map((s) => (JSON.parse(s.body) as Row[])[0]);
+    const quick = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'PUT') await new Promise((r) => setTimeout(r, 200));
+      return quick(input, init);
+    });
     try {
-      await Promise.all([
+      const freed = new Promise<void>((r) => api.onRowsFree('veilcore.records.v1', r));
+      const [a, b] = await Promise.all([
         api.apiStore.save('veilcore.records.v1', [first]),
         api.apiStore.save('veilcore.records.v1', [later]),
       ]);
+      expect(a.accepted).toEqual(['VEIL-ORDER']);
+      expect(b).toMatchObject({ accepted: [], waiting: ['VEIL-ORDER'] });
+      await freed;
+      await api.apiStore.save('veilcore.records.v1', [{ ...later, rev: a.revs!['VEIL-ORDER'] }]);
     } finally {
       slow.mockRestore();
     }
-    // The registry keeps the copy with the highest rev (CONTRACT.md #20).
-    const puts = sent
-      .filter((s) => s.method === 'PUT' && new URL(s.url).pathname === '/api/records')
-      .map((s) => (JSON.parse(s.body) as Row[])[0]);
-    expect(puts).toHaveLength(2);
-    rows.set(
-      'VEIL-ORDER',
-      puts.reduce((a, b) => ((b.rev as number) > (a.rev as number) ? b : a)),
-    );
+    expect(puts().map((p) => p.rev)).toEqual([1, 2]);
+    rows.set('VEIL-ORDER', puts()[1]);
     vi.resetModules();
     const again = await modules();
     await again.records.hydrate();
@@ -1234,8 +1240,10 @@ describe('a change made back before the first save is answered', () => {
       const rejected: unknown[] = [];
       for (const r of JSON.parse(init!.body as string) as Row[]) {
         const held = rows.get(r.id);
-        if (held && (held.rev as number) > (r.rev as number))
-          rejected.push({ id: r.id, reason: 'older', code: 'older-copy', storedRev: held.rev });
+        // As the registry does (veilcore-api sealed.js): the same rev again only as the very same box.
+        const newer = held && (held.rev as number) > (r.rev as number);
+        if (newer || (held?.rev === r.rev && JSON.stringify(held?.sealed) !== JSON.stringify(r.sealed)))
+          rejected.push({ id: r.id, reason: 'older', code: 'older-copy', storedRev: held!.rev });
         else rows.set(r.id, r);
       }
       if (how === 'lost') throw new TypeError('Failed to fetch');
@@ -1250,7 +1258,8 @@ describe('a change made back before the first save is answered', () => {
     const nonce = randomBytes(16).toString('hex');
     return {
       orig: { id, ...(await plantInput({ nonce, notes: 'orig-copy' })) },
-      edit: { id, ...(await plantInput({ nonce, notes: 'edit-copy' })) },
+      // Made from the copy saved first.
+      edit: { id, rev: 1, ...(await plantInput({ nonce, notes: 'edit-copy' })) },
     };
   };
 
@@ -1272,19 +1281,24 @@ describe('a change made back before the first save is answered', () => {
     const hold = new Promise<void>((r) => (release = r));
     revRegistry((n) => (n === 2 ? hold : undefined));
     const { api } = await modules();
+    api.OVERTAKE.ms = 50;
     const { orig, edit } = await copies('VEIL-BACK');
     await loadedWith(api, orig);
     const a = api.apiStore.save(RECORDS, [edit]); // its answer held
     await new Promise((r) => setTimeout(r, 50));
     // Not saved as is while the change is out: the registry may keep the change.
     expect(await api.isStoredAsIs(RECORDS, orig)).toBe(false);
-    const b = await api.apiStore.save(RECORDS, [orig]);
+    // No answer in time: tried beside the change, which the registry has already.
+    const b = await api.apiStore.save(RECORDS, [{ ...orig, rev: 1 }]);
+    expect(b.refused.map((r) => r.words)).toEqual(['app.sealed.refuse.olderCopy']);
     release();
-    expect((await a).ok).toBe(true);
-    expect(b).toMatchObject({ ok: true, accepted: ['VEIL-BACK'] });
-    const revs = putsOf().map((p) => p.rev as number);
-    expect(revs).toHaveLength(3);
-    expect(revs[2]).toBeGreaterThan(revs[1]);
+    // Overtaken: its answer no longer says anything about the row.
+    expect(await a).toMatchObject({ accepted: [], refused: [] });
+    // Read, and known for this page's own; the change back goes above it (records.ts saveAll).
+    const [held] = await api.apiStore.load(RECORDS, (v): v is Row => typeof v === 'object' && v !== null);
+    expect(api.isOwnCopy(RECORDS, 'VEIL-BACK')).toBe(true);
+    expect(await api.apiStore.save(RECORDS, [{ ...orig, rev: held.rev }])).toMatchObject({ accepted: ['VEIL-BACK'] });
+    expect(putsOf().map((p) => p.rev)).toEqual([1, 2, 2, 3]);
     expect(await api.isStoredAsIs(RECORDS, orig)).toBe(true);
     expect(await notesHeld('VEIL-BACK')).toBe('orig-copy');
   });
@@ -1297,8 +1311,14 @@ describe('a change made back before the first save is answered', () => {
     expect(await api.apiStore.save(RECORDS, [edit])).toMatchObject({ ok: false, offline: true });
     // The registry took the change; this page never heard.
     expect(await api.isStoredAsIs(RECORDS, orig)).toBe(false);
-    expect(await api.apiStore.save(RECORDS, [orig])).toMatchObject({ ok: true, accepted: ['VEIL-LOST'] });
-    expect(putsOf()).toHaveLength(3);
+    expect((await api.apiStore.save(RECORDS, [{ ...orig, rev: 1 }])).refused.map((r) => r.words)).toEqual([
+      'app.sealed.refuse.olderCopy',
+    ]);
+    const [held] = await api.apiStore.load(RECORDS, (v): v is Row => typeof v === 'object' && v !== null);
+    expect(api.isOwnCopy(RECORDS, 'VEIL-LOST')).toBe(true);
+    expect(await api.apiStore.save(RECORDS, [{ ...orig, rev: held.rev }])).toMatchObject({ accepted: ['VEIL-LOST'] });
+    // Refused beside the change, which the registry has, then taken above it.
+    expect(putsOf().map((p) => p.rev)).toEqual([1, 2, 2, 3]);
     expect(await notesHeld('VEIL-LOST')).toBe('orig-copy');
   });
 
@@ -1307,19 +1327,18 @@ describe('a change made back before the first save is answered', () => {
     const hold = new Promise<void>((r) => (release = r));
     revRegistry((n) => (n === 2 ? hold : undefined));
     const { api } = await modules();
+    api.OVERTAKE.ms = 50;
     const { orig, edit } = await copies('VEIL-SAME');
     await api.apiStore.save(RECORDS, [orig]);
     const a = api.apiStore.save(RECORDS, [edit]);
-    await new Promise((r) => setTimeout(r, 50));
-    await api.apiStore.save(RECORDS, [orig]);
+    await new Promise((r) => setTimeout(r, 20));
     release();
     await a;
-    // Every save above is answered: the same copy again sends nothing.
-    expect(await api.apiStore.save(RECORDS, [orig])).toMatchObject({ ok: true, accepted: [] });
-    expect(putsOf()).toHaveLength(3);
+    expect(await api.apiStore.save(RECORDS, [edit])).toMatchObject({ ok: true, accepted: [], stored: ['VEIL-SAME'] });
+    expect(putsOf()).toHaveLength(2);
   });
 
-  it('a change refused as an older copy is answered: nothing is sent again for it', async () => {
+  it('after an older copy is refused, the copy last saved from here isn’t taken for the registry’s, nor taken by it', async () => {
     revRegistry(() => undefined);
     const { api } = await modules();
     const { orig, edit } = await copies('VEIL-OLD');
@@ -1329,9 +1348,9 @@ describe('a change made back before the first save is answered', () => {
     const r = await api.apiStore.save(RECORDS, [edit]);
     expect(r.ok).toBe(false);
     expect(r.refused.map((x) => x.id)).toEqual(['VEIL-OLD']);
-    // The copy this page last saved, again: unchanged here, not sent (the next load shows the registry's).
-    expect(await api.apiStore.save(RECORDS, [orig])).toMatchObject({ ok: true, accepted: [] });
-    expect(putsOf()).toHaveLength(2);
+    expect(await api.isStoredAsIs(RECORDS, orig)).toBe(false);
+    expect(await api.apiStore.save(RECORDS, [orig])).toMatchObject({ ok: false, accepted: [], stored: [] });
+    expect(rows.get('VEIL-OLD')!.rev).toBe(50);
   });
 });
 

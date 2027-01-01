@@ -77,13 +77,15 @@ export const sealed = {
     'Diese Datei stammt aus der Zeit, bevor Datensätze verschlossen wurden, und enthält ihren Schlüssel nicht. Seitdem verschlossene Datensätze bleiben verschlossen, bis Sie eine neuere Sicherungsdatei öffnen.',
   'app.sealed.refuse.backupFirst':
     'er wurde gespeichert, bevor Datensätze verschlossen wurden. Speichern und prüfen Sie zuerst eine Sicherungskopie; danach lassen sich Änderungen daran speichern',
-  'app.sealed.refuse.tooLarge': 'er ist zu groß zum Speichern. Kürzen Sie die Notizen und versuchen Sie es erneut',
+  'app.sealed.refuse.tooLarge': 'er ist zu groß zum Speichern. Legen Sie einen neuen mit kürzeren Notizen an',
   'app.sealed.refuse.unknown':
     'VeilCore war nicht erreichbar, um Ihre Datensätze zu prüfen, daher wurde nichts gespeichert. Versuchen Sie es gleich noch einmal.',
   'app.sealed.refuse.cantStore':
     'dieser Browser kann den Schlüssel, der Ihre Datensätze verschließt, nicht behalten (ein privates Fenster oder blockierte Websitedaten), daher wurde nichts gespeichert',
   'app.sealed.tooLarge':
     'Dieser Datensatz ist zu groß zum Speichern. Kürzen Sie die Notizen und versuchen Sie es erneut. Nichts, was Sie eingegeben haben, ging verloren.',
+  'app.sealed.tooLargeForReport':
+    'Dieser Datensatz ist zu voll für einen Laborbericht, daher wurde nichts geändert. Damit der Bericht dabei ist, erstellen Sie einen neuen Datensatz mit kürzeren Notizen.',
   'app.sealed.size.near': '{used} KB von {max} KB belegt.',
   'app.sealed.size.over': 'Zu groß zum Speichern. Kürzen Sie die Notizen.',
   'app.sealed.older.pageTitle': 'Eine ältere Kopie dieses Datensatzes',
@@ -204,6 +206,8 @@ export const sealed = {
     'Diese Korrektur nennt einen Eintrag, den sein Inhaber gelöscht hat, daher speichert VeilCore sie nicht. Sie ist nur in diesem Browser gespeichert. Verwerfen Sie sie hier.',
   'app.sealed.unsaved.tooLarge':
     'Dieser Datensatz ist zu groß für VeilCore und bleibt daher nur in diesem Browser. Damit er gespeichert wird, erstellen Sie einen neuen mit kürzeren Notizen.',
+  'app.sealed.unsaved.memory':
+    'Noch nicht bei VeilCore gespeichert, und der Speicher dieses Browsers ist voll oder gesperrt. Der Datensatz ist deshalb nur auf dieser offenen Seite. Speichern Sie jetzt Ihre Sicherungskopie: Sie enthält diesen Datensatz und seinen Schlüssel. Schließen Sie die Seite bis dahin nicht und laden Sie sie nicht neu.',
   'app.sealed.unsaved.shortRetry': 'Noch nicht gespeichert',
   'app.sealed.unsaved.discardConfirm':
     'Das, was dieser Browser für diesen Datensatz aufbewahrt, verwerfen? Es ist nicht bei VeilCore und lässt sich nicht zurückholen.',
@@ -221,6 +225,8 @@ export const sealed = {
     'VeilCore war nicht erreichbar, daher wurde nichts entfernt. Versuchen Sie es erneut.',
   'app.sealed.unsaved.undoReloadFailed':
     'VeilCore war nicht erreichbar, um seine Kopie wieder anzuzeigen. Ihre Änderung bleibt in diesem Browser und ist nicht gespeichert.',
+  'app.sealed.unsaved.letGoFull':
+    'Der Speicher dieses Browsers ist voll. Deshalb konnte dies nicht endgültig entfernt werden, und es wurde nichts geändert. Geben Sie etwas Speicher frei und versuchen Sie es dann erneut.',
   'app.sealed.unsaved.letGoChanged':
     'Etwas hat sich geändert; es wurde nichts getan. Sehen Sie noch einmal nach und wählen Sie erneut.',
   'app.sealed.sendNotSaved':

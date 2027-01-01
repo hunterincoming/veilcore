@@ -16,10 +16,17 @@ let problem: SaveProblem | null = null;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
-/** Record the outcome of a save. Offline is not a refusal: local state stands. */
+/**
+ * Record the outcome of a save. Offline is not a refusal: local state stands. What was refused by id
+ * stays said until that record is saved, refused again, or the person closes it: another save a
+ * moment later used to clear it before anyone could read it.
+ */
 export const reportSave = (what: string, result: SaveResult): void => {
   if (result.offline) return;
-  problem = result.refused.length ? { what, refused: result.refused } : problem?.what === what ? null : problem;
+  const answered = new Set([...(result.accepted ?? []), ...result.refused.map((r) => r.id)]);
+  const still = problem?.what === what ? problem.refused.filter((r) => r.id !== '*' && !answered.has(r.id)) : [];
+  const refused = [...result.refused, ...still];
+  problem = refused.length ? { what, refused } : problem?.what === what ? null : problem;
   notify();
 };
 

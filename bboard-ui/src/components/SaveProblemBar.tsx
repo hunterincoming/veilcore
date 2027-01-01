@@ -7,6 +7,7 @@ import { Alert, Button } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { clearSaveProblem, describeRefusals, useSaveProblem } from '../veilcore/save-status';
 import { useT } from '../i18n/app';
+import type { AppKey } from '../i18n/app/en';
 import { SupportDetails } from './SupportDetails';
 import { InterruptedProofNotice } from './chain/InterruptedProofNotice';
 import { useOfflineState } from '../offline/register';
@@ -18,6 +19,7 @@ import {
   linksDeletedFirst,
   onLinksDeleted,
   onRemovedAsDeleted,
+  refusedOnlyOnPage,
   refusedStillKept,
   removedAsDeletedCount,
 } from '../veilcore/records';
@@ -118,6 +120,11 @@ const SaveProblem: React.FC = () => {
   if (unreachable && !online) return null;
   // A new record VeilCore refused stays here and goes again: never said to be put back.
   const kept = problem.what === 'records' && refusedStillKept(problem.refused);
+  const text: AppKey = !kept
+    ? 'app.home.saveProblem.text'
+    : refusedOnlyOnPage(problem.refused)
+      ? 'app.home.saveProblem.onPage'
+      : 'app.home.saveProblem.kept';
   return (
     <Alert
       severity="warning"
@@ -128,7 +135,7 @@ const SaveProblem: React.FC = () => {
     >
       {unreachable
         ? tr.t('app.home.saveProblem.unreachable', { what })
-        : tr.t(kept ? 'app.home.saveProblem.kept' : 'app.home.saveProblem.text', {
+        : tr.t(text, {
             what,
             list: describeRefusals(problem.refused, tr),
           })}

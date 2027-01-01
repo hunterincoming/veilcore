@@ -221,7 +221,7 @@ const opened = async (b: Browser, kind: 'records' | 'licenses', id: string, row:
 // ============================================================================================
 
 describe(`round 4 against ${REAL ? 'a real registry' : 'the in-memory registry'}`, () => {
-  it('F1 (two devices): the second device’s change from a stale copy is refused as an older copy and said; the first change stays', async () => {
+  it('F1 (two devices): the second device’s change from a stale copy goes on top of the first; both stay', async () => {
     const A = await browser('A');
     await A.run(() => ready(A));
     const { record } = await plant(A, 'A4 licence plant');
@@ -256,20 +256,12 @@ describe(`round 4 against ${REAL ? 'a real registry' : 'the in-memory registry'}
     await A2.run(() => A2.m.licenses.addRoyalty(lic.id, 1000, 50, 'PAYMENT-FROM-DEVICE-A'));
     await until(() => licencePuts().length > before, 'A saves');
     await settle(300);
-    // B, still on the copy it loaded, logs another: refused, and B is told.
+    // B, still on the copy it loaded, logs another: refused as an older copy, joined and sent again.
     await B.run(() => B.m.licenses.addRoyalty(lic.id, 2000, 100, 'PAYMENT-FROM-DEVICE-B'));
-    await until(
-      () =>
-        B.run(() =>
-          (B.m.saveStatus.saveProblemNow()?.refused ?? []).some((r) => r.words === 'app.sealed.refuse.olderCopy'),
-        ),
-      'B told its change was refused as an older copy',
-    );
-    const stored = (await rows(hk, 'licenses')).find((r) => r.id === lic.id)!;
-    expect(typeof stored.rev).toBe('number');
-    const txt = await opened(A, 'licenses', lic.id, stored);
-    expect(txt).toContain('PAYMENT-FROM-DEVICE-A');
-    expect(txt).not.toContain('PAYMENT-FROM-DEVICE-B');
+    const held = async () => opened(A, 'licenses', lic.id, (await rows(hk, 'licenses')).find((r) => r.id === lic.id)!);
+    await until(async () => (await held()).includes('PAYMENT-FROM-DEVICE-B'), 'B saves');
+    expect(await held()).toContain('PAYMENT-FROM-DEVICE-A');
+    expect(await B.run(() => B.m.saveStatus.saveProblemNow())).toBeNull();
     // B reads the registry's copy back: A's payment is shown there.
     await until(
       () =>
@@ -308,7 +300,9 @@ describe(`round 4 against ${REAL ? 'a real registry' : 'the in-memory registry'}
     await settle(500);
     const txt = await opened(T1, 'licenses', lic.id, (await rows(hk, 'licenses')).find((r) => r.id === lic.id)!);
     expect(txt).toContain('REVOKED-IN-TAB-A');
-    expect(txt).not.toContain('ROYALTY-IN-TAB-B');
+    expect(txt).toContain('"state":"revoked"');
+    // The payment was made all the same, and is kept with it.
+    expect(txt).toContain('ROYALTY-IN-TAB-B');
   });
 
   it('F2: a plain-text copy of a record this browser has seen sealed is shown as an older copy, never taken or locked again', async () => {

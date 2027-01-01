@@ -42,7 +42,7 @@ import { SealConsent } from '../flow/SealConsent';
 
 /**
  * Saved and answered by the registry; a refusal throws, and its words say what is true then: the new
- * record stays in this browser and goes again with the next save or sync (records.ts settleOutbox,
+ * record stays in this browser and goes again with the next save or sync (records.ts settle,
  * mergeOutbox), and dating the same report again finds it instead of making a second one.
  */
 const createAndSave = async (sealed: SealedRecord): Promise<StrainRecord> => {

@@ -21,6 +21,8 @@ import {
   forgetUnusedKeys,
   keysFitRecord,
   keysFor,
+  keysOnlyOnPage,
+  keepPageKeys,
   sealedSecretsOf,
   hasRecoverySecret,
   onKeysForgotten,
@@ -53,7 +55,12 @@ import {
   deleteStateOnRegistry,
   UNANSWERED_REASON,
   integrityOf as storedIntegrityOf,
+  isOwnCopy,
   isStoredAsIs,
+  needsResave,
+  onRowsFree,
+  OVERTAKE,
+  OLDER_COPY_WORDS,
   keepNewerCopy,
   loadNoticeOf,
   lockedRowsOf,
@@ -67,6 +74,7 @@ import {
   registryReadFor,
   lastLoadUnchanged,
   rowStateOf,
+  savedSinceRead,
   SEALED_MAX_BYTES,
   sendDatingRows,
   takeOlderCopy,
@@ -104,6 +112,16 @@ import {
   keptOnDeviceOnly,
   markDeviceOnlyInBackup,
   neverSend,
+  joinWaiting,
+  knownCopy,
+  noteHeld,
+  noteKnown,
+  setWaiting,
+  stillStored,
+  discardFromOutbox,
+  isDiscarded,
+  undiscard,
+  onlyOnPage,
   purgeDeviceOnlyFromOutbox,
   keepName,
   keepOfferKey,
@@ -115,6 +133,7 @@ import {
   putInOutbox,
   scrubBeforeKeeping,
   takeFromOutbox,
+  takeUnchanged,
   namesDeviceOnly,
 } from './outbox';
 import { holderKey, holderKeyIfAny, holderRequestsPaused } from './holder';
@@ -122,6 +141,7 @@ import { mirrorDatingQueue } from '../offline/dating-mirror';
 import { enT, type Translator } from '../i18n/translate';
 import type { AppKey } from '../i18n/app/en';
 import { originNotes, type Origin } from './origin-notes';
+import { joinCopies, joinOnto, same, sameContents } from './kept-copy';
 import { hasOriginStep, originFromOffer, receivedOrigin } from './origin-travels';
 import { sampleNumbersOf } from './sample-number';
 
@@ -161,6 +181,12 @@ export type ParentRef = {
 
 export type StrainRecord = {
   readonly id: string; // VEIL-XXXX
+  /**
+   * The number of VeilCore's copy this one was built on (api-store.ts baseOf): a save goes one above
+   * it, so VeilCore refuses a copy built on anything but its newest. This browser's own note: never
+   * sealed as part of the record, never in a file. Absent on a record VeilCore hasn't stored.
+   */
+  readonly rev?: number;
   /** Committed with the record and stored so the commitment can be recomputed. */
   readonly nonce?: string;
   readonly strainName: string;
@@ -989,16 +1015,19 @@ const withoutDeviceOnly = (rows: readonly StrainRecord[]): StrainRecord[] => {
 };
 
 /**
- * store.save of the record set, counted while it is on its way (savesSettled). Never an unsure
- * record, and never one kept on this device only.
+ * Send what waits in the queue (and the rows the registry needs again as they are), and take in the
+ * answer (settle). `extra`: rows sent as given, not as the page has them: what may be shown only once
+ * it is stored. `now`: ids sent whatever is on its way for them. Never an unsure record, and never one
+ * kept on this device only.
  */
-const saveRecords = (all: StrainRecord[]): Promise<SaveResult> => {
-  const rows = withoutDeviceOnly(all).filter((r) => !deleting.has(r.id));
+const saveRecords = (extra: readonly StrainRecord[] = [], now: readonly string[] = []): Promise<SaveResult> => {
+  const given = new Set(extra.map((r) => r.id));
+  const all = withoutDeviceOnly([...extra, ...records.filter((r) => !given.has(r.id))]);
   const held = unsureNow();
   if (held.size) {
     // Not sent; this browser keeps the change made to it, for when it is settled.
     let kept = false;
-    for (const r of rows) {
+    for (const r of all) {
       const e = held.get(r.id);
       if (e && e.here !== r) {
         e.here = r;
@@ -1008,19 +1037,66 @@ const saveRecords = (all: StrainRecord[]): Promise<SaveResult> => {
     }
     if (kept) keepUnsure();
   }
-  const p = store.save(RECORDS_KEY, held.size ? rows.filter((r) => !held.has(r.id)) : rows).then(dropDeleted);
+  const queue = outboxRecords();
+  const sent = all.filter(
+    (r) =>
+      !deleting.has(r.id) && !held.has(r.id) && (given.has(r.id) || r.id in queue || needsResave(RECORDS_KEY, r.id)),
+  );
+  const p = store.save(RECORDS_KEY, sent, now).then((answer) => {
+    settle(answer, sent);
+    return dropDeleted(answer);
+  });
   savesOnTheWay.add(p);
   const done = () => void savesOnTheWay.delete(p);
   p.then(done, done);
   return p;
 };
+// A row with something newer than its request on the way: sent as it is once that is over.
+onRowsFree(RECORDS_KEY, () => void saveAll());
 
 /**
- * Until this page's saves on their way have their answers (a few rounds at most, as saves can
- * start more). A registry read before then can hold an older copy of a record than this page
- * has (a change made a moment ago, still being sent), and would replace it: a correction made
- * from it would leave that change out, for good.
+ * After a save. What VeilCore has now leaves the queue, if nothing was added to it since; the page's
+ * copy is built on it from here. What it refused by name, of a record it has, is its answer: not kept to
+ * send again (its copy is read back). Everything else stays in the queue: offline, a refusal of the
+ * whole save, an older copy (joined and sent again, saveAll), and a new record whatever the answer.
  */
+const settle = (result: SaveResult, sent: readonly StrainRecord[]): void => {
+  const has = new Set([...(result.accepted ?? []), ...(result.stored ?? [])]);
+  // One VeilCore had already as it is: at the number it was taken at, not the one this copy left with.
+  const revOf = (r: StrainRecord): number =>
+    result.revs?.[r.id] ?? Math.max(r.rev ?? 0, (knownCopy(r.id)?.rev as number | undefined) ?? 0);
+  const stored = new Map(sent.filter((r) => has.has(r.id)).map((r) => [r.id, { ...r, rev: revOf(r) }]));
+  const before = Object.keys(outboxRecords()).length;
+  records = records.map((r) => {
+    const s = stored.get(r.id);
+    if (!s || (r.rev ?? 0) > s.rev) return r;
+    // `extra` can hold what the page doesn't show yet, and the page what was changed since.
+    return joinCopies(knownCopy(r.id), r, s) as StrainRecord;
+  });
+  takeUnchanged([...stored.values()]);
+  noteKnown([...stored.values()], inOutbox);
+  for (const id of has) cantSave.delete(id);
+  for (const r of result.refused) {
+    const why = r.words === 'app.sealed.refuse.tooLarge' ? 'tooLarge' : OTHER_KEY.test(r.reason) ? 'key' : undefined;
+    if (why) cantSave.set(r.id, why);
+    else cantSave.delete(r.id);
+  }
+  const answered = new Set(
+    result.refused
+      .filter((r) => r.id !== '*' && r.words !== OLDER_COPY_WORDS)
+      .map((r) => r.id)
+      .filter((id) => registryHasContents(RECORDS_KEY, id) && rowStateOf(RECORDS_KEY, id) !== 'locked'),
+  );
+  takeUnchanged(sent.filter((r) => answered.has(r.id)));
+  // Not stored now: said as not saved yet, without waiting to see (unsavedReason).
+  if (!result.ok) for (const r of sent) if (!has.has(r.id) && justChanged.has(r.id)) justChanged.set(r.id, 0);
+  const left = outboxRecords();
+  for (const id of justChanged.keys()) if (!(id in left)) justChanged.delete(id);
+  // No longer "not saved yet", or "not dated yet".
+  if (Object.keys(left).length !== before || !result.ok) redraw();
+  joinQueue();
+};
+
 /** How long a correction waits for this page's saves on their way (savesSettled). Changed by tests. */
 export const SAVES_WAIT = { ms: 15_000 };
 
@@ -1084,7 +1160,7 @@ const settleUnsure = (mine: readonly StrainRecord[]): boolean => {
     const a = before as unknown as Record<string, unknown>;
     const b = here as unknown as Record<string, unknown>;
     const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(
-      (k) => k !== 'supersededBy' && JSON.stringify(a[k]) !== JSON.stringify(b[k]),
+      (k) => k !== 'supersededBy' && k !== 'rev' && JSON.stringify(a[k]) !== JSON.stringify(b[k]),
     );
     if (!keys.length) continue;
     const next: Record<string, unknown> = { ...theirs };
@@ -1171,24 +1247,40 @@ export const refresh = async (opts: { resave?: boolean } = {}): Promise<boolean>
   const notes = linkNotes();
   // The plan for this key, read alongside (billing.ts): known before the holder makes a record.
   void refreshPlan();
+  // What storage had no room for is tried again at every sync, with or without a connection.
+  joinPage();
+  let loaded: StrainRecord[];
   try {
-    records = await store.load(RECORDS_KEY, isStrainRecord);
+    for (let again = 0; ; again++) {
+      const waited = Object.keys(outboxRecords());
+      loaded = await store.load(RECORDS_KEY, isStrainRecord);
+      // One that waited here when VeilCore was asked and no longer does: another tab's save of it
+      // landed meanwhile, so it can be in neither this answer nor the queue. Asked again, twice at most.
+      const landed = waited.some((id) => !inOutbox(id) && !isDiscarded(id) && !savedSinceRead(RECORDS_KEY, id));
+      if (!landed || again === 2) break;
+    }
   } catch {
     // The registry could not answer now: keep what is shown, try again at the next sync. A
     // first load still shows what this browser keeps for the registry (outbox.ts).
     const first = !loadedOnce;
     loadedOnce = true;
-    if (before.length === 0)
+    if (records.length === 0) {
       records = [...Object.values(outboxRecords()), ...Object.values(deviceOnlyRecords())].filter(isStrainRecord);
+      noteHeld(records);
+    }
     if (first || (before.length === 0 && records.length)) notify();
     return false;
   }
-  // The registry has answered: what it holds settles every record left unsure by a correction
-  // whose answer was lost, and a change made to one meanwhile is sent now.
-  const settledChanges = unsureNow().size ? settleUnsure(before) : false;
-  // Each record's link to its correction as the set says (relinkCorrections): after the unsure
-  // ones are settled, so a correction the registry holds is never taken as one that didn't arrive.
-  const relinked = relinkCorrections();
+  // What changed on this page while the answer was on its way is in the queue before the page's list
+  // is replaced, and what VeilCore took meanwhile is newer than what it answered.
+  joinPage();
+  const since = records.flatMap((r) => {
+    const k = savedSinceRead(RECORDS_KEY, r.id) ? knownCopy(r.id) : undefined;
+    return k && (k.rev as number) > (loaded.find((x) => x.id === r.id)?.rev ?? 0) ? [k as StrainRecord] : [];
+  });
+  records = [...since, ...loaded.filter((r) => !since.some((x) => x.id === r.id))];
+  const bases = new Map(Object.keys(outboxRecords()).map((id) => [id, knownCopy(id)] as const));
+  noteKnown(records);
   // A record's secrets sealed with it (round 4, F5): kept here when this browser has none for
   // it, as after restoring the vault key on a new device or a wiped browser.
   for (const r of records) if (r.secrets && rowStateOf(RECORDS_KEY, r.id) === 'open') adoptSealedSecrets(r, r.secrets);
@@ -1200,11 +1292,18 @@ export const refresh = async (opts: { resave?: boolean } = {}): Promise<boolean>
     const mine = before.find((r) => r.id === id) ?? (outboxRecords()[id] as StrainRecord | undefined);
     if (!mine || !isStrainRecord(mine)) continue;
     records = [...records, mine];
+    putInOutbox([mine]);
     keepNewerCopy(RECORDS_KEY, id);
     kept++;
   }
   // What this browser keeps for the registry: shown, and sent with the next save (L1, L12).
-  const merged = await mergeOutbox();
+  const merged = mergeOutbox(bases);
+  // The registry has answered: what it holds settles every record left unsure by a correction
+  // whose answer was lost, and a change made to one meanwhile is sent now.
+  const settledChanges = unsureNow().size ? settleUnsure(before) : false;
+  // Each record's link to its correction as the set says (relinkCorrections): after the unsure
+  // ones are settled, so a correction the registry holds is never taken as one that didn't arrive.
+  const relinked = relinkCorrections();
   // Records kept on this device only: shown, never sent (docs/device-only-records.md).
   mergeDeviceOnly();
   if (key && key === holderKeyIfAny()) dropLinkNotes(notes);
@@ -1255,38 +1354,53 @@ const keepGrant = async (
   show: DisclosureKey[],
   shared?: readonly string[],
 ): Promise<StrainRecord | { error: string }> => {
-  const r = getRecord(id);
-  if (!r) return { error: 'that record isn’t in this browser' };
-  if (integrityOf(id) === 'mismatch') return { error: enT.t('app.sealed.mismatch') };
-  // Sharing by link publishes values on VeilCore's server; a record kept on this device only
-  // sends nothing but its proof code. Its own check link carries its fields instead.
-  if (neverSend(r)) return { error: enT.t('app.doc.local.staysHere') };
-  // A choice made on the share screen answers the question about the grant listed before
-  // locking too (P2).
-  const { grantToConfirm: _ask, sharedAttestations: before, ...rest } = r;
-  void _ask;
-  // The lab signatures chosen to show on the check link (8 Nov 2026): the new choice when one
-  // is given, else the earlier one; none at all leaves the field out.
-  const sharedNow = shared === undefined ? before : [...new Set(shared)];
-  // A saved DNA report is published only bound with the record's own pairing salt (round 5):
-  // made now if it has none, and kept with the choice, before anything is published.
-  const next: StrainRecord = withPairSalt({
-    ...rest,
-    grant: [...show],
-    ...(sharedNow?.length ? { sharedAttestations: [...sharedNow] } : {}),
-  });
-  if (rowStateOf(RECORDS_KEY, id) === 'legacy') return next;
-  records = records.map((x) => (x.id === id ? next : x));
-  notify();
-  const result = await saveRecords(records);
-  reportSave('records', result);
-  const refusedHere = result.refused.filter((x) => x.id === '*' || x.id === id);
-  if (result.offline || refusedHere.length) {
+  // Not on the page until VeilCore has it, so nothing else sends it or shows it as shared, and there
+  // is nothing to take back. It goes on top of whatever VeilCore has: refused as an older copy, or its
+  // answer lost, VeilCore is read and the same choice made on that.
+  for (let tries = 0; ; tries++) {
+    joinQueue();
+    const r = getRecord(id);
+    if (!r) return { error: 'that record isn’t in this browser' };
+    if (integrityOf(id) === 'mismatch') return { error: enT.t('app.sealed.mismatch') };
+    // Sharing by link publishes values on VeilCore's server; a record kept on this device only
+    // sends nothing but its proof code. Its own check link carries its fields instead.
+    if (neverSend(r)) return { error: enT.t('app.doc.local.staysHere') };
+    // A choice made on the share screen answers the question about the grant listed before
+    // locking too (P2).
+    const { grantToConfirm: _ask, sharedAttestations: before, ...rest } = r;
+    void _ask;
+    // The lab signatures chosen to show on the check link (8 Nov 2026): the new choice when one
+    // is given, else the earlier one; none at all leaves the field out.
+    const sharedNow = shared === undefined ? before : [...new Set(shared)];
+    // A saved DNA report is published only bound with the record's own pairing salt (round 5):
+    // made now if it has none, and kept with the choice, before anything is published.
+    const next: StrainRecord = withPairSalt({
+      ...rest,
+      grant: [...show],
+      ...(sharedNow?.length ? { sharedAttestations: [...sharedNow] } : {}),
+    });
+    if (rowStateOf(RECORDS_KEY, id) === 'legacy') return next;
+    const result = await saveRecords([next], [id]);
+    const refusedHere = result.refused.filter((x) => x.id === '*' || x.id === id);
+    if ([...(result.accepted ?? []), ...(result.stored ?? [])].includes(id)) {
+      reportSave('records', result);
+      if (inOutbox(id)) void saveAll();
+      return getRecord(id) ?? next;
+    }
+    const again = result.offline || refusedHere.every((x) => x.maybeStored === true || x.words === OLDER_COPY_WORDS);
+    if (result.held?.includes(id)) return { error: enT.t('app.sealed.backupFirstAction') };
+    if (again && tries < OLDER_TRIES && (await refresh({ resave: false }))) {
+      const now = getRecord(id);
+      if (now && SHARING.every((k) => same(now[k], next[k]))) return now;
+      continue;
+    }
+    reportSave('records', result);
     await hydrate();
-    return { error: result.offline ? 'could not reach the registry' : describeRefusals(refusedHere) };
+    return { error: result.offline || again ? 'could not reach the registry' : describeRefusals(refusedHere) };
   }
-  return getRecord(id) ?? next;
 };
+/** A record's sharing choice. */
+const SHARING = ['grant', 'sharedAttestations', 'grantToConfirm'] as const;
 registerGrantKeeper(keepGrant);
 registerRecordLookup((id) => getRecord(id));
 
@@ -1433,6 +1547,11 @@ export const startRecordSync = (): void => {
         void syncNow({ anyway: true });
       });
     window.addEventListener('offline', scheduleSync);
+    // Storage full or blocked: a record VeilCore hasn't saved is only on this page, so the
+    // browser asks before closing or reloading it.
+    window.addEventListener('beforeunload', (e) => {
+      if (Object.keys(outboxRecords()).some(isOnlyOnPage)) e.preventDefault();
+    });
     scheduleSync();
   } else if (syncTimer === undefined) scheduleSync();
   if (!firstSync && !holderRequestsPaused()) {
@@ -1446,24 +1565,116 @@ export const startRecordSync = (): void => {
  * so a record the registry never stored stayed on screen as though it had been. On a
  * refusal the set is reloaded from the registry — the rollback — and the holder is told.
  */
-const saveAll = async (grantsToResend: readonly string[] = []): Promise<SaveResult> => {
+const saveAll = async (grantsToResend: readonly string[] = [], tries = 0): Promise<SaveResult> => {
+  keepPageKeys();
   withSealedSecrets();
-  const result = await saveRecords(records);
-  settleOutbox(result);
+  const before = outboxRecords();
+  joinQueue();
+  noteJustChanged(before);
+  let result = await saveRecords();
   // A lab's result added before copies were kept as copies: refused only because the lab holds
   // its proof code. Made a copy, said once (copiesMade), and saved again (asCopies).
-  if (await asCopies(result.refused)) return saveAll(grantsToResend);
+  if (await asCopies(result.refused)) return saveAll(grantsToResend, tries);
+  // VeilCore has a newer copy than this one was built on (another tab's, another device's, or this
+  // page's own, its answer lost). It is read, what waits here goes on top of it (mergeOutbox), and that
+  // is sent, a few times at most.
+  const older = new Set(result.refused.filter((r) => r.words === OLDER_COPY_WORDS).map((r) => r.id));
+  if (older.size > 0) {
+    result = { ...result, refused: result.refused.filter((r) => !older.has(r.id)) };
+    if (tries < OLDER_TRIES && (await refresh({ resave: false }))) {
+      const more = await saveAll(grantsToResend, tries + 1);
+      const first = result.refused.filter((r) => !more.refused.some((x) => x.id === r.id));
+      const both: SaveResult = {
+        ...more,
+        ok: more.ok && first.length === 0,
+        refused: [...first, ...more.refused],
+        accepted: [...new Set([...(result.accepted ?? []), ...(more.accepted ?? [])])],
+      };
+      if (first.length) reportSave('records', both);
+      return both;
+    }
+    // VeilCore can't be read now, or other saves keep getting there first: they wait in the queue and
+    // go with the next save, so they aren't said to be lost.
+  }
+  const gaveWay = [...clashes].filter((id) => !result.refused.some((r) => r.id === id));
+  clashes.clear();
+  if (gaveWay.length)
+    result = {
+      ...result,
+      ok: false,
+      refused: [
+        ...result.refused,
+        ...gaveWay.map((id) => ({ id, reason: enT.t(OLDER_COPY_WORDS), words: OLDER_COPY_WORDS })),
+      ],
+    };
   reportSave('records', result);
   // Whatever waits in this browser for its locked copy is dated now (CONTRACT.md #38).
   void dateFirst(result.accepted ?? []);
   // Rows held for the backup aren't refused: nothing to read back for them.
-  if (!result.ok && !result.offline && (result.refused.length > 0 || !result.held?.length)) {
+  if (!result.ok && !result.offline && !older.size && result.refused.length > gaveWay.length) {
     await hydrate({ resave: false });
   }
   // A grant's published values were read from the record as it was: send them again for
   // the records whose fingerprint has changed since (disclosure.ts syncGrants).
   if (!result.offline) void resendGrants(grantsToResend);
   return result;
+};
+
+/**
+ * Records another tab's holder let go of for good (discardUnsaved: "it can't be brought back"), still
+ * shown here: they go from this tab too, with anything added to them here since, and that is said
+ * (SaveProblemBar). Never one VeilCore holds.
+ */
+const dropDiscarded = (): void => {
+  const gone = records.filter((r) => isDiscarded(r.id));
+  if (gone.length === 0) return;
+  const there = gone.filter((r) => rowStateOf(RECORDS_KEY, r.id) !== undefined).map((r) => r.id);
+  if (there.length) undiscard(there);
+  const ids = new Set(gone.map((r) => r.id).filter((id) => !there.includes(id)));
+  if (ids.size === 0) return;
+  records = records.filter((r) => !ids.has(r.id));
+  for (const id of ids) {
+    forgetKeys(id);
+    forgetLink(id);
+    removedAsDeleted.add(id);
+  }
+  removedListeners.forEach((l) => l());
+  notify();
+};
+
+/** How often a save is joined and sent again when others get there first, before it waits for the next. */
+const OLDER_TRIES = 3;
+/** Records where a change made here gave way to VeilCore's newer copy (mergeOutbox): said with the next save. */
+const clashes = new Set<string>();
+
+/**
+ * Changes to records VeilCore has, put in the queue a moment ago: nothing is said about them while
+ * they are on their way, and "not saved yet" once OVERTAKE has passed or the save has failed.
+ */
+const justChanged = new Map<string, number>();
+const noteJustChanged = (before: Record<string, unknown>): void => {
+  const fresh = Object.keys(outboxRecords()).filter((id) => !(id in before));
+  if (fresh.length === 0) return;
+  for (const id of fresh) justChanged.set(id, Date.now());
+  setTimeout(() => {
+    if (fresh.some((id) => justChanged.has(id))) redraw();
+  }, OVERTAKE.ms + 50);
+};
+
+/** What changed on the page goes in the queue, and what waits there on the page (outbox.ts joinWaiting). */
+const joinQueue = (): void => {
+  dropDiscarded();
+  joinPage();
+};
+const joinPage = (): void => {
+  // A row saved before locking, or a claim's stub: VeilCore's own row stands (mergeOutbox).
+  const next = joinWaiting(records, (id) => {
+    const state = rowStateOf(RECORDS_KEY, id);
+    return state === 'legacy' || state === 'stub';
+  });
+  if (next === records) return;
+  records = next;
+  notify();
 };
 
 const persist = () => {
@@ -1556,14 +1767,26 @@ export const recordSecretSaved = async (
   const held = (): boolean => getRecord(id)?.secrets?.recordSecret === k.recordSecret;
   const stored = async (): Promise<boolean> => {
     const now = getRecord(id);
-    return !!now && held() && rowStateOf(RECORDS_KEY, id) === 'open' && (await isStoredAsIs(RECORDS_KEY, now));
+    return (
+      !!now &&
+      held() &&
+      !inOutbox(id) &&
+      rowStateOf(RECORDS_KEY, id) === 'open' &&
+      (await isStoredAsIs(RECORDS_KEY, now))
+    );
   };
   if (vaultNeedsBackup() || !vaultKeyIfAny()) return { error: enT.t('app.sealed.backupFirstAction') };
   // What the registry holds is known only after a load: read it first on a page that hasn't.
   if (rowStateOf(RECORDS_KEY, id) === undefined) await hydrate();
   if (await stored()) return { ok: true, recordSecret: k.recordSecret };
-  const result = await saveAll();
-  if ((held() && result.accepted?.includes(id)) || (await stored())) return { ok: true, recordSecret: k.recordSecret };
+  let result = await saveAll();
+  // An earlier save of it is still on its way: this one goes once that has its answer.
+  for (let i = 0; i < 3 && result.waiting?.includes(id); i++) {
+    await savesSettledInTime();
+    result = await saveAll();
+  }
+  if ((held() && [...(result.accepted ?? []), ...(result.stored ?? [])].includes(id)) || (await stored()))
+    return { ok: true, recordSecret: k.recordSecret };
   const refusedHere = result.refused.filter((x) => x.id === '*' || x.id === id);
   return {
     error: result.offline
@@ -1578,85 +1801,46 @@ export const recordSecretSaved = async (
 
 /** The registry's words for a row locked with another vault key than the holder's rows there. */
 const OTHER_KEY = /different vault key/;
-/** This browser's own refusals of what a record holds (api-store.ts sealForSave). */
-const CONTENTS_REFUSED = new Set<AppKey>([
-  'app.sealed.refuse.tooLarge',
-  'app.sealed.refuse.mismatch',
-  'app.sealed.refuse.namesKept',
-]);
 /** Kept records whose last refusal sending again can't change by itself (unsavedReason says which). */
 const cantSave = new Map<string, 'key' | 'tooLarge'>();
 
 /**
- * After a save: what the registry took is no longer kept here; what was held for the backup,
- * or couldn't be sent (offline, a refusal of the whole save that isn't about the rows: no key
- * here, the registry couldn't be asked), is. A new record stays kept whatever happened to it,
- * until the registry has it or the holder lets it go (discardUnsaved).
- */
-const settleOutbox = (result: SaveResult): void => {
-  const here = outboxRecords(); // read once: a save can take hundreds
-  const landed = (result.accepted ?? []).filter((id) => id in here);
-  takeFromOutbox(landed);
-  if (landed.length) redraw(); // no longer "not saved yet", or "not dated yet"
-  for (const id of landed) cantSave.delete(id);
-  // A change the registry refused by id, to a record it has, is its answer: not kept to send
-  // again (the registry's copy is read back). A new record stays kept whatever the answer, and
-  // however often: also once VeilCore has its proof code alone, or a copy this browser can't open.
-  for (const r of result.refused) {
-    const why = r.words === 'app.sealed.refuse.tooLarge' ? 'tooLarge' : OTHER_KEY.test(r.reason) ? 'key' : undefined;
-    if (why) cantSave.set(r.id, why);
-    else cantSave.delete(r.id);
-  }
-  const letGo = (id: string) => registryHasContents(RECORDS_KEY, id) && rowStateOf(RECORDS_KEY, id) !== 'locked';
-  const byRow = result.refused.filter((r) => r.id !== '*');
-  takeFromOutbox(byRow.map((r) => r.id).filter(letGo));
-  // One that stays is kept as it is now, with what was added since (a DNA report saved to it). Not
-  // when what was added is itself why it can't go: then the copy kept before it stays.
-  const stays = byRow.filter((r) => r.id in here && !letGo(r.id) && !(r.words && CONTENTS_REFUSED.has(r.words)));
-  const transient = result.offline || result.refused.some((r) => r.id === '*');
-  const keep = new Set([
-    ...(result.held ?? []),
-    ...(transient ? (result.pending ?? []) : []),
-    ...stays.map((r) => r.id),
-  ]);
-  putInOutbox(records.filter((r) => keep.has(r.id)));
-};
-
-/**
- * Put back what this browser keeps for the registry into the set just loaded. A kept copy
- * the registry now holds as is goes; a kept copy of a row the registry sent an older copy of
- * stays, as the newer one; a kept copy of an emptied or locked row stays only when its
- * fingerprint is the row's public one (it is the holder's own, L4). Names kept for
+ * Put back what this browser keeps for the registry into the set just loaded, on top of VeilCore's
+ * copy where it sent one (kept-copy.ts joinOnto). `bases`: VeilCore's copies as the page knew them
+ * before the read; none after a reload, where the copy just read is taken as the base only if the
+ * waiting one was built on that very one. A kept copy VeilCore has as it is goes; one of a row the
+ * registry sent an older copy of stays, as the newer one; one of an emptied or locked row stays only
+ * when its fingerprint is the row's public one (it is the holder's own, L4). Names kept for
  * recipients (L11) go back on their records. True when anything kept needs sending.
  */
-const mergeOutbox = async (): Promise<boolean> => {
+const mergeOutbox = (bases: ReadonlyMap<string, Record<string, unknown> | undefined>): boolean => {
   let needsSave = false;
-  const gone: string[] = [];
   for (const [id, kept] of Object.entries(outboxRecords())) {
     if (!isStrainRecord(kept)) {
-      gone.push(id);
+      takeFromOutbox([id]);
       continue;
     }
     const state = rowStateOf(RECORDS_KEY, id);
-    if (state === 'open' && (await isStoredAsIs(RECORDS_KEY, kept))) {
-      gone.push(id);
-      continue;
-    }
     if (state === 'legacy' || state === 'stub') continue; // never kept for these; the registry's row stands
     if (state === 'locked' && !allowReplace(RECORDS_KEY, id, kept.recordFingerprint)) continue;
     if (state === 'older') keepNewerCopy(RECORDS_KEY, id);
-    const at = records.findIndex((r) => r.id === id);
-    // Kept here without the secrets of keys removed from this browser (scrubBeforeKeeping): the
-    // locked copy's own stay in it, so the next save doesn't take them out of it for good.
-    const theirs = at >= 0 ? records[at] : undefined;
-    const next =
-      state === 'open' && theirs?.secrets && !kept.secrets && keysRemovedHere(id)
-        ? { ...kept, secrets: theirs.secrets }
-        : kept;
-    records = at >= 0 ? records.map((r, i) => (i === at ? next : r)) : [next, ...records];
-    needsSave = true;
+    const theirs = records.find((r) => r.id === id);
+    if (!theirs || theirs.recordFingerprint !== kept.recordFingerprint) {
+      records = theirs ? records.map((r) => (r.id === id ? kept : r)) : [kept, ...records];
+      noteHeld([kept]);
+      needsSave = true;
+      continue;
+    }
+    // Nobody else changed VeilCore's copy since this page sent it: what changed here since goes on top.
+    const own = isOwnCopy(RECORDS_KEY, id) || (kept.rev ?? 0) === (theirs.rev ?? 0);
+    const { joined, clash } = joinOnto(own ? theirs : bases.get(id), kept, theirs);
+    if (clash) clashes.add(id);
+    const needed = !sameContents(joined, theirs);
+    records = records.map((r) => (r.id === id ? (joined as StrainRecord) : r));
+    setWaiting(id, joined, needed);
+    if (needed || clash) needsSave = true;
   }
-  takeFromOutbox(gone);
+  joinQueue();
   for (const [id, names] of Object.entries(outboxNames())) {
     const r = getRecord(id);
     if (!r) continue;
@@ -1982,7 +2166,7 @@ export const proofCodeSent = (id: string): boolean => registryHasProofCode(id);
 export const notSentToDate = (id: string): boolean => waitsToBeSent(id) && !registryHasProofCode(id);
 
 /**
- * Whether anything a save refused is still kept here to be sent again (settleOutbox): then the save
+ * Whether anything a save refused is still kept here to be sent again (settle): then the save
  * bar can't say it was put back to what VeilCore holds.
  */
 export const refusedStillKept = (refused: readonly SaveRefusal[]): boolean => {
@@ -1990,8 +2174,16 @@ export const refusedStillKept = (refused: readonly SaveRefusal[]): boolean => {
   return refused.some((r) => (r.id === '*' ? Object.keys(here).length > 0 : r.id in here));
 };
 
+/** The same, when one of them is only on this open page (storage full or blocked): never said to stay in this browser. */
+export const refusedOnlyOnPage = (refused: readonly SaveRefusal[]): boolean => {
+  const here = Object.keys(outboxRecords()).filter(isOnlyOnPage);
+  return refused.some((r) => (r.id === '*' ? here.length > 0 : here.includes(r.id)));
+};
+
 /** Why a record is shown but not on the registry yet, or undefined when it is. */
-export type UnsavedReason = 'backup' | 'key' | 'retry' | 'linksDeleted' | 'tooLarge';
+export type UnsavedReason = 'backup' | 'key' | 'retry' | 'linksDeleted' | 'tooLarge' | 'memory';
+/** Whether closing this page would lose the waiting record or its key (storage full or blocked). */
+const isOnlyOnPage = (id: string): boolean => onlyOnPage(id) || keysOnlyOnPage(id);
 export const unsavedReason = (id: string): UnsavedReason | undefined => {
   // A correction of a record its holder deleted: VeilCore will never take it.
   if (linksDeletedHere.has(id) && records.some((r) => r.id === id)) return 'linksDeleted';
@@ -1999,7 +2191,17 @@ export const unsavedReason = (id: string): UnsavedReason | undefined => {
   // registry is read again (settleUnsure).
   if (unsureNow().has(id)) return 'retry';
   if (!inOutbox(id)) return undefined;
-  if (vaultKeyIfAny() && vaultNeedsBackup()) return 'backup';
+  const backupFirst = vaultKeyIfAny() && vaultNeedsBackup();
+  // A change to a record VeilCore has, being sent now.
+  if (
+    !backupFirst &&
+    registryHasContents(RECORDS_KEY, id) &&
+    Date.now() - (justChanged.get(id) ?? 0) < OVERTAKE.ms &&
+    hasSignal()
+  )
+    return undefined;
+  if (isOnlyOnPage(id)) return 'memory';
+  if (backupFirst) return 'backup';
   if (!vaultKeyIfAny() && lockedRecords().some((l) => l.kid)) return 'key';
   return cantSave.get(id) ?? 'retry';
 };
@@ -2052,7 +2254,7 @@ const letGoSettled = async (id: string): Promise<LetGo | 'busy'> => {
 };
 
 /** What discardUnsaved did: let it go, or why nothing changed. */
-export type DiscardOutcome = 'ok' | 'busy' | 'unknown' | 'changed' | 'reload-failed';
+export type DiscardOutcome = 'ok' | 'busy' | 'unknown' | 'changed' | 'reload-failed' | 'full';
 
 /** `confirmed`: what the holder agreed to; anything else now and nothing is done ('changed'). */
 export const discardUnsaved = async (id: string, confirmed: 'undo' | 'discard'): Promise<DiscardOutcome> => {
@@ -2060,23 +2262,46 @@ export const discardUnsaved = async (id: string, confirmed: 'undo' | 'discard'):
   // Held for the whole let-go: the registry read inside starts dateFirst for records still waiting,
   // and dateFirst and saves skip ids in `deleting`, so nothing for this id is sent while its keys
   // may be about to go.
+  const shown = getRecord(id);
   deleting.add(id);
   try {
-    return await discardHeld(id, confirmed);
+    return await discardHeld(id, confirmed, shown);
   } finally {
     deleting.delete(id);
   }
 };
 
-const discardHeld = async (id: string, confirmed: 'undo' | 'discard'): Promise<DiscardOutcome> => {
+/** What this page adds to a record by itself: not something its holder typed or chose. */
+const MADE_HERE = ['secrets', 'nameSalt', 'dnaPairSalt', 'rev'] as const;
+const typedIn = (r: object): object =>
+  Object.fromEntries(Object.entries(r).filter(([k]) => !MADE_HERE.includes(k as 'rev')));
+
+const discardHeld = async (
+  id: string,
+  confirmed: 'undo' | 'discard',
+  shown: StrainRecord | undefined,
+): Promise<DiscardOutcome> => {
   const how = await letGoSettled(id);
   if (how === 'busy' || how === 'unknown') return how;
   if (how !== confirmed) return 'changed';
   const queued = outboxRecords()[id];
+  // Storage full, and its copy still in it: that one would come back with a reload, so nothing is done.
+  if (queued && how === 'discard' && !discardFromOutbox(id)) return 'full';
+  if (queued && how === 'undo') {
+    // Another tab added to it, which the holder hasn't seen here: shown now, and asked again.
+    if (shown && !same(typedIn(shown), typedIn(queued))) {
+      joinQueue();
+      return 'changed';
+    }
+    takeFromOutbox([id]);
+    if (stillStored(id)) {
+      putInOutbox([queued]);
+      return 'full';
+    }
+  }
   const deadLink = linksDeletedHere.delete(id);
   if (deadLink) linksDeletedListeners.forEach((l) => l());
   if (!queued && !deadLink) return 'ok';
-  takeFromOutbox([id]);
   if (how === 'discard') {
     records = records.filter((r) => r.id !== id);
     forgetKeys(id);
@@ -2198,7 +2423,7 @@ export const confirmGrant = async (id: string, share: boolean): Promise<{ ok: tr
   records = records.map((x) => (x.id === id ? (rest as StrainRecord) : x));
   notify();
   const result = await saveAll();
-  return result.ok || result.held?.length ? { ok: true } : { error: describeRefusals(result.refused) };
+  return result.ok || inOutbox(id) ? { ok: true } : { error: describeRefusals(result.refused) };
 };
 
 /**
@@ -2390,7 +2615,7 @@ export const createRecord = (input: NewRecordInput): StrainRecord => {
  * createRecord, with the save awaited: for a caller that must know the registry has the
  * record before it lets another tab go on (lab-report-date.ts). Shown at once, as
  * createRecord does; one the registry refused stays in this browser, with its key, and is sent
- * again (settleOutbox, mergeOutbox).
+ * again (settle, mergeOutbox).
  */
 export const createRecordSaved = async (
   input: NewRecordInput,
@@ -2433,9 +2658,9 @@ export const createRecords = async (inputs: readonly NewRecordInput[]): Promise<
   const batch: StrainRecord[] = inputs.map((input) =>
     withNameSalt({ licenseIds: [], ...input, id: input.id ?? newRecordId() }),
   );
-  const ids = new Set(batch.map((r) => r.id));
   keepDataIfFirst(records.length);
-  const result = await saveRecords([...batch, ...records.filter((r) => !ids.has(r.id))]);
+  joinQueue();
+  const result = await saveRecords(batch);
   // Held for the backup (L1): nothing was sent, and the importer stops and says why.
   if (result.held?.length) {
     return {
@@ -2467,7 +2692,8 @@ export const pairDna = (
   extra: { fileSha256?: string; resultId?: string } = {},
 ): StrainRecord | undefined => {
   let updated: StrainRecord | undefined;
-  records = records.map((r) => {
+  joinQueue();
+  const next = records.map((r) => {
     if (r.id !== id) return r;
     // A new pairing replaces the old one whole: never the new file with the old lab report's id.
     const { dnaFileSha256: _s, dnaResultId: _r, ...rest } = r;
@@ -2484,6 +2710,10 @@ export const pairDna = (
     });
     return updated;
   });
+  // Refused before anything changes: saved, it would be too large to send, and VeilCore would
+  // then get the record without the report.
+  if (updated && tooLargeToSave(updated)) throw new Error(enT.t('app.sealed.tooLargeForReport'));
+  records = next;
   if (updated) {
     // The pairing is outside the fingerprint, so a grant naming the report has to be sent
     // again even though the fingerprint is unchanged.
@@ -2559,6 +2789,7 @@ export const exportEnvelope = async (id: string): Promise<void> => {
  * most, said by whoever builds the file).
  */
 export const HOLDER_ONLY_FIELDS = [
+  'rev',
   'secrets',
   'offerKeys',
   'sampleNumbers',
@@ -2814,6 +3045,8 @@ export const importRecordRows = async (parsed: readonly unknown[]): Promise<Impo
   }
   const adding = [...fresh, ...replacing];
   if (adding.length > 0) {
+    // Let go of here before, and put back on purpose now.
+    undiscard(adding.map((r) => r.id));
     records = [...adding, ...records.filter((r) => !replacing.some((x) => x.id === r.id))];
     holderKey();
     putInOutbox(adding);
@@ -3090,7 +3323,7 @@ export const finishReceived = async (
   const sealedRecord: StrainRecord = { ...built, ...notes, nonce, recordFingerprint };
   records = records.map((x) => (x.id === id ? sealedRecord : x));
   notify();
-  const result = await saveRecords(records);
+  const result = await saveRecords([sealedRecord]);
   reportSave('records', result);
   const refusedHere = result.refused.filter((x) => x.id === '*' || x.id === id);
   if (result.offline || refusedHere.length || rowStateOf(RECORDS_KEY, id) !== 'open') {
@@ -3391,6 +3624,8 @@ export const issueCorrection = async (
     ...before,
     ...edits,
     id,
+    // New to VeilCore: built on no copy of it.
+    rev: undefined,
     nonce,
     keyBinding,
     loggedAt: Date.now(),
@@ -3418,34 +3653,27 @@ export const issueCorrection = async (
     throw new Error(enT.t('app.sealed.tooLarge'));
   }
 
-  const previous = records;
-  records = [corrected, ...records.map((r) => (r.id === originalId ? { ...r, supersededBy: corrected.id } : r))];
-  notify();
-
   // Awaited, not fire-and-forget: a correction only exists once the registry holds both
   // halves. If it refused either, put everything back as it was — locally and on the
   // registry — and say why, rather than showing a correction nobody can verify.
-  const result = await saveRecords(records);
+  // Neither is on the page before then, so nothing else sends one without the other.
+  joinQueue();
+  const linked: StrainRecord = { ...(getRecord(originalId) ?? before), supersededBy: corrected.id };
+  const result = await saveRecords([corrected, linked], [originalId]);
   // Offline (the connection went after the registry was asked): never kept to send later,
   // where it could become a second correction of a record corrected elsewhere meanwhile.
-  // Taken back here and not sent again. The registry may have it all the same (a save whose
+  // Not sent again. The registry may have it all the same (a save whose
   // answer was lost): its keys stay, and trying again finds it there (correctedAlready).
   if (result.offline) {
-    records = previous;
     // Unsure until the registry is read: never saved before then (saveRecords), where its
     // copy here, without the link, could drop a link the registry holds.
     unsureNow().set(originalId, { correctionId: corrected.id, before, at: Date.now() });
     keepUnsure();
     notify();
-    takeFromOutbox([corrected.id]);
-    const kept = outboxRecords()[originalId];
-    if (kept && kept.supersededBy === corrected.id) takeFromOutbox([originalId]);
     throw new CorrectionRefused('app.sealed.correctionConnectionLost');
   }
   const refusedHere = result.refused.filter((x) => x.id === '*' || x.id === corrected.id || x.id === originalId);
   if (refusedHere.length || result.held?.length) {
-    records = previous;
-    notify();
     // The registry may have taken one half: a correction it stored is deleted before its
     // keys go (L7), so no orphan correction is left behind.
     if (result.accepted?.includes(corrected.id)) {
@@ -3455,8 +3683,9 @@ export const issueCorrection = async (
         throw new Error(enT.t('app.sealed.correctionLeft', { id: corrected.id }));
       }
     }
-    await saveRecords(records);
-    const answered = await refresh();
+    // Read again: a link to a correction that isn't there goes (relinkCorrections), and is saved so.
+    const answered = await refresh({ resave: false });
+    await saveAll();
     // The keys made for the correction above go only when nothing is sealed under them. After an
     // error answer the registry may have stored it all the same (maybeStored): they stay.
     if (!refusedHere.some((x) => x.maybeStored)) forgetUnusedKeys(id);
@@ -3491,8 +3720,11 @@ export const issueCorrection = async (
       throw new CorrectionRefused('app.sealed.correctionNotStored');
     throw new Error(`The registry refused this correction, so nothing was changed. ${describeRefusals(refusedHere)}`);
   }
-  settleOutbox(result);
+  const stored: StrainRecord = { ...corrected, rev: result.revs?.[corrected.id] };
+  noteKnown([stored]);
+  records = records.some((r) => r.id === stored.id) ? records : [stored, ...records];
+  notify();
   reportSave('records', result);
   if (!result.ok) await hydrate();
-  return corrected;
+  return getRecord(stored.id) ?? stored;
 };

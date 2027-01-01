@@ -68,13 +68,15 @@ export const sealed = {
     'このファイルは記録に鍵がかけられるようになる前のものなので、その鍵が入っていません。それ以降に鍵がかけられた記録は、新しいバックアップファイルを開くまで鍵がかかったままです。',
   'app.sealed.refuse.backupFirst':
     '記録に鍵がかけられるようになる前に保存されたものです。先にバックアップを保存して確認してください。その後なら変更を保存できます',
-  'app.sealed.refuse.tooLarge': '大きすぎて保存できません。メモを短くしてもう一度お試しください',
+  'app.sealed.refuse.tooLarge': '大きすぎて保存できません。メモを短くして新しく作成してください',
   'app.sealed.refuse.unknown':
     '記録を確認するためにVeilCoreに接続できなかったため、何も保存していません。少し後でもう一度お試しください。',
   'app.sealed.refuse.cantStore':
     'このブラウザは記録に鍵をかけるための鍵を保管できない（プライベートウィンドウ、またはサイトデータがブロックされている）ため、何も保存していません',
   'app.sealed.tooLarge':
     'この記録は大きすぎて保存できません。メモを短くしてもう一度お試しください。入力した内容は失われていません。',
+  'app.sealed.tooLargeForReport':
+    'この記録にはこれ以上ラボの報告書を追加する余裕がないため、何も変更していません。報告書を付けるには、メモを短くした新しい記録を作成してください。',
   'app.sealed.size.near': '{max} KB中{used} KBを使用しています。',
   'app.sealed.size.over': '大きすぎて保存できません。メモを短くしてください。',
   'app.sealed.older.pageTitle': 'この記録の古いコピー',
@@ -181,6 +183,8 @@ export const sealed = {
     'この訂正は保有者が削除した記録を指しているため、VeilCoreは保存しません。このブラウザにのみ保管されています。ここで破棄してください。',
   'app.sealed.unsaved.tooLarge':
     'この記録は大きすぎてVeilCoreに保存できないため、このブラウザにだけ残っています。保存するには、メモを短くして新しい記録を作ってください。',
+  'app.sealed.unsaved.memory':
+    'まだVeilCoreに保存されていません。このブラウザの保存領域がいっぱいか使用できないため、この開いているページにしかありません。今すぐバックアップファイルを保存してください。この記録とその鍵が入っています。それまでは、このページを閉じたり再読み込みしたりしないでください。',
   'app.sealed.unsaved.shortRetry': 'まだ保存されていません',
   'app.sealed.unsaved.discardConfirm':
     'この記録のためにこのブラウザが残しているものを破棄しますか？VeilCoreにはないため、元に戻せません。',
@@ -197,6 +201,8 @@ export const sealed = {
   'app.sealed.unsaved.letGoUnknown': 'VeilCoreに接続できなかったため、何も削除していません。もう一度お試しください。',
   'app.sealed.unsaved.undoReloadFailed':
     'VeilCoreに接続できず、そのコピーを再表示できませんでした。変更はこのブラウザに残っており、保存されていません。',
+  'app.sealed.unsaved.letGoFull':
+    'このブラウザの保存領域がいっぱいのため、完全に削除できず、何も変更されていません。空き容量を増やしてから、もう一度お試しください。',
   'app.sealed.unsaved.letGoChanged': '状況が変わったため、何も行われていません。もう一度確認して選んでください。',
   'app.sealed.sendNotSaved':
     'この記録はまだVeilCoreに保存されていないため、送れません。先にバックアップを保存して確認してください。',

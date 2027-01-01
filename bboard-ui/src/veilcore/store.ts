@@ -52,6 +52,12 @@ export type SaveResult = {
   readonly held?: readonly string[];
   /** Ids the store accepted in this save. */
   readonly accepted?: readonly string[];
+  /** Ids with something newer than what is on its way for them: saved again once that is over (api-store.ts onRowsFree). */
+  readonly waiting?: readonly string[];
+  /** Ids not sent because VeilCore has them exactly as they are. */
+  readonly stored?: readonly string[];
+  /** The rev each accepted id was stored at. */
+  readonly revs?: Readonly<Record<string, number>>;
   /** Ids this save had something new for (sent, held, or not sent because offline). */
   readonly pending?: readonly string[];
 };
@@ -59,7 +65,8 @@ export type SaveResult = {
 export interface Store {
   /** Rejects when the store cannot answer now (offline, refused): callers keep what they have. */
   load<T>(key: string, isValid: (v: unknown) => v is T): Promise<T[]>;
-  save<T>(key: string, value: T[]): Promise<SaveResult>;
+  /** `now`: ids sent whatever is on its way for them. */
+  save<T>(key: string, value: T[], now?: readonly string[]): Promise<SaveResult>;
 }
 
 /** Browser localStorage. Records only exist in the browser that created them. */

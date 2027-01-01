@@ -137,6 +137,8 @@ export const home = {
     'VeilCore n’a pas pu être joint : vos derniers {what} n’y sont pas encore enregistrés. Ils sont gardés dans ce navigateur et renvoyés au prochain enregistrement.',
   'app.home.saveProblem.kept':
     'Le registre n’a pas conservé certains de vos {what}. Les nouveaux restent dans ce navigateur : {list}',
+  'app.home.saveProblem.onPage':
+    'Le registre n’a pas conservé certains de vos {what}. Le stockage de ce navigateur est plein ou bloqué : les nouveaux ne sont que sur cette page ouverte : {list}',
   'app.home.saveProblem.text':
     'Le registre n’a pas conservé certains de vos {what} ; ils ont donc été remis à ce qu’il détient : {list}',
   'app.home.sort.recent': 'Plus récents d’abord',

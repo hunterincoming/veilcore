@@ -90,6 +90,7 @@ export const RecordSaveNotices: React.FC<{
     else if (out === 'unknown') setLetGoProblem(t('app.sealed.unsaved.letGoUnknown'));
     else if (out === 'reload-failed') setLetGoProblem(t('app.sealed.unsaved.undoReloadFailed'));
     else if (out === 'changed') setLetGoProblem(t('app.sealed.unsaved.letGoChanged'));
+    else if (out === 'full') setLetGoProblem(t('app.sealed.unsaved.letGoFull'));
     else if (how === 'discard') void navigate('/records');
   };
 
@@ -106,7 +107,8 @@ export const RecordSaveNotices: React.FC<{
           variant="outlined"
           data-unsaved={shown}
           action={
-            shown === 'backup' ? (
+            // Only on this open page: the backup file is what saves it, so that is the way offered.
+            shown === 'backup' || shown === 'memory' ? (
               <Button
                 color="inherit"
                 variant="outlined"
