@@ -94,6 +94,7 @@ import {
   fingerprint,
   isPracticeCard,
   isRetired,
+  isSpareCard,
   makeRequest,
   newCommittee,
   parseSigningKey,
@@ -1051,24 +1052,32 @@ const install = async (c: Ctx): Promise<boolean> => {
   if (o.dryRun) {
     const record = writeDryRunRecord(o, req, signed.update, current);
     logger.info(
-      'DRY RUN, nothing sent: the paper key is the one on chain, the three cards are valid and different, and the ' +
+      `DRY RUN, nothing sent: the ${o.tempKeyFile === undefined ? 'paper' : 'temporary'} key is the one on chain, the three cards are valid and different, and the ` +
         `change is built for counter ${current.counter}. Dry-run record (public, no secrets): ${record}. ` +
         CONFIRM_NEXT +
         (o.network === 'mainnet'
           ? 'Then, to send on mainnet within 24 hours, run again with --send-on-mainnet --dry-run-record and that ' +
-            'file, and --confirm three times, in place of --dry-run.'
-          : 'Run again without --dry-run to send it (with --confirm three times to check the confirmations).'),
+            `file, and --confirm ${confirmTimes(req)} times, in place of --dry-run.`
+          : `Run again without --dry-run to send it (with --confirm ${confirmTimes(req)} times to check the confirmations).`),
     );
     return true;
   }
   const done = await send(c, req, signed.update, current, 'INSTALL');
   if (done)
     logger.info(
-      'Installed. The old paper key can no longer change anything: once a second check (show) agrees, destroy ' +
-        'both paper copies of it (docs/maintenance-committee.md, Part 2, step 9).',
+      o.tempKeyFile === undefined
+        ? 'Installed. The old paper key can no longer change anything: once a second check (show) agrees, destroy ' +
+            'both paper copies of it (docs/maintenance-committee.md, Part 2, step 9).'
+        : // Never "destroy the paper": contract version 1's key is on paper, and is still needed to retire it.
+          'Installed on this contract. The temporary key can no longer change it. KEEP EVERY SHEET OF PAPER, ' +
+            "version 1's key included. Delete the temporary key's file only once BOTH of version 2's contracts are " +
+            'handed over and checked (docs/runbooks/deploy-v2.md, step 18, points 5 and 6).',
     );
   return done;
 };
+
+/** How many confirmations a new committee needs: one from each key, and a spare in two parts gives two. */
+const confirmTimes = (req: Request): string => (newCommittee(req).some((c) => isSpareCard(c)) ? 'four' : 'three');
 
 const CONFIRM_NEXT =
   'Next, each of the three new holders signs the check code with their stored key, offline: ' +
@@ -1185,7 +1194,7 @@ const submit = async (c: Ctx): Promise<boolean> => {
         (newCommittee(req).length > 0 ? CONFIRM_NEXT : '') +
         (o.network === 'mainnet'
           ? 'To send on mainnet within 24 hours, run again with --send-on-mainnet --dry-run-record and that file ' +
-            (newCommittee(req).length > 0 ? '(and --confirm three times) ' : '') +
+            (newCommittee(req).length > 0 ? `(and --confirm ${confirmTimes(req)} times) ` : '') +
             'in place of --dry-run.'
           : 'Run again without --dry-run to send.'),
     );

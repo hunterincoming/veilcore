@@ -625,6 +625,7 @@ describe('install, request, sign, submit: against the real ledger', () => {
       /practice-spare \(.{17}\), in two parts: practice-spare-part-hunter \(.{17}\) \+ practice-spare-part-mako \(.{17}\)\./,
     );
     expect(dry.text).toMatch(/A spare in two parts is confirmed by its parts/);
+    expect(dry.text).toMatch(/with --confirm four times to check/);
     expect(dry.text).not.toMatch(/NOT a practice card/);
     // The two founders alone, or one part missing: refused before the paper key is asked for.
     const three = await run(
@@ -1160,7 +1161,7 @@ describe('the mainnet gate and the key slot (docs/contract-v2.md 5)', () => {
     };
     const ok = await go('temp.age');
     expect(ok.code, ok.text).toBe(0);
-    expect(ok.text).toMatch(/DRY RUN, nothing sent/);
+    expect(ok.text).toMatch(/DRY RUN, nothing sent: the temporary key is the one on chain/);
     const bad = await go('other.age');
     expect(bad.code).toBe(1);
     expect(bad.text).toMatch(/does not hold the key that holds this contract now/);
@@ -1168,6 +1169,37 @@ describe('the mainnet gate and the key slot (docs/contract-v2.md 5)', () => {
     expect(() => parseOptions(['mainnet', 'show', '--temp-key-file', 'k.age'])).toThrow(
       /for contract v2 before its handover/,
     );
+  });
+
+  it('after v2 is handed over it says to keep every sheet of paper, never to destroy one', async () => {
+    const c = chain(2_001_000, true);
+    const d = dir();
+    const h = holders(d);
+    const v2 = v2Record(d, c.address, c.paperKey, 'preprod');
+    const out = capture();
+    const code = await main(
+      [
+        'preprod',
+        'install',
+        ...v2.args,
+        ...h.cardArgs,
+        '--temp-key-file',
+        path.join(d, 't.age'),
+        '--out',
+        path.join(d, 'done.json'),
+      ],
+      {
+        reader: c.reader,
+        openSender: c.openSender,
+        prompt: scripted(['INSTALL']),
+        logger: out.logger,
+        keyStore: { create: () => undefined, open: () => c.paperKey },
+      },
+    );
+    expect(code, out.text()).toBe(0);
+    expect(c.sent()).toBe(1);
+    expect(out.text()).toMatch(/KEEP EVERY SHEET OF PAPER, version 1's key included/);
+    expect(out.text()).not.toMatch(/destroy/);
   });
 
   it('a record naming v1\u2019s pinned address as v2 is refused before anything is read', async () => {
