@@ -318,7 +318,7 @@ export const SiteHeader: React.FC<{
             aria-label={t('nav.main')}
             direction="row"
             useFlexGap
-            sx={{ alignItems: 'center', columnGap: { xs: 1, md: 1.5 } }}
+            sx={{ alignItems: 'center', columnGap: { xs: 1, md: 1.25 } }}
           >
             {sections.map((s) => (
               <SectionLink key={s.to} to={s.to} sx={wide}>

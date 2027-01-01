@@ -1876,7 +1876,7 @@ html:has(.vcm) {
   }
   html:has(.vcm) [data-site-header] nav > a[data-cta] {
     border-radius: 999px;
-    padding-inline: 16px;
+    padding-inline: 12px;
     background: #a67c00;
     color: #0b0e14;
     font-size: 14px;

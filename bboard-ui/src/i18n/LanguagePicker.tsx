@@ -37,8 +37,8 @@ export const LanguagePicker: React.FC = () => {
       // every language (re-review of ux-polish, 13 Nov). No arrow there: Ask took its room (Dec
       // 2026); on the narrowest phones (320px) less room around the sign and the code.
       sx={{
-        minWidth: { xs: 44, sm: 92 },
-        '& .MuiSelect-select': { py: 0.75, fontSize: 14, pl: { xs: 1, sm: 1.75 } },
+        minWidth: { xs: 44, sm: 92, md: 74 },
+        '& .MuiSelect-select': { py: 0.75, fontSize: 14, pl: { xs: 1, sm: 1.75, md: 1 } },
         // Three times over: MUI's own padding is written with that weight.
         '& .MuiSelect-select.MuiSelect-select.MuiSelect-select': { pr: { xs: 1, sm: 4 }, minWidth: { xs: 0, sm: 16 } },
         '& .MuiSelect-icon': { display: { xs: 'none', sm: 'block' } },

@@ -176,11 +176,11 @@ test('on the landing page: fetched only when pressed; answers in the site’s ow
   // The title and the way out stay in view after a long answer.
   await ask('Is my data private?');
   await expect(sheet.getByRole('heading', { level: 2 })).toBeInViewport({ ratio: 1 });
-  await expect(sheet.getByRole('button', { name: words('en', 'm.ask.close') })).toBeInViewport({ ratio: 1 });
+  await expect(sheet.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
   // Unclear: no answer, up to three of our questions, and a tap answers.
   await ask('do i need a lawyer');
   await expect(answer).toHaveAttribute('data-ask-answer', 'ask');
-  await expect(answer).toContainText(words('en', 'm.ask.maybe'));
+  await expect(answer).toContainText('Did you mean one of these?');
   await shot(page, 'maybe');
   await answer.locator('[data-ask-question="dispute"]').click();
   await expect(answer).toHaveAttribute('data-ask-answer', 'dispute');
@@ -190,7 +190,7 @@ test('on the landing page: fetched only when pressed; answers in the site’s ow
   // No answer: it says so, and Help is one tap away.
   await ask('Who will win the football?');
   await expect(answer).toHaveAttribute('data-ask-answer', 'none');
-  await expect(answer).toHaveText(words('en', 'm.ask.none'));
+  await expect(answer).toContainText('I don’t have an answer to that.');
   await shot(page, 'no-answer');
   await expect(sheet.locator('[data-ask-help]')).toBeVisible();
   // The buttons answer too.
@@ -275,6 +275,42 @@ test('the word "Ask" shows where it fits, at the measured width in each language
     expect.soft(room, `${lang}: measured ${widest}`).toBeGreaterThanOrEqual(widest);
     expect(room - widest, `${lang}: measured ${widest}`).toBeLessThan(9);
   }
+});
+
+/** The list src/ask/in-app.test.ts reads, here typed into the real sheet. */
+const inAppQuestions = fs
+  .readFileSync(new URL('../src/ask/in-app-questions.tsv', import.meta.url), 'utf8')
+  .split('\n')
+  .filter((l) => l && !l.startsWith('#'))
+  .map((l) => l.split('\t'));
+
+test('in the app, in every language: a question never opens a new record, a request does', async ({ page }) => {
+  test.setTimeout(300_000);
+  const errors = watch(page);
+  await isolate(page);
+  for (const lang of LANGS) {
+    await page.goto(`/records?lang=${lang}`);
+    await page.locator('[data-ask-open]').click();
+    const sheet = page.locator('[data-ask-sheet]');
+    for (const [, right, text] of inAppQuestions.filter((q) => q[0] === lang)) {
+      const where = `${lang} "${text}"`;
+      const before = await sheet.locator('[data-ask-turn]').count();
+      await sheet.locator('[data-ask-input]').fill(text);
+      await sheet.locator('[data-ask-input]').press('Enter');
+      // The sheet keeps the last 20 turns.
+      if (before < 20) await expect(sheet.locator('[data-ask-turn]'), where).toHaveCount(before + 1);
+      const turn = sheet.locator('[data-ask-turn]').last();
+      await expect(turn, where).toContainText(text.trim());
+      if (right.startsWith('!')) await expect(turn.locator('[data-ask-draft]'), where).toHaveCount(1);
+      else {
+        await expect(turn.locator('[data-ask-draft]'), where).toHaveCount(0);
+        await expect(turn.locator('[data-ask-card="go"]'), where).toHaveCount(0);
+        if (right.startsWith('='))
+          await expect(turn.locator('[data-ask-answer]'), where).toHaveAttribute('data-ask-answer', right.slice(1));
+      }
+    }
+  }
+  expectNoErrors(errors);
 });
 
 test('in the app: record actions first; a general question gets the site’s own answer', async ({ page }) => {

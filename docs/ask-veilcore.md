@@ -75,7 +75,13 @@ What is typed gets one of three results (`src/ask/public-answers.ts`, words in
 A main word one letter wrong ("recrod") is read as that word. A question about owning something
 gets "What does a record show, and what doesn't it show?".
 
-In the app, Ask tries its record actions first. When none fits, the same three results follow.
+In the app (`src/ask/in-app.ts`), a request is done as before ("new plant Silver Lantern"). A
+question never starts a new record and never opens the backup screen: a clear one gets the same
+answers as above, an unclear one our questions to tap. `in-app-questions.tsv` holds both kinds
+with their right results, and `in-app.test.ts` checks them and the 200 evaluation requests.
+
+Ask's own few words are in `src/i18n/ask-words.ts`, fetched with its sheet, not with the landing
+page.
 
 `public-questions.tsv` holds the questions people were expected to type, each with its right
 result; `public-answers.test.ts` fails on one confident wrong answer. To teach Ask a question, add

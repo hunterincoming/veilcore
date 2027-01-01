@@ -169,3 +169,45 @@ de	!offspring	Daisy hat gestern 2 Kälber bekommen
 es	!offspring	Daisy tuvo 2 terneros ayer
 fr	!offspring	Daisy a eu 2 veaux hier
 ja	!offspring	Daisyが昨日子牛を2頭産んだ
+# Written before the words were tried on them: what each gets today. "-" where its answer was only
+# offered, or missed.
+en	-	can the site owner read my notes and records
+en	=start.3	is there a fee for each record
+en	-	my cow lost her calf
+en	=check.1	i received a code what do i do
+en	-	what should i name my plant
+en	-	when should i register my animals
+en	!record	add my new bull Thunder
+en	!clones	made 8 cuttings from Gelato this morning
+de	-	Altes Handy weg, wie bekomme ich meine Datensätze?
+de	=show.1	Kann ich einem Käufer meinen Datensatz schicken?
+de	-	Warum wächst meine Pflanze nicht?
+de	-	Ist mein Hund ein Tier für VeilCore?
+de	-	Meine Kuh hat Fieber
+de	=start.3	Was kostet ein Datensatz?
+de	!record	Neue Katze Mimi eintragen
+de	!offspring	Die Hündin hat 5 Welpen geworfen
+es	-	¿Registrar la planta me hace dueño?
+es	-	¿Para qué sirve la copia de seguridad?
+es	-	Mi planta se está muriendo
+es	-	¿Cuándo nace el ternero?
+es	-	¿Puedo enviar el informe del laboratorio?
+es	-	¿Cuántos clones puedo hacer?
+es	!record	Agregar una yegua llamada Luna
+es	!cross	Cruzar Gelato con Blue Dream
+fr	-	Comment ajouter mon premier enregistrement ?
+fr	=copied	Quelqu'un peut-il voler ma souche ?
+fr	-	Ma vache a la grippe
+fr	-	Quel nom donner à ma plante ?
+fr	=wrong.3	Et si vous fermez le site ?
+fr	-	Pourquoi mes boutures meurent-elles ?
+fr	!record	Ajouter une chèvre appelée Blanche
+fr	!clones	J'ai fait 4 boutures de Gelato
+ja	-	記録が見つかりません
+ja	=start.3	記録を作るのは無料ですか
+ja	-	犬が死にました
+ja	-	植物の名前は何がいいですか
+ja	=check.3	この記録は本物ですか
+ja	-	クローンは何本まで作れますか
+ja	!record	「さくら」という猫を登録したい
+ja	!offspring	牛が子牛を1頭産みました
