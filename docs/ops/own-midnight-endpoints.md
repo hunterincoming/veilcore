@@ -88,8 +88,9 @@ pages say "Changing a port's plan never changes its endpoint" and that a change 
 do not say that going down to Free is allowed, whether the key stays the same, or how that month is billed.
 What is worse on Free: catching up after a day's outage takes about nine hours instead of minutes,
 there are five connections at most, and the project must be enrolled within 30 days of being made. So:
-**stay on Flexible for the first week**, look at the real bill, then decide. Before changing the plan, set the variables of step 4 and step 6 to their Free
-numbers (on the sponsor only `RELAY_UPSTREAM_EVENTS` changes, to `counted`).
+**stay on Flexible for the first week**, look at the real bill, then decide. Before
+changing the plan, set the variables of step 4 and step 6 to their Free numbers (on the sponsor only
+`RELAY_UPSTREAM_EVENTS` changes, to `counted`).
 
 **What was built for the move** (one pull request; none of it is deployed). With no setting changed
 everything works as before, but for the first two, which are on for every sponsor on purpose:
