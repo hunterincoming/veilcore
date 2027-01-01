@@ -382,7 +382,7 @@ The public switch happens only after the audit closes (section 7). It is one rel
 
 ## 5. Governance of v2: a temporary key, then three keys with two needed
 
-- **Who holds the keys (decision 2, pending both founders' written approval; section 9).** The
+- **Who holds the keys (decision 2, approved by both founders on 1 January 2027; section 9).** The
   decision applies to v2: no committee is installed on v1 (section 6). **Option D, a spare in
   two parts:** each founder holds one key, and the third key is a spare that exists only as two
   parts, one with each founder. Each founder makes his part on his own computer; the spare's
@@ -726,7 +726,7 @@ key. The tool changes (Stage A item 7) are needed for the handover.
 | # | Decision | Status |
 |---|---|---|
 | 1 | Build v2 on a realistic timeline | Approved. Team-only on mainnet the weekend of 28 and 29 Nov 2026 if the build and preprod pass (maintainer decision, 23 Nov 2026); public after the professional audit closes. |
-| 2 | Who holds the third key of **v2's** three keys. **Option D, a spare in two parts:** Hunter Roberts holds one key, Mako Steiner holds one, and the third is a spare that exists only as two parts, one with each founder, both needed to use it. Each founder makes his part on his own computer, and the spare's public key is the sum of the two parts' public keys, so the spare is not put together when it is made. Any change needs both founders; one lost key can be replaced (the founder who lost his key puts the spare together on an announced day, and the same change installs a new spare). There is no independent holder yet; when there is one, the spare is replaced by that holder's key, with the 14-day notice. Options A, B and C were not chosen (section 5). This changes the approved maintenance policy, which said "an independent party named publicly when chosen" ([maintenance-policy.md](maintenance-policy.md), the change at the top). | **Pending both founders' written approval of the policy change.** Approved: Hunter Roberts, ____ (date); Mako Steiner, ____ (date), given by ____ (his approving review on this pull request, or a dated message) |
+| 2 | Who holds the third key of **v2's** three keys. **Option D, a spare in two parts:** Hunter Roberts holds one key, Mako Steiner holds one, and the third is a spare that exists only as two parts, one with each founder, both needed to use it. Each founder makes his part on his own computer, and the spare's public key is the sum of the two parts' public keys, so the spare is not put together when it is made. Any change needs both founders; one lost key can be replaced (the founder who lost his key puts the spare together on an announced day, and the same change installs a new spare). There is no independent holder yet; when there is one, the spare is replaced by that holder's key, with the 14-day notice. Options A, B and C were not chosen (section 5). This changes the approved maintenance policy, which said "an independent party named publicly when chosen" ([maintenance-policy.md](maintenance-policy.md), the change at the top). | **Approved by both founders:** Hunter Roberts, 1 January 2027; Mako Steiner, 1 January 2027, given by message to Hunter Roberts. |
 | 3 | Freeze v1 on launch day | **Dropped** under the fresh start. Kept for v3 (Appendix A). |
 | 4 | Pre-approved undo | **Dropped.** Kept for v3. |
 | 5 | A 12-month window, then seal; licences re-issued | **Replaced:** no window and no re-issue. The seal becomes decision 9. |

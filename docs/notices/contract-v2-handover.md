@@ -1,14 +1,12 @@
 # Notice of a maintenance change: contract version 2
 
-**NOT PUBLISHED YET.** This is the text, ready to post, with its two dates left open. It becomes
-the notice on the day both dates are filled in and this file is merged to `main`. Delete this
-paragraph in that same change. Do not fill the dates before both founders have approved the
-policy change in writing ([maintenance-policy.md](../maintenance-policy.md), the dated lines at
-the top), and the second date must be at least 14 days after the first.
+**PUBLISHED 1 January 2027.** Both founders have approved the policy change
+([maintenance-policy.md](../maintenance-policy.md), the dated line at the top). The change has not
+been made yet.
 
 ---
 
-Published: ____________. The change will be made on or after ____________ (at least 14 days
+Published: 1 January 2027. The change will be made on or after 16 January 2027 (at least 14 days
 later).
 
 **What.** VeilCore's contract version 2 on Midnight mainnet (main contract `2f3392b6…7406`,
