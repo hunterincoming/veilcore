@@ -477,7 +477,7 @@ Free plan and said `RESULT: PASS` and `SAVED PROGRESS: PASS`. So the sponsor's p
 over: the pause is minutes, and the cost is $0. Nothing has moved yet. This list is the whole move; the
 steps further down say more about each.
 
-1. **Merge #441** (sponsor), https://github.com/hunterincoming/veilcore/pull/441
+1. **Merge #441** (sponsor; press **Ready for review** first), https://github.com/hunterincoming/veilcore/pull/441
 2. **Merge #442** (wording), https://github.com/hunterincoming/veilcore/pull/442. First change its date line to
    today ("Before step 4", point 1). Then wait for the checks on `main` to go green (about half an hour):
    https://github.com/hunterincoming/veilcore/commits/main
