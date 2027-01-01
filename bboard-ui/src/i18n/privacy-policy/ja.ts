@@ -200,7 +200,7 @@ export const policyJa: PolicyStrings = {
   'm.pp.others.railway.gets':
     'あなたのIPアドレスとそれらへのリクエスト（記録の確認ではそのIDが含まれます）、そしてレジストリが保存するデータ。RailwayはIPアドレスを含むリクエストのログを取っています。',
   'm.pp.others.blockfrost.n': 'BlockfrostまたはDemeter（TxPipe）',
-  'm.pp.others.blockfrost.does': '手数料サービスと中継サービスをMidnightに接続',
+  'm.pp.others.blockfrost.does': '手数料サービスと中継サービスをMidnightに接続（前者から後者へ移行中）',
   'm.pp.others.blockfrost.gets':
     '手数料サービスが送るトランザクションと、中継サービスの問い合わせ（アプリと確認ページがMidnightで何を調べるか）。あなたのブラウザからではなく、私たちのサービスから届きます。',
   'm.pp.others.midnight.n': 'Midnightネットワーク',

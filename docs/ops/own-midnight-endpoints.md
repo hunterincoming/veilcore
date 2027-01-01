@@ -449,7 +449,7 @@ bridge; and the day of the switch, once the new source passes the check in part 
 | 1 | This plan | `docs/ops/` | This file |
 | 2 | `veilcore-run`: take the four addresses instead of always asking for a Blockfrost id | `veilcore-run/` | In review: #375 |
 | 3 | Evidence bundle: the check script and notes take any indexer address | `bboard-ui/` | In review: #375 |
-| 4 | Privacy wording for the switch, five languages | `bboard-ui/src/i18n/` | Three draft pull requests. **#442** names both companies, "while we move from the first to the second": published before step 4, and not before the maintainer has decided to move. **#439** names only the new one: step 9, a week after the move. #376 is for a machine of our own (the bridge): not for this switch. The site must not say any of it until it is true. |
+| 4 | Privacy wording for the switch, five languages | `bboard-ui/src/i18n/` | Three draft pull requests. **#442** names both companies and says we are moving from the first to the second: published before step 4, and not before the maintainer has decided to move. **#439** names only the new one: step 9, a week after the move. #376 is for a machine of our own (the bridge): not for this switch. The site must not say any of it until it is true. |
 | 5 | The handover runbook: the four-address way beside the Blockfrost id | [runbooks/two-of-three.md](../runbooks/two-of-three.md) | Done with this file |
 | 6 | A note that Blockfrost takes no new accounts | [SELF-HOSTING.md](../SELF-HOSTING.md) | Done with this file. The witness guide in `veilcore-api` still needs the same note. |
 | 7 | Only if the bridge is chosen: a machine kit with the set-up files for the Cardano node, db-sync, the Midnight archive node, the indexer, the TLS proxy and the monitors, versions pinned | New folder | Not started. Waits for the maintainer's merge. |
@@ -581,8 +581,9 @@ wrong all the same, the sponsor notices within about 40 minutes and reads from t
 
 #### Before step 4. Say it on the site first (1 to 2 hours, mostly waiting)
 
-Only once you have decided to move. From here on the site says "Blockfrost or Demeter (TxPipe), while we
-move from the first to the second", which is true before, during and after the steps below.
+Only once you have decided to move. From here on the privacy page names "Blockfrost or Demeter (TxPipe)"
+and says "We are moving from the first to the second", which is true before, during and after the steps
+below.
 
 1. Open pull request **#442**, https://github.com/hunterincoming/veilcore/pull/442, **Files changed**, the
    file `PrivacyPolicy.tsx`, the three dots, **Edit file**. Change the one line marked `SET ON THE DAY THIS

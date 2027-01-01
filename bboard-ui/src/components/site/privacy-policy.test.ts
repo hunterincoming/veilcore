@@ -260,6 +260,16 @@ describe('what the English says', () => {
   it('names both providers in every language while veilcore.org moves from one to the other', () => {
     for (const [lang, dict] of Object.entries({ en: EN, ...TRANSLATIONS }))
       expect(dict['m.pp.others.blockfrost.n'], lang).toMatch(/^Blockfrost.+Demeter ?[(（]TxPipe[)）]$/);
+    // The page shows only the table (the hosting note is for builds without the policy), so it says why there are two.
+    const moving = {
+      en: /We are moving from/,
+      de: /Wir wechseln vom/,
+      es: /Estamos pasando del/,
+      fr: /Nous passons du/,
+      ja: /移行中/,
+    };
+    for (const [lang, words] of Object.entries(moving))
+      expect({ en: EN, ...TRANSLATIONS }[lang as 'en']['m.pp.others.blockfrost.does'], lang).toMatch(words);
     const both = /Blockfrost.{1,10}Demeter ?[(（]TxPipe[)）]/g;
     const notes: Record<string, [both: number, one: number]> = {
       'en-mainnet': [2, 0],

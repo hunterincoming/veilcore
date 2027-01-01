@@ -210,7 +210,8 @@ export const policyFr: PolicyStrings = {
   'm.pp.others.railway.gets':
     'Votre adresse IP et vos requêtes à ces services (vérifier un enregistrement donne son identifiant), et les données stockées du registre. Railway tient des journaux de requêtes, avec votre adresse IP.',
   'm.pp.others.blockfrost.n': 'Blockfrost ou Demeter (TxPipe)',
-  'm.pp.others.blockfrost.does': 'Relie notre service de frais et notre relais à Midnight',
+  'm.pp.others.blockfrost.does':
+    'Relie notre service de frais et notre relais à Midnight. Nous passons du premier au second.',
   'm.pp.others.blockfrost.gets':
     'Les transactions que le service de frais envoie, et les questions du relais (ce que l’application et les pages de vérification consultent sur Midnight). Elles viennent de notre service, pas de votre navigateur.',
   'm.pp.others.midnight.n': 'Le réseau Midnight',
