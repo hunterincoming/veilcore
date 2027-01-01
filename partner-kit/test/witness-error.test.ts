@@ -44,8 +44,8 @@ const notUsed = () => Promise.reject(new Error('not reached: the circuit is refu
 /** Call `circuit` through midnight-js's own submitCallTx and return what it throws. */
 const thrownBy = async (circuit: string, args: unknown[], failQuery?: Error): Promise<unknown> => {
   setNetworkId('undeployed');
-  const state = new Contract(veilcoreWitnesses).initialState(
-    createConstructorContext(createVeilcorePrivateState(new Uint8Array(32)), COIN),
+  const state = new Contract(veilcoreWitnesses as never).initialState(
+    createConstructorContext(createVeilcorePrivateState(new Uint8Array(32)), COIN) as never,
   ).currentContractState;
   for (const op of state.operations()) {
     const o = state.operation(op)!;
