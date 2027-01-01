@@ -13,11 +13,12 @@ import { color, mix } from '../../config/tokens';
 
 /**
  * How wide the button is with its word, in each language: measured in Chromium in both faces the
- * header has (the public pages' and the app's), the wider one, rounded up. The word shows when the
- * place is at least this wide. e2e/ask-everywhere.spec.ts measures it again and fails when a word
- * or a face changes.
+ * header has (the public pages' and the app's), the wider one, with a few pixels for machines that
+ * set every letter on a whole pixel (the checks' own did: 4px more in German). The word shows when
+ * the place is at least this wide. e2e/ask-everywhere.spec.ts measures it again and fails when a
+ * word or a face changes.
  */
-export const ASK_WORD_ROOM: Readonly<Record<Lang, number>> = { en: 78, de: 100, es: 120, fr: 124, ja: 155 };
+export const ASK_WORD_ROOM: Readonly<Record<Lang, number>> = { en: 77, de: 101, es: 121, fr: 124, ja: 157 };
 
 /** The place the button gets in the header's row: 44px at least, more only from what is left over. */
 export const askPlaceSx = (lang: Lang) =>
@@ -58,7 +59,7 @@ export const AskHeaderButton: React.FC<{
       minWidth: 44,
       height: 44,
       flex: 'none',
-      px: 1.25,
+      px: 1,
       border: '1px solid',
       borderColor: color.accent,
       borderRadius: '22px 22px 6px 22px',
