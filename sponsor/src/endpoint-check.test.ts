@@ -10,6 +10,7 @@ import {
   changeoverProblems,
   checkMainnetEndpoints,
   endpointsStatus,
+  openIndexerSocket,
   startupEndpointCheck,
   type ContractLike,
   type EndpointCheckInput,
@@ -196,7 +197,7 @@ describe('mainnet endpoints from settings: the check before the wallet is built'
       const ws = await indexerWs();
       const r = await run({ indexerWS: ws.url });
       expect(r.problems).toEqual([]);
-      expect(ws.protocols).toEqual(['graphql-transport-ws']);
+      expect([...new Set(ws.protocols)]).toEqual(['graphql-transport-ws']); // one socket for each question
     });
 
     it('refuses a websocket on another chain, even when INDEXER_URL and the node are mainnet', async () => {
@@ -235,6 +236,40 @@ describe('mainnet endpoints from settings: the check before the wallet is built'
       expect(JSON.stringify(erring)).not.toContain(KEY);
       expect(JSON.stringify(erring)).not.toContain('127.0.0.1');
     });
+  });
+
+  it('waits out a provider’s limit (429 over HTTP, 1008 on the socket, 429 on a contract read) instead of refusing', async () => {
+    let n = 0;
+    const answers = indexer();
+    const limited = (async (url: string, init?: RequestInit) =>
+      ++n === 2 ? new Response('no', { status: 429, headers: { 'retry-after': '1' } }) : answers(url, init)) as typeof fetch;
+    const real = await indexerWs();
+    let closes = 0;
+    const wss = new WebSocketServer({ port: 0, handleProtocols: () => 'graphql-transport-ws' });
+    servers.push(wss);
+    wss.on('connection', (s) => {
+      closes++;
+      s.close(1008, 'rate limit exceeded');
+    });
+    await new Promise((r) => wss.once('listening', r));
+    const limitedWs = `ws://127.0.0.1:${(wss.address() as { port: number }).port}/ws`;
+    let reads = 0;
+    const r = await run({
+      fetch: limited,
+      limitWaitMs: 20,
+      openIndexerSocket: (url, ms) => openIndexerSocket(closes === 0 ? limitedWs : url, ms),
+      indexerWS: real.url,
+      readContract: () => (++reads === 1 ? Promise.reject(Object.assign(new Error('x'), { cause: { statusCode: 429 } })) : Promise.resolve(good)),
+    });
+    expect(r.problems).toEqual([]);
+    expect([closes, reads]).toEqual([1, 2]);
+  });
+
+  it('a limit that never lifts is a refusal, after three waits', async () => {
+    let n = 0;
+    const r = await run({ readContract: () => (n++, Promise.reject(Object.assign(new Error('x'), { statusCode: 429 }))), limitWaitMs: 5 });
+    expect(r.ok).toBe(false);
+    expect(n).toBe(4);
   });
 
   it('a key changing on chain: the new hash is accepted only inside its changeover window', async () => {

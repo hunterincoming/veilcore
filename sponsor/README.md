@@ -106,9 +106,33 @@ old, **503** with `upstream-unreachable` or `upstream-stale` when not (`src/upst
 one upstream lookup a minute at most, codes only). `/health` only says the relay is running. It is what lets veilcore.org's check page look a
 record's date up on Midnight itself; the sponsor can't do that there, because it refuses
 mainnet. Its settings are `RELAY_NETWORK`, `BLOCKFROST_PROJECT_ID`, `ALLOWED_ORIGINS` and
-`TRUST_PROXY_HOPS` only, and it refuses to start if it sees a seed, a private key, a
+`TRUST_PROXY_HOPS` (or, for another provider, `INDEXER_URL` and `INDEXER_WS_URL` in place of the
+project id, and the two allowance settings below), and it refuses to start if it sees a seed, a private key, a
 maintenance setting or an operator token. How to deploy it and point the site at it
 (`VITE_INDEXER_RELAY_URL`): **`docs/check-on-chain.md`**.
+
+**On a provider with a small allowance**, set the first two of these, on the relay and, if the sponsor
+reads through the same provider, on the sponsor (whose own `/indexer` route is the same code).
+Not set: each visitor is limited as always and nothing else is counted.
+
+| Variable | What to put |
+|---|---|
+| `RELAY_UPSTREAM_PER_MINUTE` | How many requests a minute the relay may use. The relay stops 5% short of it. |
+| `RELAY_UPSTREAM_SOCKETS` | How many sockets it may hold open to the provider. It keeps one of them free when there are four or more. |
+| `RELAY_UPSTREAM_EVENTS` | `counted` (also when not set): the plan counts every event it pushes as a request. `separate`: pushed events have a limit of their own, so the relay doesn't count them. |
+
+- One visitor (one network address block) gets at most a quarter of the requests and a third of
+  the sockets, so one busy visitor can't leave the others with nothing.
+- A visitor over their share gets 429; when the whole allowance is used up, 503. Both carry
+  `Retry-After` and say how many seconds. A socket ends with 1013, "Try again later.", after which
+  the libraries on the page dial again.
+- With these set, a socket on which nothing was asked or pushed for two minutes is closed, and when
+  all are taken a visitor with fewer gets one from the visitor who holds the most.
+- With addresses from settings, the provider's own "try again later" (429, 503, a socket closed
+  with 1008) is passed on the same way, and after a 429 the relay leaves the provider alone for as
+  long as it asked. On Blockfrost those answers are handled as before.
+- Give the relay a key of its own, not the sponsor's: on one key, busy check pages would slow the
+  sponsor's wallet.
 
 Optional, and off unless set: `CARDANO_BLOCKFROST_PROJECT_ID`, a Blockfrost **Cardano**
 project (mainnet beside Midnight mainnet, preprod otherwise; never the Midnight project's
@@ -177,14 +201,14 @@ with the same protection kept another way (`src/config.ts`, `src/endpoint-check.
 | `INDEXER_URL` | The indexer's GraphQL address. `https://` only. |
 | `INDEXER_WS_URL` | The indexer's websocket address. `wss://` only, on the same host as `INDEXER_URL`. |
 | `NODE_WS_URL` | The node's RPC websocket address. `wss://` only. |
-| `MAINNET_ENDPOINT_HOSTS` | The host names of those three, comma-separated, typed separately (`indexer.example.org,rpc.example.org`). An address whose host is not listed is refused. Set alone it changes nothing. |
+| `MAINNET_ENDPOINT_HOSTS` | The host names of those three, comma-separated, typed separately (`indexer.example.org,rpc.example.org`). An address whose host is not listed is refused. Set alone it changes nothing. If the provider takes its key as the first part of the host name (`<key>.mainnet.indexer.example.org`), write `*` for that part (`*.mainnet.indexer.example.org`): it stands for exactly one part, at least three must follow it, and the key is then not in this setting. |
 | `VEILCORE_MIDNIGHT_WS_COMPRESSION` | Optional, any network. `off`: offer the indexer the plain websocket protocol only, as is always done for Blockfrost (`src/ws-diagnostics.ts`); for a provider whose socket closes with 1011 right after opening. `on`: the library's own offer, even to Blockfrost. Not set: plain to Blockfrost only. The command-line tools read the same name. |
 
 - All three addresses, or none: one or two is refused.
 - A host **or path** that names a test network (`preprod`, `preview`, `testnet`) or
   `localhost` is refused.
-- A key in an address (a query value, a password, a path part that looks like a key) is kept
-  out of the logs in every form it can be printed in (as written, decoded, percent-encoded,
+- A key in an address (a query value, a password, a path part that looks like a key, a part of
+  the host name) is kept out of the logs, crash reports included, in every form it can be printed in (as written, decoded, percent-encoded,
   without base64 padding).
 - Messages name the setting, never the host or the address.
 - **Before the wallet is built all three endpoints are asked whether they are mainnet**:
@@ -197,6 +221,7 @@ with the same protection kept another way (`src/config.ts`, `src/endpoint-check.
   - `NODE_WS_URL`: the same block as the indexer at a recent height, and the same first block.
   
   Any wrong answer, or no answer within 20 seconds, and the sponsor stops, saying which.
+  Only a provider's limit for the minute being used up is waited out (a minute, three times at most).
 - `/sponsor/status` then says `"endpoints": "settings"`. On Blockfrost that line is absent.
 - To go back to Blockfrost, remove the three addresses.
 
@@ -214,6 +239,96 @@ checks today's endpoints.
 
 The check is against the wrong network and the wrong address. An endpoint that copies mainnet
 faithfully and lies later would pass it: it is not a second source.
+
+**Will the saved sync progress still fit?** The wallet's saved place is a number in the
+indexer's own list of events, and each indexer numbers its own list. With the new addresses set as
+above, and `BLOCKFROST_PROJECT_ID` (or `OLD_INDEXER_URL` and `OLD_INDEXER_WS_URL`) for the one
+used until now,
+
+`npm run check-endpoints -w sponsor -- --saved-progress`
+
+also compares the two: the numbers and contents of DUST events and shielded events at five places
+from the start right up to the newest, and the numbers of transactions in three blocks, the newest one
+that has any among them. It only reads, and
+waits a minute whenever a provider's limit is used up. It ends with one of:
+- `SAVED PROGRESS: PASS`: the sponsor can be moved by its settings and carries on from its saved
+  place, with `SPONSOR_CARRY_PROGRESS=1`. Not a guarantee: places are samples, and a provider may run
+  several indexers behind one address that number differently. The newest stretch is read five times,
+  each on a new connection, to make that unlikely.
+- `SAVED PROGRESS: FAIL`: it has to sync from the start, which it does by itself.
+- `SAVED PROGRESS: NOT CHECKED`: something could not be compared. Not a pass.
+
+It refuses to compare a provider with itself.
+
+**Saved progress belongs to one indexer.** In `STATE_DIR` each indexer has a file of its own (named by
+a hash of its host, without the key). Blockfrost's and Midnight's own keep the name there always was,
+so an older build put back finds it, and no other provider's sponsor writes to it: going back carries
+on from where that provider's progress was left. Progress saved before this was noted keeps working.
+
+| Variable | What to put |
+|---|---|
+| `SPONSOR_CARRY_PROGRESS` | `1`, only after `SAVED PROGRESS: PASS`: a new indexer with no progress of its own yet starts from a copy of the old one's. Not set, it syncs from the start. |
+
+**When a sync stands still for 30 minutes** the sponsor asks the indexer, for each part that is not
+finished (DUST, shielded, unshielded), whether the saved place is to blame: the indexer delivers something
+later, or the place is past the end of its list while it follows the chain. Only if so three times in a
+row over ten minutes, and the wallet still applies nothing, is the saved progress set aside (renamed,
+kept) and the sync started again. If the provider has gone quiet, has fallen behind or is at its
+limit, the progress is kept and `/sponsor/alerts` says `sync-stalled`. Setting it aside by hand:
+[outages.md](../docs/ops/outages.md), "Sponsor".
+
+### A second sponsor that only syncs
+
+**Not part of the plan for the switch** (own-midnight-endpoints.md, part 7, "Why not a second
+sponsor"): one sponsor with a planned pause is simpler and safer. This is for when a sync would take
+days.
+
+A sync from the start takes hours, or days on a small allowance
+([docs/ops/own-midnight-endpoints.md](../docs/ops/own-midnight-endpoints.md)). A second sponsor can
+do it while the first one keeps working:
+
+| Variable | What to put |
+|---|---|
+| `SPONSOR_SYNC_ONLY` | `1`: only follow the chain with the wallet and save progress. Off unless it is exactly `1`; any other value, or a name like it, is refused. |
+| `SPONSOR_TAKE_OVER` | Only to make a synced sync-only sponsor's `STATE_DIR` a paying one: the 12-character code from its log. |
+
+- **It cannot pay, prove, sign, send, seal or date anything, or touch NIGHT or a DUST registration.**
+  Its wallet is built with a sender and a prover that refuse everything, and the jobs, the budget and
+  the paying routes are never made (`src/sync-only.ts`). It refuses to start with
+  `REGISTRY_OPERATOR_TOKEN` set, and needs no proof server.
+- Its own service, made as a new empty one (**never with Railway's Duplicate**), with its own volume.
+  **Add `SPONSOR_SYNC_ONLY=1` before the seed**, and give the seed as a Railway reference, never by
+  copying it: `SPONSOR_SEED=${{veilcore-sponsor-mainnet.SPONSOR_SEED}}`.
+- `/sponsor/status` says `"syncOnly": true` and, under `syncProgress`, how far each part is. A site
+  deploy refuses a sponsor in this mode. `/sponsor/alerts` only reports `sync-stalled`, and its saved
+  progress is never set aside.
+
+**One paying sponsor per wallet.** Two would spend the same coins, each with its own daily budget.
+`STATE_DIR` remembers what it is for (`instance.json`, `src/instance-role.ts`):
+- a folder a sync-only sponsor filled does not start paying when `SPONSOR_SYNC_ONLY` is removed. It
+  stops, says to stop the other sponsor first, and gives a code for `SPONSOR_TAKE_OVER`. The code
+  is for that folder alone, so the setting copied to another service does nothing there;
+- on mainnet an empty folder is refused the same way, whatever the provider: that is what a copy of
+  the running service looks like (Railway's Duplicate), or a second one with the setting forgotten.
+  A first sponsor for a new wallet needs the code once too. If a sponsor that has run before says
+  this, its volume is not attached: attach it, and don't use the code;
+- a folder synced on one provider is not taken over by a sponsor set to another;
+- a sync-only sponsor refuses a folder a paying one has used.
+
+It cannot see a sponsor running somewhere else: stopping the other one is up to the operator.
+
+**The change-over, if you do use one** (the volume swap has not been tried by us on Railway):
+1. Both deployed from the same code, the second `"synced": true`, both on the same provider's addresses.
+2. **Seconds before stopping the first, not minutes**, look at its detailed status:
+   `printf 'Status token? '; read -rs T; echo; curl -s -H "x-operator-token: $T" https://<sponsor>/sponsor/status; unset T`.
+   There must be no `inFlight` in it. If there is, wait and look again: a dating attempt is noted only in that
+   sponsor's own volume (`anchor-attempt.json`), and the other one would date the same batch again.
+3. Stop the first (Railway: the deployment's three dots, Remove), look at its log once more for an
+   `anchoring:` line after your look, and only then
+   `railway volume detach --volume <its volume>` and
+   `railway volume attach --volume <the synced volume> --service <the first service>`, and set
+   `SPONSOR_TAKE_OVER` there.
+4. Keep the old volume and the second service, stopped, for a week. Undo: swap the volumes back.
 
 ### When a verifier key changes
 
@@ -381,6 +496,12 @@ a day. The budget covers the anchoring job's fees too.
 ## Running the tests
 
 `npm test -w sponsor` (no network needed). `npm run typecheck -w sponsor`.
+
+`src/test-provider.ts` stands in for a hosted provider with a small allowance: its key in the host
+name, requests counted per minute (pushed events too), sockets closed with 1008. It serves real
+Ledger 9 DUST events, so the real wallet syncs from it. How long a sync takes at a given allowance:
+`MEASURE_SYNC=1200:20000 npx vitest run src/provider-sync.test.ts -t measure` (requests a minute, then
+events, and on a paid plan pushed events a second: `1200:20000:500`; run it in `sponsor/`).
 
 ## Why the code looks the way it does
 

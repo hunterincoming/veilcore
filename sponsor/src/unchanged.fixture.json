@@ -1,0 +1,204 @@
+{
+  "preprodSponsor": {
+    "network": "preprod",
+    "port": 8080,
+    "seed": "1111111111111111111111111111111111111111111111111111111111111111",
+    "forbiddenAddresses": [
+      "mn_addr_preprod1deployer"
+    ],
+    "contractAddress": "9c7b69275e53acc38fcbebff93c53febe46a3898580c11fd2c4b923fc5efb7a3",
+    "indexer": "https://midnight-preprod.blockfrost.io/api/v0?project_id=preprodTestProjectId123",
+    "indexerWS": "wss://midnight-preprod.blockfrost.io/api/v0/ws?project_id=preprodTestProjectId123",
+    "nodeWS": "wss://rpc.midnight-preprod.blockfrost.io/?project_id=preprodTestProjectId123",
+    "proofServer": "http://proof-server.railway.internal:6300",
+    "stateDir": "/data",
+    "artifactsDir": "",
+    "allowedOrigins": [
+      "https://veilcore.org",
+      "https://www.veilcore.org"
+    ],
+    "allowedCircuits": [
+      "acceptObligation",
+      "anchor",
+      "approveTransfer",
+      "confirmParent",
+      "countersignLicense",
+      "discharge",
+      "issueLicense",
+      "pairDna",
+      "proposeObligation",
+      "proposeParent",
+      "proposeTransfer",
+      "proveLicense",
+      "proveOwnership",
+      "rejectObligation",
+      "revokeLicense",
+      "withdrawObligation",
+      "withdrawParent",
+      "withdrawTransfer"
+    ],
+    "maxTxBytes": 64000,
+    "maxTtlMs": 3900000,
+    "maxFeeSpecks": "5000000000000000n",
+    "dailyBudgetSpecks": "50000000000000000n",
+    "anchorReserveSpecks": "10000000000000000n",
+    "alertDustLowSpecks": "50000000000000000n",
+    "alertFuelRunwayDays": 7,
+    "powDifficulty": 18,
+    "powMaxDifficulty": 22,
+    "queueDepth": 20,
+    "limits": {
+      "requestsPerMinute": 30,
+      "perIpHour": 30,
+      "perIpDay": 60,
+      "perTicketDay": {
+        "anchor": 20,
+        "pairDna": 5,
+        "proveOwnership": 20,
+        "issueLicense": 10,
+        "countersignLicense": 10,
+        "proveLicense": 20,
+        "revokeLicense": 10,
+        "proposeTransfer": 10,
+        "approveTransfer": 10,
+        "withdrawTransfer": 10,
+        "proposeParent": 10,
+        "confirmParent": 10,
+        "withdrawParent": 10,
+        "proposeObligation": 10,
+        "withdrawObligation": 10,
+        "acceptObligation": 10,
+        "rejectObligation": 10,
+        "discharge": 10,
+        "proveRange": 10,
+        "proveValue": 10,
+        "proveAttested": 10,
+        "proveDistinct": 10,
+        "proveUnchanged": 10
+      },
+      "powEasyPerNetworkHour": 10
+    },
+    "trustProxyHops": 1,
+    "statusToken": "",
+    "logSecrets": [
+      "preprodTestProjectId123"
+    ],
+    "mainnetEndpointsFromSettings": false,
+    "anchorer": {
+      "enabled": false,
+      "why": "REGISTRY_URL or REGISTRY_OPERATOR_TOKEN is not set"
+    }
+  },
+  "mainnetSponsor": {
+    "network": "mainnet",
+    "port": 8080,
+    "seed": "2222222222222222222222222222222222222222222222222222222222222222",
+    "forbiddenAddresses": [
+      "mn_addr1deployer",
+      "mn_dust1deployer"
+    ],
+    "contractAddress": "a04de0a2684f3713276325649540c7278ffd07cba8b014e7489844f319a02347",
+    "claimsAddress": "ef763eb4ad1846b716dbfa90c00560a9a943ffb4d1fc638b0707df5adefd070d",
+    "indexer": "https://midnight-mainnet.blockfrost.io/api/v0?project_id=mainnetTestProjectId123",
+    "indexerWS": "wss://midnight-mainnet.blockfrost.io/api/v0/ws?project_id=mainnetTestProjectId123",
+    "nodeWS": "wss://rpc.midnight-mainnet.blockfrost.io/?project_id=mainnetTestProjectId123",
+    "proofServer": "http://proof-server-ledger9.railway.internal:6300",
+    "stateDir": "/data",
+    "artifactsDir": "",
+    "allowedOrigins": [
+      "https://veilcore.org",
+      "https://www.veilcore.org"
+    ],
+    "allowedCircuits": [
+      "acceptObligation",
+      "anchor",
+      "approveTransfer",
+      "confirmParent",
+      "countersignLicense",
+      "discharge",
+      "issueLicense",
+      "pairDna",
+      "proposeObligation",
+      "proposeParent",
+      "proposeTransfer",
+      "proveLicense",
+      "proveOwnership",
+      "rejectObligation",
+      "revokeLicense",
+      "withdrawObligation",
+      "withdrawParent",
+      "withdrawTransfer"
+    ],
+    "maxTxBytes": 64000,
+    "maxTtlMs": 3900000,
+    "maxFeeSpecks": "5000000000000000n",
+    "dailyBudgetSpecks": "50000000000000000n",
+    "anchorReserveSpecks": "10000000000000000n",
+    "alertDustLowSpecks": "50000000000000000n",
+    "alertFuelRunwayDays": 7,
+    "powDifficulty": 18,
+    "powMaxDifficulty": 22,
+    "queueDepth": 20,
+    "limits": {
+      "requestsPerMinute": 30,
+      "perIpHour": 30,
+      "perIpDay": 60,
+      "perTicketDay": {
+        "anchor": 20,
+        "pairDna": 5,
+        "proveOwnership": 20,
+        "issueLicense": 10,
+        "countersignLicense": 10,
+        "proveLicense": 20,
+        "revokeLicense": 10,
+        "proposeTransfer": 10,
+        "approveTransfer": 10,
+        "withdrawTransfer": 10,
+        "proposeParent": 10,
+        "confirmParent": 10,
+        "withdrawParent": 10,
+        "proposeObligation": 10,
+        "withdrawObligation": 10,
+        "acceptObligation": 10,
+        "rejectObligation": 10,
+        "discharge": 10,
+        "proveRange": 10,
+        "proveValue": 10,
+        "proveAttested": 10,
+        "proveDistinct": 10,
+        "proveUnchanged": 10
+      },
+      "powEasyPerNetworkHour": 10
+    },
+    "trustProxyHops": 1,
+    "statusToken": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "logSecrets": [
+      "mainnetTestProjectId123"
+    ],
+    "mainnetEndpointsFromSettings": false,
+    "anchorer": {
+      "enabled": true,
+      "registryUrl": "https://registry.example",
+      "operatorToken": "test-operator-token-0123456789abcdef",
+      "everyMs": 3600000,
+      "sealAtPending": 25
+    }
+  },
+  "relay": {
+    "ok": true,
+    "config": {
+      "network": "mainnet",
+      "port": 8080,
+      "indexer": "https://midnight-mainnet.blockfrost.io/api/v0?project_id=mainnetTestProjectId123",
+      "indexerWS": "wss://midnight-mainnet.blockfrost.io/api/v0/ws?project_id=mainnetTestProjectId123",
+      "allowedOrigins": [
+        "https://veilcore.org",
+        "https://www.veilcore.org"
+      ],
+      "trustProxyHops": 1,
+      "secrets": [
+        "mainnetTestProjectId123"
+      ]
+    }
+  }
+}

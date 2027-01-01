@@ -69,7 +69,9 @@ ANCHOR_EVERY_MINUTES=60
 The last token line is a Railway reference: it copies the registry's token without you
 pasting it. Never add a maintenance key or the 1AM phrase.
 
-- **Settings → Volumes:** add one, mount path `/data`.
+- **Settings → Volumes:** add one, mount path `/data`. (The first start on an empty volume stops once and
+  gives a code for `SPONSOR_TAKE_OVER`: sponsor/README.md, "One paying sponsor per wallet". Never make a
+  sponsor with Railway's Duplicate.)
 - **Settings → Networking → Generate Domain.** Copy the address.
 
 Upload it from your Mac:

@@ -20,10 +20,11 @@ founder's written approval.
 decision 2).** The text under *Who holds it* ("Next"), *If a key is lost or exposed* ("Once the
 three keys are in place") and *Where control goes* (item 2) replaces "a committee of three keys
 ... one by an independent party named publicly when chosen". There is no independent holder
-yet, and this policy now says so. This change is in force only once both dates below are
-filled in; until then the earlier text stands and the handover does not happen.
+yet, and this policy now says so. This change is in force: both founders have approved it, on
+the dates below. The handover itself has not happened yet. Its 14-day notice is
+[notices/contract-v2-handover.md](notices/contract-v2-handover.md).
 
-Approved: Hunter Roberts, ____ (date); Mako Steiner, ____ (date), given by ____ (his approving review on this pull request, or a dated message)
+Approved: Hunter Roberts, 1 January 2027; Mako Steiner, 1 January 2027, given by message to Hunter Roberts.
 
 The VeilCore contract on Midnight mainnet keeps a maintenance authority. This page says
 what that authority can do, why it is kept, who holds it, how it is used, and how

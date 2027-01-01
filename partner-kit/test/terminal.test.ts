@@ -44,6 +44,19 @@ describe('credentials in endpoint URLs', () => {
     expect(urlSecrets(Object.values(endpointsFor('preprod', {}, { blockfrostProjectId: FAKE_ID })))).toEqual([FAKE_ID]);
   });
 
+  it('are found in a host name too, where some providers take the key', () => {
+    const key = `midnightgraphql1qq${'made0up0'.repeat(2)}`;
+    expect(urlSecrets([`wss://${key}.midnight-mainnet.midnight-graphql-m1.provider.example/ws`])).toEqual([key]);
+    expect(urlSecrets([`https://${key.toUpperCase()}.provider.example`])).toEqual([key.toUpperCase(), key]);
+    for (const plain of [
+      'https://indexer.example.org/x',
+      'wss://rpc.midnight-mainnet.blockfrost.io/',
+      'http://127.0.0.1:6300',
+      'http://[::1]:6300',
+    ])
+      expect(urlSecrets([plain]), plain).toEqual([]);
+  });
+
   it('SeedWallet.create with Blockfrost endpoints installs the scrubbing for its id', async () => {
     expect(scrubText(`x ${FAKE_ID}`)).toBe(`x ${FAKE_ID}`); // nothing given yet
     const endpoints = { ...blockfrostMainnet(FAKE_ID), proofServer: 'http://127.0.0.1:6300' };

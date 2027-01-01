@@ -14,6 +14,7 @@
 //   VEILCORE_MIDNIGHT_<NET>_NODE_WS_URL      the node's RPC websocket address     wss://
 //   VEILCORE_MIDNIGHT_<NET>_AUTH_QUERY       optional key, as name=value, added to each address
 //   VEILCORE_MIDNIGHT_<NET>_AUTH_HEADER      optional key, as "Name: value", sent as a header
+//   VEILCORE_MIDNIGHT_<NET>_SECOND_INDEXER_URL   optional, verify:deployment only: a second indexer
 // All four addresses, or none: with none set, the Blockfrost project id is used as before
 // (VEILCORE_BLOCKFROST_PROJECT_ID, VEILCORE_BLOCKFROST_PREPROD_PROJECT_ID).
 //
@@ -49,6 +50,9 @@ export const endpointVars = (network) => {
     authHeader: `${p}_AUTH_HEADER`,
   };
 };
+
+/** The setting for a second indexer, for verify:deployment alone: its address can hold a key too. */
+export const secondIndexerVar = (network) => `VEILCORE_MIDNIGHT_${String(network).toUpperCase()}_SECOND_INDEXER_URL`;
 
 const ADDRESSES = ['indexer', 'indexerWS', 'node', 'nodeWS'];
 const SCHEME = { indexer: 'https:', indexerWS: 'wss:', node: 'https:', nodeWS: 'wss:' };
@@ -94,11 +98,82 @@ export const valueForms = (raw) => {
   return [...forms];
 };
 
+/** Host-name labels made only of these (joined by "-"), a version (v4, m1) or a small number are not a key. */
+const PLAIN_HOST_WORDS = new Set(
+  (
+    // the services
+    'rpc node nodes indexer indexers api apis ws wss http https graphql www ' +
+    'mainnet preprod preview midnight network networks chain blockchain archive full ' +
+    // the infrastructure around them
+    'endpoint endpoints provider providers gateway gateways proxy relay edge cdn lb ' +
+    'public private service services prod production staging cluster pool dedicated shared ' +
+    // regions
+    'us eu ap sa ca me af uk jp in au asia europe america east west north south central ' +
+    'northeast northwest southeast southwest'
+  ).split(' '),
+);
+const plainWord = (w) => PLAIN_HOST_WORDS.has(w) || /^[vm]\d{1,2}$/.test(w) || /^\d{1,2}$/.test(w);
+const plainLabel = (label) => label.toLowerCase().split('-').every(plainWord);
+/** A label, or a "-" part of one, long and mixed enough to be a key wherever it is printed. */
+const keyOnItsOwn = (p) =>
+  p.length >= 8 && !plainWord(p.toLowerCase()) && (p.length >= 20 || /\d/.test(p) || (/[a-z]/.test(p) && /[A-Z]/.test(p)));
+/** Two-label public suffixes: the registrable domain is then three labels. A missing one only hides more. */
+const TWO_LABEL_SUFFIXES = new Set(
+  'co.uk org.uk ac.uk gov.uk me.uk com.au net.au org.au co.jp ne.jp or.jp co.nz co.za co.in co.kr com.br com.ar com.mx com.cn com.tw com.sg'.split(' '),
+);
+/** Which labels of a host name could be a key: `[label, isPossibleKey]` in order. An IP address has none. */
+const hostLabels = (hostname) => {
+  const host = hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  if (host === '' || host.includes(':') || /^[\d.]+$/.test(host)) return [[host, false]];
+  const labels = host.split('.');
+  const registrable = TWO_LABEL_SUFFIXES.has(labels.slice(-2).join('.').toLowerCase()) ? 3 : 2;
+  return labels.map((l, i) => [l, i < labels.length - registrable && !plainLabel(l)]);
+};
+
+/**
+ * What of a host name must stay out of a log: some providers take the key as the first part of
+ * it (https://<key>.provider.example). The same rule as the sponsor's (sponsor/src/config.ts
+ * hostSecrets; sponsor/src/host-key-rule.test.ts checks they agree): each label that could be a
+ * key, as the host from there on, and by itself when it looks like one.
+ */
+export const hostSecrets = (hostname) => {
+  const labels = hostLabels(hostname);
+  const out = new Set();
+  labels.forEach(([label, possible], i) => {
+    if (!possible) return;
+    const rest = labels.slice(i).map(([l]) => l).join('.');
+    out.add(rest);
+    out.add(rest.toLowerCase());
+    for (const p of [label, ...label.split('-')]) for (const f of [p, p.toLowerCase()]) if (keyOnItsOwn(f)) out.add(f);
+  });
+  return [...out];
+};
+
+/** A host (with its port) as it may be shown: any label that could be a key is "[hidden]". */
+export const shownHost = (host) => {
+  const port = /:\d+$/.exec(host)?.[0] ?? '';
+  const name = port === '' ? host : host.slice(0, -port.length);
+  return name.startsWith('[') ? host : hostLabels(name).map(([l, possible]) => (possible ? '[hidden]' : l)).join('.') + port;
+};
+
+/** True when an address carries what looks like a key: for a warning, not for hiding. */
+export const carriesKey = (address) => {
+  try {
+    // Each host label by itself; a whole host with an unusual name in it is not enough.
+    const url = new URL(address);
+    const host = url.hostname.split('.');
+    return addressSecrets(url).some((v) => v.length >= 8 && (!v.includes('.') || !v.toLowerCase().endsWith(host.slice(-2).join('.'))));
+  } catch {
+    return false;
+  }
+};
+
 /**
  * What in an address must stay out of a log, in every form (valueForms): query values as
- * written in the address, a user name or password, and any path part that looks like a key.
+ * written in the address, a user name or password, the part after "#", any path part that looks
+ * like a key, and any part of the host name that could be one (hostSecrets).
  */
-const addressSecrets = (url) =>
+export const addressSecrets = (url) =>
   [
     ...url.search
       .replace(/^\?/, '')
@@ -106,10 +181,12 @@ const addressSecrets = (url) =>
       .map((kv) => kv.slice(kv.indexOf('=') + 1)),
     url.username,
     url.password,
+    url.hash.replace(/^#/, ''),
     ...url.pathname.split('/').filter(looksLikeKey),
   ]
     .filter((v) => v !== '')
-    .flatMap(valueForms);
+    .flatMap(valueForms)
+    .concat(hostSecrets(url.hostname));
 
 /** The optional key settings: `{ query?: [name, value], headers, secrets }`. */
 const authFrom = (network, env) => {
