@@ -1,69 +1,98 @@
 # Getting VeilCore off Blockfrost
 
-The plan of Sunday 13 December 2026, **updated on Thursday 31 December 2026** (the next section;
+The plan of Sunday 13 December 2026, **updated on Friday 1 January 2027** (the next section;
 where it and a later part differ, it is the one to follow). It replaces the plan written on
 2 December, which was never merged.
 
-## Update, 31 December 2026
+## Update, 1 January 2027
 
 **We have not moved.** veilcore.org and test.veilcore.org still reach Midnight through Blockfrost.
 We have opened no account with another provider and run nothing against one. We still plan as if
 Blockfrost's Midnight mainnet ends on 31 January 2027; no date for it has been published.
 
 **What is new: a hosted Midnight indexer and node with public documentation**, for mainnet and
-preprod: Demeter [18]. This is what its page says, read on 30 December 2026. None of it is tested.
+preprod: Demeter [18]. This is from a copy of its page taken on 31 December 2026, 22:06 UTC, read
+several times on 1 January 2027. **An earlier copy, read the day before, said something else about
+paid plans (every pushed event counted as a request) and about message sizes (64 KiB).** Pages like
+this change: read it again on the day. None of it is tested.
 
-| | What the page says | What it means here |
-|---|---|---|
-| The key | In a `dmtr-api-key` header, or as the first part of the host name: `<key>.midnight-mainnet.midnight-graphql-m1.dmtr.host`. One key for the indexer and another for the node, each for one network | It fits: the wallet can't send a header, but it can be given an address. The key then sits in a host name, which our tools now hide |
-| Limits | Per key. Free: 300 requests a minute, 432,000 a day, 5 open connections. Flexible: 1,200, 1,728,000 and 10. Pro I: 3,000, 4,320,000 and 25. Pro II: 6,000, 8,640,000 and 50 | Small beside a first wallet sync (below) |
-| What counts | Every message sent, and **every event pushed on a subscription** | A wallet sync is one event after another |
-| Over the limit | HTTP: 429 with `Retry-After`. A message on a socket: an error for that message. A pushed event: it is delivered, then the socket closes with 1008 | The wallet is cut off about once a minute while it catches up, and carries on by itself |
-| Switched off | `connect`, `disconnect`, `shieldedTransactions` | Nothing of ours uses them (part 3) |
-| The node | An archive node. No batched requests. 64 KiB at most for one message | A transaction is sent as text, two characters a byte, so one over about 32 KB can't be sent. The sponsor accepts up to `MAX_TX_BYTES`, 64,000 by default. The size of our own largest is **not measured** |
-| Indexer version | The v4 interface; no exact version given | To be seen from the check below |
+| | Free | Flexible | Pro I | Pro II |
+|---|---|---|---|---|
+| Requests a minute | 300 | 1,200 | 3,000 | 6,000 |
+| Requests a day | 432,000 | 1,728,000 | 4,320,000 | 8,640,000 |
+| Pushed events a second (indexer) | among the requests | 500 | 1,500 | 3,000 |
+| Pushed events a day (indexer) | among the requests | 7,500,000 | 18,000,000 | 37,000,000 |
+| Open connections | 5 | 10 | 25 | 50 |
+| Least a month, for each key | $0 | $0 | $50 | $150 |
+| For 100,000 units | $0 | $0.30 | $0.26 | $0.23 |
 
-**The question that decides how the move goes: does the wallet's saved place carry over?** The
-place is a number in the indexer's own list, and each indexer numbers its own. If two number alike,
-the sponsor moves by its settings and carries on. If not, its wallet has to read the chain again:
-about 2.5 million DUST events (our count, December 2026). `npm run check-endpoints -w sponsor --
---saved-progress` now answers it, reading only.
+In its own words (each a short piece of a sentence on the page):
 
-**How long a sync from the start would take on such a limit.** Measured on 31 December 2026 with the
-sponsor's real wallet and real Ledger 9 events, against a stand-in that keeps the limits above, on
-one computer with no network in between: it applied 11,860 events
-in the 21 minutes after the first few, at 1,200 requests a minute: about **550 a minute**. Each
-time it is cut off it waits, and the wait settles at two minutes. With no limit the same computer
-applied about 135 events a second. From those two figures:
+- The key: "Each port has its own API key, valid only on its own endpoint for that port's network".
+  It goes in a `dmtr-api-key` header or as the first part of the host name. The wallet can't send a
+  header; the host name works, and our tools now hide a key there.
+- Paid plans, indexer: "pushed subscription events have their own per-second event speed and daily
+  event cap"; "Events faster than the per-second speed slow the stream and the WebSocket stays open";
+  "passing the daily event cap delivers that event and closes the WebSocket with code 1008".
+- Free: "pushed subscription results share the request limits"; "If a pushed result passes the
+  limit, it is delivered and the WebSocket is then closed with close code 1008". The node's address
+  works this way on every plan.
+- Cost: "each delivered event still counts as 1 request unit toward usage and billing"; "each port
+  pays the greater of its usage and its minimum fee for the month".
+- The node: "at most 512 KiB per HTTP request or WebSocket message"; batches are refused. VeilCore's
+  largest mainnet transactions so far are 9,452 bytes for a call and 20,577 for a deploy. Sent as
+  text they are twice that, so they fit, under the 64 KiB of the earlier copy too.
+- Free has a condition (its free-tier page): "enroll the project in the free-tier program within 30
+  days of creating it", or its addresses are suspended.
+- Midnight there is "in beta, with no SLA yet".
+- Switched off: `connect`, `disconnect`, `shieldedTransactions`. Nothing of ours uses them (part 3).
 
-| Allowance a minute | 2.5 million DUST events |
-|---|---|
-| 300 | about 12 days |
-| 1,200 | about 3 days |
-| 3,000 | about 33 hours |
-| 6,000 | about 19 hours |
+**Does the wallet's saved place carry over?** The place is a number in the indexer's own list, and
+each indexer numbers its own. If two number alike, the sponsor carries on; if not, its wallet reads
+the chain again: about 2.5 million DUST events (our count, December 2026), and shielded events, which
+we have not counted. `npm run check-endpoints -w sponsor -- --saved-progress` answers it, reading
+only.
 
-Only the 1,200 row was run; the others are worked out from it. The wallet gets less than half of what
-the limit allows because it waits longer after each time it is cut off, up to two minutes, and does
-not shorten the wait again (wallet SDK 2.0.1, its own rule; we have not changed it). This was a
-short run, not a full sync, and it leaves out shielded events, the network, and anything else on
-the same key. Take the figures as the least it takes.
+**How long a sync from the start takes, and what it costs.** Measured with the sponsor's real wallet
+and real Ledger 9 events, against a stand-in that keeps the limits above, on one two-core computer
+with no network in between:
 
-**What was built for the move** (one pull request; none of it is deployed, and with no setting
-changed everything works as before):
+| Plan | Measured | 2.5 million DUST events | Cost of those events |
+|---|---|---|---|
+| Free | not run; worked out from a run at 1,200 a minute with events counted (about 550 applied a minute) | about 12 days | $0 |
+| Flexible | 30,000 events in 184 seconds, never cut off: about 163 a second | **4 to 5 hours** | about $7.50 |
+| Pro I, Pro II | not run: the wallet, not the plan, sets the pace | no faster | about $6.50 or $5.75, within the month's $50 or $150 |
 
-- the saved-progress check above;
-- `SPONSOR_SYNC_ONLY`: a second sponsor that only syncs, so the first one keeps paying and dating
-  while the second catches up, and a guard against two paying sponsors on one wallet
-  ([sponsor/README.md](../../sponsor/README.md), "A second sponsor that only syncs");
+On a paid plan the wallet's own pace decides, so a dearer plan does not help: **Flexible is the one to
+take.** On Free it is cut off again and again and waits up to two minutes each time (wallet SDK
+2.0.1, its own rule). These are short runs, not a full sync, without shielded events or a real
+network, and Railway's machine may be slower or faster than ours. Take them as the least.
+
+**After the sync**, each key is billed for what it uses. We have not measured that. One number to go
+by: Midnight makes a block about every six seconds, so one connection that is told of each new block
+receives about 430,000 messages a month, about $1.30. The page names no spending cap: look at the
+console's usage page after the first day and the first week.
+
+**What was built for the move** (one pull request; none of it is deployed). With no setting changed
+everything works as before, but for the first three, which are on for every sponsor on purpose:
+
+- the sponsor keeps its saved progress in one file for each indexer, so going back to the old
+  provider is real, and no longer throws good progress away when a provider goes quiet for 30
+  minutes: only when events keep coming and none can be applied;
+- a guard against two paying sponsors on one wallet: on mainnet a sponsor on an empty volume stops and
+  asks first. A copy of the running one made with Railway's Duplicate looks exactly like that;
+- `SPONSOR_SYNC_ONLY`, a second sponsor that only syncs. Built, and not needed for the plan below
+  (part 7, "Why not a second sponsor");
 - the relay stays inside a small allowance, no visitor can use it all up, and "try again later"
   reaches the page as that (same file, "The read-only indexer relay");
+- the saved-progress check above;
 - a key in a host name is hidden in everything the sponsor, the relay and the command-line tools
   print, crash reports included, and `MAINNET_ENDPOINT_HOSTS` takes `*` in its place, so the key is
   never typed on a command line.
 
 **What the maintainer decides:** whether to use this provider, on which plan, or to wait for the
-successor Midnight may name. A paid plan is a new monthly cost. Part 7 has the steps for either.
+successor Midnight may name. Flexible has no
+monthly minimum, but it is a new bill. Part 7 has the steps.
 
 ## The plan of 13 December 2026
 
@@ -198,7 +227,7 @@ These hold for VeilCore's own switch and for anyone following
   code change ([sponsor/README.md](../../sponsor/README.md)).
 - **The wallet syncs from the start again** on a new indexer, unless it numbers events as the old
   one did (`npm run check-endpoints -w sponsor -- --saved-progress`). Allow hours for the sponsor,
-  or days on a small allowance.
+  or days where pushed events count as requests.
 - **Limits.** The sponsor's wallet holds three long-lived subscriptions, and a few more sockets for
   moments. The relay opens one upstream socket for each browser socket, up to
   `RELAY_UPSTREAM_SOCKETS` when that is set. Ask a provider for its limits per key, and whether
@@ -206,7 +235,7 @@ These hold for VeilCore's own switch and for anyone following
 - **A host or path that names another network is refused** by the sponsor and the tools, so a
   mainnet address must not contain `preprod`, `preview` or `testnet`.
 - **Check before switching.** `npm run check-endpoints -w sponsor` asks all three endpoints
-  whether they are mainnet and carry VeilCore's contracts, with no wallet (part 7, step 1).
+  whether they are mainnet and carry VeilCore's contracts, with no wallet (part 7, step 3).
 
 ### What to ask a provider
 
@@ -389,7 +418,7 @@ says when a date is only the registry's report.
 | 31 Mar 2027 | Blockfrost accounts and data deleted, at the latest [1]. |
 
 **The decisions are the maintainer's:** on Sunday 3 January 2027, hosted replacement or
-bridge; and the day of the switch, once the new source passes the check in part 7, step 1.
+bridge; and the day of the switch, once the new source passes the check in part 7, step 3.
 
 ## 7. Steps
 
@@ -422,99 +451,233 @@ indexer anywhere that works without a key.
 - Do the two-of-three handover while the current provider still serves Midnight, after its
   notice period (part 6).
 
-**The switch, whichever source it is** (a hosted provider, or the bridge once it is synced)
+### The switch, step by step
 
-1. Check the new source from the Mac, with no wallet and no deploy. In the repository folder:
+For the provider in the update at the top. (For a machine of our own the order is the same; only
+the addresses differ.) **The simple route: one sponsor, one planned pause.** The running sponsor
+gets the new provider's addresses, reads the chain again by itself, and carries on. Nothing is
+copied, no second sponsor is made, and the wallet's seed is never touched or shown.
 
-   ```
-   read -s INDEXER_URL; export INDEXER_URL
-   read -s INDEXER_WS_URL; export INDEXER_WS_URL
-   read -s NODE_WS_URL; export NODE_WS_URL
-   read -s MAINNET_ENDPOINT_HOSTS; export MAINNET_ENDPOINT_HOSTS
-   read -s BLOCKFROST_PROJECT_ID; export BLOCKFROST_PROJECT_ID
-   npm run check-endpoints -w sponsor -- --saved-progress
-   unset INDEXER_URL INDEXER_WS_URL NODE_WS_URL MAINNET_ENDPOINT_HOSTS BLOCKFROST_PROJECT_ID; pbcopy < /dev/null
-   ```
+- **The pause:** about 5 hours on a paid plan, if the check in step 3 says the old
+  progress can't be used; minutes if it can. Plan a whole day, and start in the morning.
+- **During the pause** records still save, and still get their Bitcoin and timestamp-service
+  dates. Their Midnight dates come afterwards, oldest first. What stops: proving a key, claims and
+  licences (the sponsor is not paying).
+- **Going back is always two minutes' work** up to step 8: the old provider's progress is kept in a
+  file of its own, and its id stays set. That holds only while the old provider still answers, so
+  **do this well before 31 January**.
+- "Undo" says whether it was tried. "Tested here" means with the real code against a stand-in
+  provider on a computer, never on Railway.
 
-   At each `read -s`, paste the value and press Enter (nothing shows). The first three are whole
-   addresses, the key in them; the fourth is the host names of those three, comma-separated; the
-   fifth is today's mainnet Blockfrost id. **Never type an address with a key in it after
-   `export NAME=`, or after a command: the shell keeps it.** For the provider in the update at the
-   top, `<key>` being the indexer's key in the first two and the node's in the third:
+**Never:** use Railway's **Duplicate** on a sponsor; delete a volume; remove
+`BLOCKFROST_PROJECT_ID` before step 9; paste a key after `export NAME=` or into a chat.
 
-   | At | Paste |
-   |---|---|
-   | `INDEXER_URL` | `https://<key>.midnight-mainnet.midnight-graphql-m1.dmtr.host/api/v4/graphql` |
-   | `INDEXER_WS_URL` | `wss://<key>.midnight-mainnet.midnight-graphql-m1.dmtr.host/api/v4/graphql/ws` |
-   | `NODE_WS_URL` | `wss://<key>.midnight-mainnet.midnight-rpc-m1.dmtr.host/` |
-   | `MAINNET_ENDPOINT_HOSTS` | `*.midnight-mainnet.midnight-graphql-m1.dmtr.host,*.midnight-mainnet.midnight-rpc-m1.dmtr.host` (exactly this, with the `*`: no key) |
+**How to paste:** one grey box at a time, then Enter. Where a line ends with a question and waits,
+paste the key it names and press Enter: nothing shows, that is right.
 
-   It must say `RESULT: PASS`, and then `SAVED PROGRESS: PASS`, `FAIL` or `NOT CHECKED`, which
-   decides step 3. On a small allowance it stops for a minute now and then. The first half alone, on
-   today's endpoints: `npm run check-endpoints -w sponsor` with only `BLOCKFROST_PROJECT_ID` set.
-2. **Relay first, code before variables**: from current `main`, `npm run stage -w sponsor`, then
-   `railway up "<stage folder>" --path-as-root --service veilcore-indexer-relay`. Then in Railway, on
-   the service `veilcore-indexer-relay`, add the variables `INDEXER_URL` and `INDEXER_WS_URL`, with a
-   key of its own, not the sponsor's, and `RELAY_UPSTREAM_PER_MINUTE` and `RELAY_UPSTREAM_SOCKETS`
-   with the plan's two numbers. Then open
-   `https://veilcore-indexer-relay-production.up.railway.app/health` and `/alerts` (it must say
-   `{"ok":true,"problems":[]}`), and one check page on veilcore.org. To go back: remove the
-   variables.
-3. **Sponsor second. Code before variables.**
+#### Step 1. Get the code (10 minutes)
 
-   **If step 1 said `SAVED PROGRESS: PASS`**, do 3a. **If `FAIL`** (or still `NOT CHECKED`), do 3b.
-   Moving the running sponsor by its settings after a `FAIL` would stop it for as long as the sync
-   takes.
+After the pull request is merged. In a new Terminal window:
 
-   **3a. The same sponsor, new settings.** A sponsor running code older than 3 December
-   2026 refuses these variables and stops. So first deploy it from current `main`:
+```
+cd ~/Desktop/veilcore && git checkout main && git pull && npm ci
+```
 
-   ```
-   npm run stage -w sponsor
-   railway up "<stage folder>" --path-as-root --service veilcore-sponsor-mainnet
-   ```
+**It worked when** it ends with `added … packages` and no line starting `npm error`.
+**Undo:** nothing to undo.
 
-   (The stage step prints the test service's name; do not use the line it prints.) Then add
-   `INDEXER_URL`, `INDEXER_WS_URL`, `NODE_WS_URL` and `MAINNET_ENDPOINT_HOSTS` in Railway, and, on a
-   small allowance, `RELAY_UPSTREAM_PER_MINUTE=60` and `RELAY_UPSTREAM_SOCKETS=2` (the sponsor has the
-   relay's code in it too, and this keeps the rest for its wallet). A
-   Restart does not apply new variables. Wait until
-   `https://veilcore-sponsor-mainnet-production.up.railway.app/sponsor/status` says
-   `"synced": true` and `"endpoints": "settings"`. Meanwhile records are still saved and still get
-   their Bitcoin and timestamp-service dates, and the waiting batches are dated on Midnight
-   afterwards. To go back: remove the variables added here.
+#### Step 2. Make three keys (10 minutes)
 
-   **3b. A second sponsor syncs first, the running one keeps working.**
-   1. In Railway, make a new empty service, `veilcore-sponsor-sync`, with a volume at `/data`. Add
-      **`SPONSOR_SYNC_ONLY=1` first**, then `SPONSOR_NETWORK`, `SPONSOR_SEED`,
-      `SPONSOR_FORBIDDEN_ADDRESSES`, `VEILCORE_CONTRACT_ADDRESS`, `STATE_DIR=/data`, a
-      `SPONSOR_STATUS_TOKEN` of its own, and the four variables of step 1. **Not**
-      `REGISTRY_OPERATOR_TOKEN`: it refuses it. Generate a domain.
-   2. Upload the same staged folder to it: `railway up "<stage folder>" --path-as-root --service veilcore-sponsor-sync`.
-   3. Its `/sponsor/status` says `"syncOnly": true` and how far it is. Wait for `"synced": true`. Its
-      log gives the `SPONSOR_TAKE_OVER` code.
-   4. The change-over, when `/sponsor/status` of the running sponsor, asked with the operator token,
-      shows nothing `inFlight`: deploy current code to `veilcore-sponsor-mainnet`, **stop it**, and stop
-      `veilcore-sponsor-sync`. Detach the running sponsor's volume and keep it. Attach the synced
-      volume to `veilcore-sponsor-mainnet`, add the variables of 3a and `SPONSOR_TAKE_OVER`
-      there, and start it. Its address stays the same, so the site needs no change for this. Moving a
-      volume between Railway services is in Railway's documentation (`railway volume detach`,
-      `attach`); **we have not tried it**: practise on the test services first.
-   5. Then delete `veilcore-sponsor-sync`. To go back: put the old volume back and remove those
-      variables. The day's spending count starts again at zero with the new volume.
-4. **Site last**, with the privacy wording for the route taken merged (row 4 above):
+1. Open https://console.demeter.run and sign up or sign in. It makes a first project by itself.
+2. Make three *ports* (their word for one address with one key), all on **`midnight-mainnet`**, all
+   on the plan **Flexible**:
+   - **Midnight GraphQL**, for the sponsor. Its key starts `midnightgraphql1`.
+   - **Midnight RPC**, for the sponsor. Its key starts `midnightrpc1`.
+   - **Midnight GraphQL** again, for the relay, so busy check pages can't slow the sponsor.
+3. Open each port's page, copy its key, and save it in Apple Passwords as "Demeter sponsor indexer",
+   "Demeter sponsor node" and "Demeter relay indexer".
 
-   ```
-   VITE_INDEXER_RELAY_URL=https://veilcore-indexer-relay-production.up.railway.app/indexer VEILCORE_MAINNET_SPONSOR=https://veilcore-sponsor-mainnet-production.up.railway.app npm run deploy:mainnet
-   ```
+We have not seen this console: its page gives the steps but not the button names, and does not say
+whether Flexible asks for a card, or whether one project may have two ports of the same kind. If it
+may not, use the sponsor's indexer key for the relay too, with the numbers marked "shared" in step 4.
 
-   then, only after the output says `veilcore.org is live` (the list is written only after a
-   successful upload), commit `releases/` and `CHANGELOG.md` ("Release list: mainnet") and push,
-   best chained onto the deploy command with `&&`.
-5. Command-line tools (each syncs a wallet of its own, so on a small allowance the first run can take
-   as long as the sponsor's): set the four `VEILCORE_MIDNIGHT_MAINNET_*` addresses with `read -s`
-   ([runbook.md](runbook.md), step 4), then `npm run verify:deployment -- --network mainnet`.
-6. After a week with no trouble: remove `BLOCKFROST_PROJECT_ID` from the relay and the sponsor.
+**It worked when** there are three different keys. **Undo:** delete the ports. An unused Flexible
+port costs nothing.
+
+#### Step 3. Check the new provider from the Mac (10 minutes; reads only)
+
+```
+printf 'Demeter sponsor indexer key? '; read -rs GQL; echo
+```
+
+```
+printf 'Demeter sponsor node key? '; read -rs RPC; echo
+```
+
+```
+printf 'Blockfrost Midnight mainnet project id? '; read -rs BLOCKFROST_PROJECT_ID; echo
+```
+
+Then this box as it is (it holds no key, only the names):
+
+```
+export BLOCKFROST_PROJECT_ID
+export INDEXER_URL="https://$GQL.midnight-mainnet.midnight-graphql-m1.dmtr.host/api/v4/graphql"
+export INDEXER_WS_URL="wss://$GQL.midnight-mainnet.midnight-graphql-m1.dmtr.host/api/v4/graphql/ws"
+export NODE_WS_URL="wss://$RPC.midnight-mainnet.midnight-rpc-m1.dmtr.host/"
+export MAINNET_ENDPOINT_HOSTS='*.midnight-mainnet.midnight-graphql-m1.dmtr.host,*.midnight-mainnet.midnight-rpc-m1.dmtr.host'
+npm run check-endpoints -w sponsor -- --saved-progress
+```
+
+And when it has finished:
+
+```
+unset GQL RPC BLOCKFROST_PROJECT_ID INDEXER_URL INDEXER_WS_URL NODE_WS_URL MAINNET_ENDPOINT_HOSTS; pbcopy < /dev/null
+```
+
+**It worked when** it says `RESULT: PASS`. If it says `RESULT: FAIL`, or `HTTP 401` (a wrong key),
+stop here: nothing has changed. Then write down the last line:
+
+| It says | In step 6 |
+|---|---|
+| `SAVED PROGRESS: PASS` | add the variable `SPONSOR_CARRY_PROGRESS`. The pause is minutes |
+| `SAVED PROGRESS: FAIL` or `NOT CHECKED` | leave that variable out. The pause is hours |
+
+A PASS is not a guarantee: the provider may run several indexers behind one address that number
+things differently. The check reads the newest part five times to make that unlikely. If it goes
+wrong all the same, the sponsor notices within about 40 minutes and reads from the start by itself.
+**Undo:** nothing to undo.
+
+#### Step 4. The relay (15 minutes)
+
+The relay is what check pages read Midnight through. New code first, then the addresses.
+
+```
+cd ~/Desktop/veilcore && npm run stage -w sponsor
+```
+
+It must say `Staged`, and makes the folder `veilcore-sponsor-deploy` next to `veilcore`. (It also
+prints a `railway up` line with the test service's name. **Do not use that line.** If it says the
+compiled contract is missing: `cd contract && npm run compact && cd ..`, then again.)
+
+```
+railway up ../veilcore-sponsor-deploy --path-as-root --service veilcore-indexer-relay
+```
+
+Wait for the deploy to end, then open
+https://veilcore-indexer-relay-production.up.railway.app/alerts. It must say
+`{"ok":true,"problems":[]}`: new code, still on Blockfrost.
+
+Now in Railway: the service `veilcore-indexer-relay`, **Variables**, add these five, putting the
+"Demeter relay indexer" key where it says `KEY`, then **Deploy**:
+
+| Name | Value |
+|---|---|
+| `INDEXER_URL` | `https://KEY.midnight-mainnet.midnight-graphql-m1.dmtr.host/api/v4/graphql` |
+| `INDEXER_WS_URL` | `wss://KEY.midnight-mainnet.midnight-graphql-m1.dmtr.host/api/v4/graphql/ws` |
+| `RELAY_UPSTREAM_PER_MINUTE` | from the next table |
+| `RELAY_UPSTREAM_SOCKETS` | from the next table |
+| `RELAY_UPSTREAM_EVENTS` | from the next table |
+
+| The relay's key is on | `…_PER_MINUTE` | `…_SOCKETS` | `…_EVENTS` |
+|---|---|---|---|
+| **Flexible** | `1200` | `10` | `separate` |
+| Flexible, shared with the sponsor | `600` | `4` | `separate` |
+| Free | `300` | `5` | `counted` |
+| Pro I | `3000` | `25` | `separate` |
+| Pro II | `6000` | `50` | `separate` |
+
+**It worked when**, two minutes later, the same `/alerts` page says `{"ok":true,"problems":[]}`
+again, and a check page on veilcore.org says "Checked on Midnight".
+**Undo:** delete those five variables and press Deploy (tested here). Or, on the deployment before,
+the three dots, **Rollback**, which puts its code and its variables back (Railway's documentation;
+not tried by us).
+
+#### Step 5. The sponsor's new code, still on Blockfrost (15 minutes)
+
+```
+cd ~/Desktop/veilcore && railway up ../veilcore-sponsor-deploy --path-as-root --service veilcore-sponsor-mainnet
+```
+
+Open https://veilcore-sponsor-mainnet-production.up.railway.app/sponsor/status and wait for
+`"synced":true` (minutes: it carries on from its saved place). **Then leave it alone for 10
+minutes.** In that time it notes in its saved progress that this is Blockfrost's, which is what makes
+going back certain.
+
+**It worked when** the page says `"synced":true` and `"accepting":true`. If the log says "This
+STATE_DIR is empty", its volume is not attached: attach the volume again at `/data` and change
+nothing else. Do not use the code it offers.
+**Undo:** Rollback on the deployment before (not tried by us). An older build finds its progress
+where it always was (tested here).
+
+#### Step 6. The pause: give the sponsor the new addresses (5 minutes, then hours)
+
+In Railway: the service `veilcore-sponsor-mainnet`, **Variables**, add these, with the "Demeter
+sponsor indexer" key for `KEY` in the first two and the "Demeter sponsor node" key in the third. Add
+them all, then **Deploy** once:
+
+| Name | Value |
+|---|---|
+| `INDEXER_URL` | `https://KEY.midnight-mainnet.midnight-graphql-m1.dmtr.host/api/v4/graphql` |
+| `INDEXER_WS_URL` | `wss://KEY.midnight-mainnet.midnight-graphql-m1.dmtr.host/api/v4/graphql/ws` |
+| `NODE_WS_URL` | `wss://KEY.midnight-mainnet.midnight-rpc-m1.dmtr.host/` |
+| `MAINNET_ENDPOINT_HOSTS` | `*.midnight-mainnet.midnight-graphql-m1.dmtr.host,*.midnight-mainnet.midnight-rpc-m1.dmtr.host` (exactly this, no key) |
+| `RELAY_UPSTREAM_PER_MINUTE` | `60` |
+| `RELAY_UPSTREAM_SOCKETS` | `2` |
+| `RELAY_UPSTREAM_EVENTS` | `separate` (on Free: `counted`) |
+| `SPONSOR_CARRY_PROGRESS` | `1`, **only if** step 3 said `SAVED PROGRESS: PASS`. Otherwise leave it out |
+
+Do not remove or change anything else. `BLOCKFROST_PROJECT_ID` stays. It does not matter whether a
+batch was being dated at that moment: the same volume stays attached, so the sponsor finds its note
+of it (`anchor-attempt.json`) and looks the transaction up before it sends another.
+
+**It worked when**, a few minutes later, the log says `endpoint check` with `"ok":true`, and
+`/sponsor/status` says `"endpoints":"settings"` and `"synced":false`. `/sponsor/alerts` says
+`not-synced` after three hours; expected. `syncProgress` in the status shows how far it is: under `dust`,
+`applied` climbs towards `of`. It is finished when `/sponsor/status` says `"synced":true`.
+Within an hour after that the log says `anchoring: anchored B-…` if anything was waiting. That is
+the proof that it pays and sends through the new provider.
+
+**If it stops half way:** nothing to do. It continues from its saved place after a restart, or when
+the provider is back (tested here).
+**Undo:** delete those variables and press Deploy. It is back on Blockfrost, from where it left off
+there (tested here). The new provider's progress is kept too, so a second try continues.
+
+#### Step 7. The site (20 minutes)
+
+Merge the privacy wording that names this provider (row 4 above) first: it is true only now. Then:
+
+```
+cd ~/Desktop/veilcore && git checkout main && git pull && npm ci
+```
+
+```
+VITE_INDEXER_RELAY_URL=https://veilcore-indexer-relay-production.up.railway.app/indexer VEILCORE_MAINNET_SPONSOR=https://veilcore-sponsor-mainnet-production.up.railway.app npm run deploy:mainnet && git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push
+```
+
+**It worked when** it says `veilcore.org is live`. **Undo:** if the sponsor or the relay goes back to
+Blockfrost, revert the wording and deploy the site again, or the page names the wrong company.
+
+#### Step 8. The command-line tools (when next needed)
+
+They take four addresses, each typed hidden: [runbook.md](runbook.md), step 4. `verify:deployment`
+only reads. The committee tools sync a wallet of their own: allow hours the first time. Do the
+handover before the switch if you can (part 6).
+**Undo:** `unset` the four names, and the Blockfrost id is used again.
+
+#### Step 9. A week later
+
+If nothing went wrong for seven days: delete `BLOCKFROST_PROJECT_ID` from the relay, then from the
+sponsor, and `SPONSOR_CARRY_PROGRESS` if it is there. Delete no volume and no service.
+**Undo:** put the id back (keep it in Apple Passwords until Blockfrost is gone).
+
+#### Why not a second sponsor
+
+It was built and it works (`SPONSOR_SYNC_ONLY`, [sponsor/README.md](../../sponsor/README.md)): a copy
+that only syncs while the first keeps working. On a paid plan it is **not worth it**. It saves some
+hours of pause, once, and in exchange the seed sits in two services, two volumes have to be swapped
+by hand, and two sponsors on one wallet become possible. It makes sense only if the sync would take
+days (a Free plan) or if a pause of some hours could not be had.
 
 **Only if the bridge is chosen, on 3 January**
 
@@ -533,7 +696,7 @@ redeploy, the running ones do not scrub a key carried in a host name
 (`https://<key>.example.org`) everywhere, so do not move them to a key-in-host address before then.
 The command-line tools follow the same rule (`scripts/v2/midnight-endpoints.mjs`; a test keeps the
 two the same), and `verify:deployment` shows such a part as `[hidden]`. The partner kit
-(`partner-kit/`) does not cover a key in a host name yet.
+hides a part of a host name that looks like a key from its next published version.
 
 `endpointSecrets` in `sponsor/src/config.ts` keeps a key out of the sponsor's and the relay's
 logs, errors and `/sponsor/status` when it is a query value, a user name or password, the
@@ -572,10 +735,10 @@ documentation issue on the subject [13]:
 ## What we could not find out
 
 - Any date for Blockfrost's Midnight endpoints.
-- On the provider in the update at the top (31 December): whether its indexer numbers events as
-  Blockfrost's does; its exact version; whether its minute is a fixed or a moving one; whether pings
-  count; whether our transactions fit its 64 KiB; whether its limit on how deep and how large a
-  question may be (15 and 200) lets all of ours through. The check in part 7, step 1, answers the
+- On the provider in the update at the top: whether its indexer numbers events as
+  Blockfrost's does, and whether it runs several that differ; its exact version; whether its minute is
+  a fixed or a moving one; whether pings count; what a month costs us; whether its limit on how deep and how large a
+  question may be (15 and 200) lets all of ours through. The check in part 7, step 3, answers the
   first and part of the last. The rest shows only in use.
 - Whether the public issue [13] has an answer. The copy we could read was from 2 December, with
   no replies.
@@ -611,4 +774,4 @@ Read on 13 December 2026 unless a line says otherwise.
 15. Midnight, compatibility matrix (read 2 Dec 2026). https://docs.midnight.network/relnotes/support-matrix
 16. db-sync-alt, experimental (read 2 Dec 2026). https://github.com/midnight-experiments/db-sync-alt
 17. midnight-indexer README (read 2 Dec 2026). https://github.com/midnightntwrk/midnight-indexer
-18. Demeter, Midnight (a copy of 30 Dec 2026). https://demeter.run/docs/midnight
+18. Demeter, Midnight (a copy of 31 Dec 2026, 22:06 UTC; an earlier one differed). https://demeter.run/docs/midnight , with https://demeter.run/pricing and https://demeter.run/free-tier

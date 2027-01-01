@@ -388,6 +388,10 @@ const main = async (): Promise<void> => {
         // Only when the mainnet endpoints came from settings and passed the start-up check
         // (endpoint-check.ts); absent on Blockfrost, so that answer is unchanged.
         ...endpointsStatus(cfg),
+        // While it catches up on endpoints from settings: how far it is, for whoever is waiting.
+        ...(cfg.mainnetEndpointsFromSettings && !wallet.isSynced() && wallet.syncProgress()
+          ? { syncProgress: wallet.syncProgress() }
+          : {}),
         // Whether this sponsor pays for license and other agreement calls (policy.ts): what
         // deploy:mainnet checks before it puts a site with licenses switched on live.
         agreements: paysForAgreements(cfg.allowedCircuits),

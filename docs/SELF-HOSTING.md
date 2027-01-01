@@ -208,7 +208,11 @@ one on chain. [mainnet-sponsor.md](mainnet-sponsor.md) is how VeilCore does it o
 | `MAX_FEE_DUST`, `DAILY_BUDGET_DUST`, `LIMIT_PER_NETWORK_DAY` | Spending caps. Required on mainnet. VeilCore started with `MAX_FEE_DUST=5`, `DAILY_BUDGET_DUST=25`, `LIMIT_PER_NETWORK_DAY=30`. |
 | `SPONSOR_STATUS_TOKEN` | 32 or more random characters; shows the detailed `/sponsor/status`. Required on mainnet. |
 | `POW_SECRET` | Only if you run more than one sponsor process behind a load balancer: the same random value on each, or a challenge from one is refused by another. |
-| Optional | `ANCHOR_EVERY_MINUTES`, `ANCHOR_AT_PENDING`, `ANCHOR_RESERVE_DUST`, `LIMIT_PER_NETWORK_HOUR`, `LIMIT_REQUESTS_PER_MINUTE`, `LIMIT_PER_BROWSER_DAY`, `POW_DIFFICULTY`, `POW_EASY_PER_NETWORK_HOUR`, `POW_MAX_DIFFICULTY`, `QUEUE_DEPTH`, `MAX_TX_BYTES`, `MAX_TTL_MINUTES`, `ALERT_DUST_LOW_DUST` (default 50), `ALERT_FUEL_RUNWAY_DAYS`, `ANCHORER_ENABLED`, `PORT`, `SPONSOR_SYNC_ONLY` and `SPONSOR_TAKE_OVER` (a second sponsor that only syncs), `RELAY_UPSTREAM_PER_MINUTE` and `RELAY_UPSTREAM_SOCKETS` (a provider with a small allowance), and `INDEXER_URL`, `INDEXER_WS_URL`, `NODE_WS_URL` in place of Blockfrost (on mainnet with `MAINNET_ENDPOINT_HOSTS` and a start-up check: sponsor/README.md, "Mainnet endpoints of your own"). Each one: [sponsor/README.md](../sponsor/README.md). |
+| Optional | `ANCHOR_EVERY_MINUTES`, `ANCHOR_AT_PENDING`, `ANCHOR_RESERVE_DUST`, `LIMIT_PER_NETWORK_HOUR`, `LIMIT_REQUESTS_PER_MINUTE`, `LIMIT_PER_BROWSER_DAY`, `POW_DIFFICULTY`, `POW_EASY_PER_NETWORK_HOUR`, `POW_MAX_DIFFICULTY`, `QUEUE_DEPTH`, `MAX_TX_BYTES`, `MAX_TTL_MINUTES`, `ALERT_DUST_LOW_DUST` (default 50), `ALERT_FUEL_RUNWAY_DAYS`, `ANCHORER_ENABLED`, `PORT`, `SPONSOR_SYNC_ONLY` and `SPONSOR_TAKE_OVER` (a second sponsor that only syncs), `SPONSOR_CARRY_PROGRESS` (a new indexer), `RELAY_UPSTREAM_PER_MINUTE`, `RELAY_UPSTREAM_SOCKETS` and `RELAY_UPSTREAM_EVENTS` (a provider with a small allowance), and `INDEXER_URL`, `INDEXER_WS_URL`, `NODE_WS_URL` in place of Blockfrost (on mainnet with `MAINNET_ENDPOINT_HOSTS` and a start-up check: sponsor/README.md, "Mainnet endpoints of your own"). Each one: [sponsor/README.md](../sponsor/README.md). |
+
+**On mainnet a sponsor's first start on an empty `STATE_DIR` stops once and gives a code** for
+`SPONSOR_TAKE_OVER`: it makes sure no other sponsor is paying from the same wallet
+([sponsor/README.md](../sponsor/README.md), "One paying sponsor per wallet"). Set it and start again.
 
 It refuses to start, listing every problem, if anything is missing or unsafe: for example a
 setting that looks like a maintenance key, or a forbidden wallet's seed.
@@ -228,7 +232,7 @@ The same staged folder, started with `node dist/relay-main.js`.
 | `BLOCKFROST_PROJECT_ID` | Your Blockfrost Midnight Mainnet project. A secret. |
 | `ALLOWED_ORIGINS` | Your site's origin (https). |
 | `TRUST_PROXY_HOPS` | As for the sponsor. |
-| Optional | `CARDANO_BLOCKFROST_PROJECT_ID`, `INDEXER_URL`, `INDEXER_WS_URL`, `RELAY_UPSTREAM_PER_MINUTE`, `RELAY_UPSTREAM_SOCKETS`, `PORT`: [sponsor/README.md](../sponsor/README.md). |
+| Optional | `CARDANO_BLOCKFROST_PROJECT_ID`, `INDEXER_URL`, `INDEXER_WS_URL`, `RELAY_UPSTREAM_PER_MINUTE`, `RELAY_UPSTREAM_SOCKETS`, `RELAY_UPSTREAM_EVENTS`, `PORT`: [sponsor/README.md](../sponsor/README.md). |
 
 It holds no wallet, and it refuses to start if any setting it doesn't know **looks like a secret**
 (a name with TOKEN, SECRET, KEY, CREDENTIAL, SEED, PASSWORD and the like), naming each one in its
