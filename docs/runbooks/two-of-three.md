@@ -21,6 +21,9 @@ exception: **for contract version 2's three keys (Parts C, D and F), this runboo
 [deploy-v2.md](deploy-v2.md), step 18, win**, because maintenance-committee.md's own mainnet
 steps were written for three one-key holders and are marked superseded.
 
+**If Mako's computer is Windows:** `~/` does not work in Command Prompt. He goes to his `keys`
+folder and uses the short names, the way [make-your-keys.md](make-your-keys.md) does.
+
 **Paste one line at a time**, and wait for it to finish. A command that asks a question takes the
 next pasted line as its answer. If a `npm run committee` command stops, the line that says why is
 above the ones that start `npm error`.

@@ -488,8 +488,10 @@ the smoke run's calls are the one exception, section B.)
     npm run committee -- preprod install --v2-record ~/veilcore-v2/preprod-record.json --temp-key-file ~/veilcore-v2/preprod-temp-key.age --card /tmp/practice-hunter.json --card /tmp/practice-mako.json --card /tmp/practice-spare.json --confirm /tmp/v2-confirm-hunter.json --confirm /tmp/v2-confirm-mako.json --confirm /tmp/v2-confirm-part-hunter.json --confirm /tmp/v2-confirm-part-mako.json --out ~/veilcore-v2/preprod-handover-main.json
     ```
 
-    Type `CONFIRM` at each `confirm`, then the wallet's recovery phrase and `INSTALL` at the
-    last line. The spare is confirmed by its two parts and is never put together here. Do the
+    Type `CONFIRM` at each `confirm`. The last line sends: it asks for the private-state password
+    and the recovery phrase (or hex seed) of **the preprod wallet that paid for step 10**, syncs it
+    (the first time can take hours), then asks for `INSTALL`. It does not use the test site's
+    sponsor wallet; any preprod wallet that already has DUST will do. The spare is confirmed by its two parts and is never put together here. Do the
     same for the claims contract: add `--contract veilcore-claims` to both `install` lines, and
     use `/tmp/v2-dry-claims.json` and `~/veilcore-v2/preprod-handover-claims.json` in place of
     the main contract's files (make four new confirmations for its dry run).
@@ -518,9 +520,10 @@ the smoke run's calls are the one exception, section B.)
     **Before you delete the practice keys, one more send is worth it: the recovery**, on the same practice
     contract. Steps 13 and 14 show a real node taking the handover. This shows a real node taking a
     change signed by two keys, one of them the spare put together from its two parts, which nothing
-    but Midnight's code in memory has shown so far. From `bboard-cli`, one line at a time:
+    but Midnight's code in memory has shown so far. One line at a time:
 
     ```sh
+    cd ~/Desktop/veilcore/bboard-cli
     node ../scripts/committee/cli.mjs keygen --practice --holder practice-hunter --out /tmp/practice-hunter2.key --card /tmp/practice-hunter2.json
     node ../scripts/committee/cli.mjs keygen --practice --holder practice-spare-part-hunter --out /tmp/practice-part-hunter2.key --card /tmp/practice-part-hunter2.json
     node ../scripts/committee/cli.mjs keygen --practice --holder practice-spare-part-mako --out /tmp/practice-part-mako2.key --card /tmp/practice-part-mako2.json
