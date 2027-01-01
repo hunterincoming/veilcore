@@ -50,36 +50,54 @@ we could not open the page itself from where this was written):
 
 **Does the wallet's saved place carry over?** The place is a number in the indexer's own list, and
 each indexer numbers its own. If two number alike, the sponsor carries on; if not, its wallet reads
-the chain again: about 2.5 million DUST events (our count, December 2026), and shielded events, which
-we have not counted. `npm run check-endpoints -w sponsor -- --saved-progress` answers it, reading
+the chain again. On 1 January 2027 that was **about 4.24 million events** (our own count through the public
+relay, block 4,116,487; DUST and shielded events share one numbering, and nearly all are DUST). It grows by
+45,000 to 57,000 a day, so about **5.6 to 5.95 million by 31 January**. `npm run check-endpoints -w sponsor -- --saved-progress` answers it, reading
 only.
 
 **How long a sync from the start takes, and what it costs.** Measured with the sponsor's real wallet
 and real Ledger 9 events, against a stand-in that keeps the limits above, on one two-core computer
 with no network in between:
 
-| Plan | Measured | 2.5 million DUST events | Cost of those events |
+| Plan | Measured | On 1 January (4.24 million) | By 31 January (5.6 to 5.95 million) |
 |---|---|---|---|
-| Free | not run; worked out from a run at 1,200 a minute with events counted (about 550 applied a minute) | about 12 days | $0 |
-| Flexible | 30,000 events in 184 seconds, never cut off: about 163 a second | **4 to 5 hours** | about $7.50 |
-| Pro I, Pro II | not run: the wallet, not the plan, sets the pace | no faster | about $6.50 or $5.75, within the month's $50 or $150 |
+| Free | not run; worked out from a run at 1,200 a minute with events counted (about 550 applied a minute) | about 4 weeks, because the chain grows meanwhile. $0 | not in time |
+| Flexible | 135 to 163 events a second in our runs (the longest: 30,000 events), never cut off | **7 to 9 hours**, about $13 | **9.5 to 12 hours**, about $17 to $18 |
+| Pro I, Pro II | not run: the wallet, not the plan, sets the pace | no faster; about $11 or $10, within the month's $50 or $150 | the same, about $15 or $14 |
 
 On a paid plan the wallet's own pace decides, so a dearer plan does not help: **Flexible is the one to
 take.** On Free it is cut off again and again and waits up to two minutes each time (wallet SDK
-2.0.1, its own rule). These are short runs, not a full sync, without shielded events or a real
-network, and Railway's machine may be slower or faster than ours. Take them as the least.
+2.0.1, its own rule). These are short runs, not a full sync, and had no real network in between.
+Railway's machine may be slower or faster than ours. Each week of waiting adds about an hour.
 
-**After the sync**, each key is billed for what it uses. We have not measured that. One number to go
-by: Midnight makes a block about every six seconds, so one connection that is told of each new block
-receives about 430,000 messages a month, about $1.30. The page names no spending cap: look at the
-console's usage page after the first day and the first week.
+**After the sync: what it costs each month.** Estimates, not measured:
+
+| | Flexible | Free |
+|---|---|---|
+| The sponsor's events, about 1.6 million a month | about $5 | $0 |
+| New blocks (one every six seconds or so), for each connection told of them | about $1.30 | $0 |
+| Check pages through the relay | small: a few requests each | $0 |
+| **Together** | **about $5 to $10 a month** | **$0** |
+
+The page names no spending cap: look at the console's usage page after the first day and the first
+week.
+
+**Can it sync on Flexible and then go back to Free?** Probably, and it would fit: kept up to date, the
+sponsor needs about 40 of Free's 300 requests a minute and about 54,000 of its 432,000 a day. The provider's
+pages say "Changing a port's plan never changes its endpoint" and that a change "takes effect at once". They
+do not say that going down to Free is allowed, whether the key stays the same, or how that month is billed.
+What is worse on Free: catching up after a day's outage takes about nine hours instead of minutes,
+there are five connections at most, and the project must be enrolled within 30 days of being made. So:
+**stay on Flexible for the first week**, look at the real bill, then decide. Before changing the plan, set the variables of step 4 and step 6 to their Free
+numbers (on the sponsor only `RELAY_UPSTREAM_EVENTS` changes, to `counted`).
 
 **What was built for the move** (one pull request; none of it is deployed). With no setting changed
 everything works as before, but for the first two, which are on for every sponsor on purpose:
 
 - the sponsor keeps its saved progress in one file for each indexer, so going back to the old
   provider is real, and no longer throws good progress away when a provider goes quiet for 30
-  minutes: only when events keep coming and none can be applied;
+  minutes: only when the provider shows that the saved place is no use (later events keep coming and none
+  can be applied, or the place is past the end of its list);
 - a guard against two paying sponsors on one wallet: on mainnet a sponsor on an empty volume stops and
   asks first. A copy of the running one made with Railway's Duplicate looks exactly like that;
 - `SPONSOR_SYNC_ONLY`, a second sponsor that only syncs. Built, and not needed for the plan below
@@ -430,7 +448,7 @@ bridge; and the day of the switch, once the new source passes the check in part 
 | 1 | This plan | `docs/ops/` | This file |
 | 2 | `veilcore-run`: take the four addresses instead of always asking for a Blockfrost id | `veilcore-run/` | In review: #375 |
 | 3 | Evidence bundle: the check script and notes take any indexer address | `bboard-ui/` | In review: #375 |
-| 4 | Privacy wording for the switch, five languages | `bboard-ui/src/i18n/` | A draft pull request opened 13 Dec 2026, written for the bridge (our own machine). If the switch is to a hosted provider it must name that provider instead. **Must not be merged or released before the switch**: the site must not say it until it is true. |
+| 4 | Privacy wording for the switch, five languages | `bboard-ui/src/i18n/` | Two draft pull requests; only one is ever merged. **#439** names the provider in the update at the top: the one for the switch below. #376 is for a machine of our own (the bridge): not for this switch. **Neither may be merged or released before its switch**: the site must not say it until it is true. |
 | 5 | The handover runbook: the four-address way beside the Blockfrost id | [runbooks/two-of-three.md](../runbooks/two-of-three.md) | Done with this file |
 | 6 | A note that Blockfrost takes no new accounts | [SELF-HOSTING.md](../SELF-HOSTING.md) | Done with this file. The witness guide in `veilcore-api` still needs the same note. |
 | 7 | Only if the bridge is chosen: a machine kit with the set-up files for the Cardano node, db-sync, the Midnight archive node, the indexer, the TLS proxy and the monitors, versions pinned | New folder | Not started. Waits for the maintainer's merge. |
@@ -459,8 +477,9 @@ the addresses differ.) **The simple route: one sponsor, one planned pause.** The
 gets the new provider's addresses, reads the chain again by itself, and carries on. Nothing is
 copied, no second sponsor is made, and the wallet's seed is never touched or shown.
 
-- **The pause:** about 5 hours on a paid plan, if the check in step 3 says the old
-  progress can't be used; minutes if it can. Plan a whole day, and start in the morning.
+- **The pause**, if the check in step 3 says the old progress can't be used: **7 to 9 hours** on Flexible
+  in early January, **9.5 to 12** by the 31st. Minutes if it can. Start in the morning and expect it to
+  end in the evening or overnight; it needs nobody watching.
 - **During the pause** records still save, and still get their Bitcoin and timestamp-service
   dates. Their Midnight dates come afterwards, oldest first. What stops: proving a key, claims and
   licences (the sponsor is not paying).
@@ -596,11 +615,31 @@ not tried by us).
 
 #### Step 5. The sponsor's new code, still on Blockfrost (15 minutes)
 
+**First look at its volume.** In Railway, open `veilcore-sponsor-mainnet`, **Settings**, **Volumes**. There
+must be a volume with the mount path `/data`. Everything the sponsor remembers is on it.
+
+- **It is there:** go on below.
+- **There is none:** do not deploy yet; the new code would refuse to start. Do this first:
+  1. Open https://veilcore-sponsor-mainnet-production.up.railway.app/sponsor/status. If it shows an
+     `inFlight` batch, wait until that is gone.
+  2. Add a volume with the mount path `/data`, and nothing else. Railway restarts the sponsor, still with
+     the old code.
+  3. It now reads the chain from the start on Blockfrost: hours, and a pause like the one in step 6.
+     Wait until the status says `"synced":true`, then 10 minutes more, so that its progress is saved on
+     the volume.
+  4. Go on below, the same day or another.
+- **There is one with another mount path:** change nothing, and ask first.
+
 ```
 cd ~/Desktop/veilcore && railway up ../veilcore-sponsor-deploy --path-as-root --service veilcore-sponsor-mainnet
 ```
 
-Open https://veilcore-sponsor-mainnet-production.up.railway.app/sponsor/status and wait for
+**Wait for the deploy to finish before you look at the status page.** Until then the old sponsor still
+answers there, and it says `"synced":true` too. It has finished when Railway shows the new deployment as
+**Active**, and that deployment's own log has the lines `sponsor build` and `wallet: resuming from saved
+sync progress`.
+
+Then open https://veilcore-sponsor-mainnet-production.up.railway.app/sponsor/status and wait for
 `"synced":true` (minutes: it carries on from its saved place). **Then leave it alone for 10
 minutes.** In that time it notes in its saved progress that this is Blockfrost's, which is what makes
 going back certain.
@@ -632,10 +671,25 @@ Do not remove or change anything else. `BLOCKFROST_PROJECT_ID` stays. It does no
 batch was being dated at that moment: the same volume stays attached, so the sponsor finds its note
 of it (`anchor-attempt.json`) and looks the transaction up before it sends another.
 
-**It worked when**, a few minutes later, the log says `endpoint check` with `"ok":true`, and
-`/sponsor/status` says `"endpoints":"settings"` and `"synced":false`. `/sponsor/alerts` says
-`not-synced` after three hours; expected. `syncProgress` in the status shows how far it is: under `dust`,
-`applied` climbs towards `of`. It is finished when `/sponsor/status` says `"synced":true`.
+**It worked when**, a few minutes later, the new deployment is **Active**, its log says `endpoint check`
+with `"ok":true`, and `/sponsor/status` says `"endpoints":"settings"`. While that word is missing, you
+are still reading the old sponsor's answer.
+
+**What normal looks like** (without `SPONSOR_CARRY_PROGRESS`). The status says `"synced":false` and
+`"accepting":false` for hours. In `syncProgress`, under `dust`:
+
+| | Normal |
+|---|---|
+| `of` | about 4.24 million on 1 January, about 50,000 more for each day since. It creeps up while you watch |
+| `applied` | starts at 0 and climbs by **80,000 to 100,000 every ten minutes**, about half a million an hour. Slower is fine too, as long as it climbs |
+| `/sponsor/alerts` | says `not-synced` after three hours, and the monitor sends its alarm. Expected |
+
+So at half a million an hour it is at about 1 million after two hours, and a little over half way after
+four to five. Reload the page every half hour at most; there is nothing to press. **Do not
+redeploy to speed it up.** It is stuck only if `applied` has not moved for 30 minutes: then
+`/sponsor/alerts` says `sync-stalled`, and [outages.md](outages.md), "Sponsor", says what to do.
+
+It is finished when `/sponsor/status` says `"synced":true`.
 Within an hour after that the log says `anchoring: anchored B-…` if anything was waiting. That is
 the proof that it pays and sends through the new provider.
 
@@ -646,7 +700,25 @@ there (tested here). The new provider's progress is kept too, so a second try co
 
 #### Step 7. The site (20 minutes)
 
-Merge the privacy wording that names this provider (row 4 above) first: it is true only now. Then:
+First the privacy wording that names this provider: pull request **#439, not #376** (that one is for a
+machine of our own). It is true only from now on.
+
+1. Open https://github.com/hunterincoming/veilcore/pull/439, **Files changed**, the file
+   `PrivacyPolicy.tsx`, the three dots, **Edit file**. Change the one line marked `SET ON THE DAY OF THE
+   SWITCH` to today's date, and commit to the same branch.
+2. Wait for its checks, press **Ready for review**, and merge.
+3. **Wait again, for the checks on `main`** (about half an hour; the green tick beside the newest commit at
+   https://github.com/hunterincoming/veilcore/commits/main). Until they finish, the deploy below
+   refuses with "CI (install-and-test) is still running". Nothing is wrong: wait, and run it again.
+
+**The test site is not part of this.** Its sponsor, on the test network, is already known not to work, so
+it is not moved first and holds nothing up. #439 leaves the test site's own hosting note as it is.
+What that means: this switch has **not been practised** on Railway or on the test network. Tested: the
+real code with the real wallet, against a stand-in provider on a computer. Not tested before the day:
+the provider itself (step 3 is the first time), Railway's part, and a payment through the new provider
+(the first `anchoring: anchored` line in step 6 is that).
+
+Then:
 
 ```
 cd ~/Desktop/veilcore && git checkout main && git pull && npm ci
@@ -668,9 +740,19 @@ handover before the switch if you can (part 6).
 
 #### Step 9. A week later
 
-If nothing went wrong for seven days: delete `BLOCKFROST_PROJECT_ID` from the relay, then from the
-sponsor, and `SPONSOR_CARRY_PROGRESS` if it is there. Delete no volume and no service.
-**Undo:** put the id back (keep it in Apple Passwords until Blockfrost is gone).
+If nothing went wrong for seven days:
+
+1. **First copy the id out of Railway itself:** `veilcore-sponsor-mainnet`, **Variables**,
+   `BLOCKFROST_PROJECT_ID`, show it, copy it, and save it in Apple Passwords as "Blockfrost sponsor id from
+   Railway". Do the same on `veilcore-indexer-relay`: it may be another one. Do this even if Apple
+   Passwords already has an id: only Railway's is sure to be the one that works. Then
+   `pbcopy < /dev/null`.
+2. Delete `BLOCKFROST_PROJECT_ID` from the relay and Deploy. Check its `/alerts` page.
+3. Delete it from the sponsor, and `SPONSOR_CARRY_PROGRESS` if it is there, and Deploy. Wait for the
+   deployment to be Active, then for `"synced":true`.
+
+Delete no volume and no service.
+**Undo:** put the id back (keep it until Blockfrost is gone).
 
 #### Why not a second sponsor
 
@@ -678,7 +760,7 @@ It was built and it works (`SPONSOR_SYNC_ONLY`, [sponsor/README.md](../../sponso
 that only syncs while the first keeps working. On a paid plan it is **not worth it**. It saves some
 hours of pause, once, and in exchange the seed sits in two services, two volumes have to be swapped
 by hand, and two sponsors on one wallet become possible. It makes sense only if the sync would take
-days (a Free plan) or if a pause of some hours could not be had.
+weeks (a Free plan) or if a pause of some hours could not be had.
 
 **Only if the bridge is chosen, on 3 January**
 
@@ -738,7 +820,7 @@ documentation issue on the subject [13]:
 - Any date for Blockfrost's Midnight endpoints.
 - On the provider in the update at the top: whether its indexer numbers events as
   Blockfrost's does, and whether it runs several that differ; its exact version; whether its minute is
-  a fixed or a moving one; whether pings count; what a month costs us; whether its limit on how deep and how large a
+  a fixed or a moving one; whether pings count; what a month really costs us; whether a port may go from Flexible back to Free, and its key with it; whether its limit on how deep and how large a
   question may be (15 and 200) lets all of ours through. The check in part 7, step 3, answers the
   first and part of the last. The rest shows only in use.
 - Whether the public issue [13] has an answer. The copy we could read was from 2 December, with

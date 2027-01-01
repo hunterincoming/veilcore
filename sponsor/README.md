@@ -269,10 +269,13 @@ on from where that provider's progress was left. Progress saved before this was 
 |---|---|
 | `SPONSOR_CARRY_PROGRESS` | `1`, only after `SAVED PROGRESS: PASS`: a new indexer with no progress of its own yet starts from a copy of the old one's. Not set, it syncs from the start. |
 
-**When a sync stands still for 30 minutes** the sponsor asks the indexer whether it is delivering.
-Only if it delivers later events three times in a row over ten minutes, and the wallet still applies
-none, is the saved progress set aside (renamed, kept) and the sync started again. If the provider has
-gone quiet, the progress is kept and `/sponsor/alerts` says `sync-stalled`.
+**When a sync stands still for 30 minutes** the sponsor asks the indexer, for each part that is not
+finished (DUST, shielded, unshielded), whether the saved place is to blame: the indexer delivers something
+later, or the place is past the end of its list while it follows the chain. Only if so three times in a
+row over ten minutes, and the wallet still applies nothing, is the saved progress set aside (renamed,
+kept) and the sync started again. If the provider has gone quiet, has fallen behind or is at its
+limit, the progress is kept and `/sponsor/alerts` says `sync-stalled`. Setting it aside by hand:
+[outages.md](../docs/ops/outages.md), "Sponsor".
 
 ### A second sponsor that only syncs
 
