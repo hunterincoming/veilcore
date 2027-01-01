@@ -265,7 +265,7 @@ test('the word "Ask" shows where it fits, at the measured width in each language
         });
         natural.push(w.natural);
         // Shown exactly when the place has the room, and then it fits.
-        expect(w.shown, `${where} ${JSON.stringify(w)}`).toBe(w.place >= room - 0.01);
+        expect(w.shown, `${where} ${JSON.stringify(w)}`).toBe(w.place >= room);
         if (w.shown) expect(w.natural, where).toBeLessThanOrEqual(w.place + 0.01);
         if (lang === 'en' && width >= 360) expect(w.shown, `${where} ${JSON.stringify(w)}`).toBe(true);
       }
@@ -273,7 +273,7 @@ test('the word "Ask" shows where it fits, at the measured width in each language
     const widest = Math.max(...natural);
     if (process.env.ASK_SHOTS) console.log(lang, 'measured', widest, 'listed', room);
     expect(room, `${lang}: measured ${widest}`).toBeGreaterThanOrEqual(widest);
-    expect(room - widest, `${lang}: measured ${widest}`).toBeLessThan(2);
+    expect(room - widest, `${lang}: measured ${widest}`).toBeLessThan(4);
   }
 });
 

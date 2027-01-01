@@ -17,7 +17,7 @@ import { color, mix } from '../../config/tokens';
  * place is at least this wide. e2e/ask-everywhere.spec.ts measures it again and fails when a word
  * or a face changes.
  */
-export const ASK_WORD_ROOM: Readonly<Record<Lang, number>> = { en: 78, de: 102, es: 118, fr: 118, ja: 150 };
+export const ASK_WORD_ROOM: Readonly<Record<Lang, number>> = { en: 78, de: 100, es: 120, fr: 124, ja: 155 };
 
 /** The place the button gets in the header's row: 44px at least, more only from what is left over. */
 export const askPlaceSx = (lang: Lang) =>
@@ -25,7 +25,8 @@ export const askPlaceSx = (lang: Lang) =>
     display: 'flex',
     flex: '1 1 44px',
     minWidth: 44,
-    maxWidth: ASK_WORD_ROOM[lang],
+    // A little over, so rounding never leaves a place with room for the word just under it.
+    maxWidth: ASK_WORD_ROOM[lang] + 2,
     minHeight: 44,
     justifyContent: 'flex-end',
     containerType: 'inline-size',
