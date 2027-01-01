@@ -75,10 +75,15 @@ What is typed gets one of three results (`src/ask/public-answers.ts`, words in
 A main word one letter wrong ("recrod") is read as that word. A question about owning something
 gets "What does a record show, and what doesn't it show?".
 
-In the app (`src/ask/in-app.ts`), a request is done as before ("new plant Silver Lantern"). A
-question never starts a new record and never opens the backup screen: a clear one gets the same
-answers as above, an unclear one our questions to tap. `in-app-questions.tsv` holds both kinds
-with their right results, and `in-app.test.ts` checks them and the 200 evaluation requests.
+In the app (`src/ask/in-app.ts`), a request opens what it always did ("new plant Silver Lantern",
+"make a license", "can I cut 12 clones from Harbour Pippin"), and a button's own words, typed, do
+what the button does. A question never starts a new record and never opens the backup screen: a
+clear one gets the same answers as above, an unclear one our questions to tap. A sentence that
+says something went wrong ("my dog is sick") starts nothing either. `in-app.test.ts` runs every
+listed request (`in-app-requests.txt`, `in-app-questions.tsv`, the 200 evaluation requests) beside
+Shortcuts alone and fails if one stops working; the exceptions are listed there with the reason.
+
+One answer was written for Ask, as no page had it: "Does every cutting need its own record?"
 
 Ask's own few words are in `src/i18n/ask-words.ts`, fetched with its sheet, not with the landing
 page.

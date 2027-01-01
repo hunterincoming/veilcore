@@ -211,3 +211,8 @@ ja	=check.3	この記録は本物ですか
 ja	-	クローンは何本まで作れますか
 ja	!record	「さくら」という猫を登録したい
 ja	!offspring	牛が子牛を1頭産みました
+en	-	why can't i save my backup
+de	-	Warum kann ich meine Sicherungskopie nicht speichern?
+es	-	¿Por qué no puedo guardar mi copia de seguridad?
+fr	-	Pourquoi je ne peux pas enregistrer ma sauvegarde ?
+ja	-	なぜバックアップを保存できないのですか

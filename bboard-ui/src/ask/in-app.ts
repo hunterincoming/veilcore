@@ -46,7 +46,7 @@ const MAY_I =
 const DOES =
   / (?:make|add|cut|take|record|log|register|create|seal|clone|cross|start|anlegen|erfassen|erstellen|schneiden|nehmen|machen|eintragen|versiegeln|klonen|hacer|crear|cortar|registrar|sacar|agregar|sellar|clonar|cruzar|faire|creer|couper|enregistrer|prendre|ajouter|sceller|cloner|croiser) /;
 const FOR_NAME =
-  /\s(?:for|from|of|called|named|für|von|namens|para|de|del|llamad[oa]|pour|sur|appelée?|nommée?)\s+(?:my\s+|our\s+|meine?[nmrs]?\s+|mi\s+|mon\s+|ma\s+)?["“「«]?([\p{Lu}\d][\p{L}\d-]*)/u;
+  /\s(?:for|from|off|of|called|named|für|von|namens|para|de|del|llamad[oa]|pour|sur|appelée?|nommée?)\s+(?:my\s+|our\s+|meine?[nmrs]?\s+|mi\s+|mon\s+|ma\s+)?["“「«]?([\p{Lu}\d][\p{L}\d-]*)/u;
 const MAY_I_JA = /から.*(?:取れ|作れ|でき)(?:ますか|る|る？|ますか？)$/;
 const KINDS =
   'plants?|animals?|strains?|cultivars?|clones?|cuttings?|cows?|bulls?|horses?|dogs?|cats?|goats?|sheep|pigs?|calf|calves|pupp(?:y|ies)|yeasts?|pflanzen?|tiere?n?|sorten?|kuhe?|hund(?:e|in)?|katzen?|pferde?|klone?|stecklinge?|datensatze?|plantas?|animales|variedad(?:es)?|cepas?|vacas?|perr[oa]s?|gat[oa]s?|caballos?|esquejes?|registros?|plantes?|animaux|varietes?|souches?|vaches?|chiens?|chats?|chevaux|cheval|boutures?|enregistrements?';

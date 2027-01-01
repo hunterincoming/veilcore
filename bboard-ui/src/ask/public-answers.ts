@@ -245,10 +245,22 @@ const readJapanese = (folded: string, lex: Lexicon): Reading => {
 
 // ---- the three results ----
 
-const clearly = (lex: Lexicon, r: Reading): string | undefined =>
+/**
+ * "Why can't I save my backup" is not "Why does it ask me to save a backup": something that won't
+ * work is answered only by a pattern that says so itself ("can't find", "no coincide").
+ */
+const CANT =
+  / (?:can t|cant|cannot|couldn t|won t|wont|unable|not working|doesn t work|kann (?:ich |man )?(?:\S+ ){0,3}nicht|geht nicht|funktioniert nicht|no puedo|no se puede|no funciona|no me deja|peux pas|peut pas|n arrive pas|marche pas|fonctionne pas) |できない|できません|使えない|使えません/;
+
+/** A listed word with a "not" of its own. */
+const SAYS_NOT = / (?:t|cant|not|nicht|no|ne|pas|plus) |ない|ません|ませ|しま/;
+
+const clearly = (lex: Lexicon, r: Reading, folded: string): string | undefined =>
   lex.patterns.find(
     (p) =>
-      p.ideas.every((idea) => idea.some(r.has)) && r.left([...p.ideas.flat(), ...p.beside, ...lex.plain]).length === 0,
+      (!CANT.test(` ${folded} `) || p.ideas.flat().some((x) => r.has(x) && SAYS_NOT.test(` ${x} `))) &&
+      p.ideas.every((idea) => idea.some(r.has)) &&
+      r.left([...p.ideas.flat(), ...p.beside, ...lex.plain]).length === 0,
   )?.id;
 
 /** Up to three of our questions about the same subject, best first. */
@@ -280,7 +292,7 @@ export const publicAnswer = (typed: string): PublicResult => {
     r: lex.lang === 'ja' ? readJapanese(folded, lex) : readSpaced(folded, lex),
   }));
   for (const { lex, r } of readings) {
-    const id = clearly(lex, r);
+    const id = clearly(lex, r, folded);
     if (id) return { kind: 'answer', id };
   }
   // The language that explains most of the text.
