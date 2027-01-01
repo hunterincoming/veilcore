@@ -699,7 +699,7 @@ the provider is back (tested here).
 **Undo:** delete those variables and press Deploy. It is back on Blockfrost, from where it left off
 there (tested here). The new provider's progress is kept too, so a second try continues.
 
-#### Step 7. The site (20 minutes)
+#### Step 7. The site (1 to 2 hours, mostly waiting)
 
 First the privacy wording that names this provider: pull request **#439, not #376** (that one is for a
 machine of our own). It is true only from now on.
