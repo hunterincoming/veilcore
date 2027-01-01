@@ -250,6 +250,7 @@ describe('two tabs add to the same waiting record', () => {
     const rev = (reg.records.get(id) as { rev?: number }).rev;
     await make(two, 'Something else');
     expect((reg.records.get(id) as { rev?: number }).rev).toBe(rev);
+    await two.run(() => two.m.records.hydrate());
     expect(slots(two.m.records.getRecord(id) as never)).toEqual([1]);
     expect(slots(await inTheEnd(id, two))).toEqual([1]);
   });

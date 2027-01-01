@@ -24,6 +24,7 @@ import {
   makeVaultIfSafe,
   onSealedStateChange,
   rowStateOf,
+  savedSinceRead,
   takeOlderCopy,
   type LockedRow,
 } from './api-store';
@@ -377,7 +378,7 @@ const takeIn = (loaded: readonly License[]): void => {
     mine.delete(l.id);
     // VeilCore took a save of this page's after this read was asked for: that copy is the newer one.
     const saved = known.get(l.id);
-    if (saved && (saved.rev ?? 0) > (theirs.rev ?? 0) && rowStateOf(KEY, l.id) === 'open') return here ?? saved;
+    if (saved && savedSinceRead(KEY, l.id)) return here ?? saved;
     const base = isOwnCopy(KEY, l.id) ? theirs : saved;
     known.set(l.id, theirs);
     if (!here) return theirs;
@@ -385,6 +386,7 @@ const takeIn = (loaded: readonly License[]): void => {
     if (clash) clashes.add(l.id);
     return joined;
   });
+  for (const l of licenses) if (!next.some((x) => x.id === l.id) && savedSinceRead(KEY, l.id)) mine.set(l.id, l);
   // New ones VeilCore doesn't have yet, and a change to one it no longer has (it says so when sent).
   licenses = [...mine.values(), ...next];
 };

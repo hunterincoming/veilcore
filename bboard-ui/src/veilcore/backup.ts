@@ -121,7 +121,7 @@ import {
   unreadableMissingFrom,
   type ImportResult,
 } from './records';
-import { deviceOnlyInBackup, deviceOnlyRecords, moveHolderStores } from './outbox';
+import { deviceOnlyInBackup, deviceOnlyRecords, moveHolderStores, undiscard } from './outbox';
 import { noteArrived } from './arrived';
 import { proofFor } from './proofs';
 import { dealRecordsForBackup } from './deal-backup';
@@ -961,6 +961,9 @@ export const restoreAny = async (file: File, password?: string, opts: RestoreOpt
   const holder = fileKey ? adoptHolderKey(fileKey) : 'none';
   const vault = fileVault ? adoptVaultKey(fileVault, opts.mark !== false) : 'none';
   const before = new Set(allKeys().map((k) => k.recordId));
+  // Before their keys are back: a record let go of here earlier would take them away again.
+  if (Array.isArray(v.recordData))
+    undiscard((v.recordData as ({ id?: unknown } | null)[]).map((r) => r?.id).filter((id) => typeof id === 'string'));
   const recordIds = entries.map((e) => restoreKeysEntry(e, { mark: opts.mark }).recordId);
   // New to this device: made elsewhere, so never listed as in progress here (arrived.ts).
   noteArrived(recordIds.filter((id) => !before.has(id)));

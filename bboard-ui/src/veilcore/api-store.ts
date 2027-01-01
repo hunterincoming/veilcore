@@ -370,6 +370,8 @@ type Loaded = {
   legacy: Map<string, string>;
   /** Locked rows an import put the holder's own contents back into (L4): sent by the next save. */
   replace: Set<string>;
+  /** Rows the registry took from this page after this read was asked for. */
+  since: ReadonlySet<string>;
 };
 
 const loaded = new Map<RowKind, Loaded>();
@@ -392,7 +394,13 @@ const current = (kind: RowKind): Loaded | undefined => {
   return l && l.holder === holderKeyIfAny() ? l : undefined;
 };
 
-export const rowStateOf = (key: string, id: string): RowState | undefined => current(kindFor(key))?.states.get(id);
+export const rowStateOf = (key: string, id: string): RowState | undefined => {
+  const kind = kindFor(key);
+  const read = current(kind);
+  // Saved from this page before the registry's rows were first read: it has them all the same.
+  if (!read) return lastSealed.has(revKey(kind, id)) ? 'open' : undefined;
+  return read.states.get(id);
+};
 /** Whether this browser has read the registry's rows of this kind for the current holder key. */
 export const registryReadFor = (key: string): boolean => current(kindFor(key)) !== undefined;
 /**
@@ -441,6 +449,7 @@ export const clearSealedState = (): void => {
   ownAtLoad.clear();
   resave.clear();
   onTheWay.clear();
+  takenAt.clear();
   askedMeanwhile.clear();
   replaceAbove.clear();
   marksAtLoad.clear();
@@ -530,7 +539,7 @@ export const allowReplace = (key: string, id: string, recordFingerprint: string)
  */
 export const isStoredAsIs = async (key: string, item: Record<string, unknown>): Promise<boolean> => {
   const kind = kindFor(key);
-  if (!isString(item.id) || current(kind)?.states.get(item.id) !== 'open') return false;
+  if (!isString(item.id) || rowStateOf(key, item.id) !== 'open') return false;
   const prev = lastSealed.get(revKey(kind, item.id));
   return !!prev && sureOf(revKey(kind, item.id)) && prev.hash === (await contentHash(kind, item));
 };
@@ -620,6 +629,15 @@ const revOf = (v: unknown): number => (typeof v === 'number' && Number.isSafeInt
  */
 const contentHash = (kind: RowKind, item: Record<string, unknown>): Promise<string> =>
   hashOf(kind === 'records' ? { sealed: privatePart(item), clear: publicPart(item) } : licensePart(item));
+
+/** When the registry last took each row from this page, in the order things happened here. */
+const takenAt = new Map<string, number>();
+let order = 0;
+/**
+ * Whether it took this row after the last read was asked for: what that read says of it is older than
+ * what this page has.
+ */
+export const savedSinceRead = (key: string, id: string): boolean => current(kindFor(key))?.since.has(id) === true;
 
 /** What each row was last sealed (or opened) as here: its contents' hash and its rev. */
 const lastSealed = new Map<string, { hash: string; rev: number }>();
@@ -865,6 +883,7 @@ export const apiStore: Store = {
     const cacheKey = `${kind}:${k}`;
     const prev = lastFull.get(cacheKey);
     const marksBefore = readRevs();
+    const asked = ++order;
     const res = await fetch(`${BASE}${pathFor(key)}`, {
       headers: prev
         ? { 'x-holder-key': k, 'If-None-Match': prev.tag, 'Cache-Control': 'max-age=0' }
@@ -1022,7 +1041,9 @@ export const apiStore: Store = {
         if (sentHere.get(rk)?.includes(hash)) ownAtLoad.add(rk);
         else ownAtLoad.delete(rk);
         if (publicRev !== undefined && publicRev !== rev) revMismatch++;
-        if ((publicRev !== undefined && publicRev !== rev) || nameMoves) {
+        if ((takenAt.get(rk) ?? 0) > asked) {
+          // This page saved it since: that copy, not this one, is what the registry has.
+        } else if ((publicRev !== undefined && publicRev !== rev) || nameMoves) {
           resave.add(rk);
           lastSealed.delete(rk);
         } else {
@@ -1070,6 +1091,12 @@ export const apiStore: Store = {
     }
     raiseRevs(revsSeen);
     marksAtLoad.set(kind, marksBefore);
+    const since = new Set(
+      [...takenAt]
+        .filter(([rk, at]) => at > asked && rk.startsWith(`${kind}:`))
+        .map(([rk]) => rk.slice(kind.length + 1)),
+    );
+    for (const id of since) states.set(id, 'open');
     loaded.set(kind, {
       holder: k,
       states,
@@ -1083,6 +1110,7 @@ export const apiStore: Store = {
       },
       legacy,
       replace: new Set(),
+      since,
     });
     // A row the registry holds opened with this browser's key: the key is in use, whether or
     // not this browser heard the answer to the save that put it there (L13). A restore then
@@ -1285,7 +1313,9 @@ const sealForSave = async (kind: RowKind, value: readonly unknown[], now: readon
     newest.set(rk, request);
     askedMeanwhile.delete(rk);
     maybeStored.set(rk, (maybeStored.get(rk) ?? new Map<Request, number>()).set(request, p.rev));
-    sentHere.set(rk, [...(sentHere.get(rk) ?? []).filter((h) => h !== p.hash).slice(-31), p.hash]);
+    // Sent as the page has it, so a page that finds it at VeilCore has all of it (isOwnCopy).
+    if (!now.includes(p.id))
+      sentHere.set(rk, [...(sentHere.get(rk) ?? []).filter((h) => h !== p.hash).slice(-31), p.hash]);
   }
   return { wire, pending, refused, state, waiting, stored, request };
 };
@@ -1294,7 +1324,7 @@ const sendSealed = async (
   key: string,
   kind: RowKind,
   k: string,
-  { wire, pending: all, refused: here, state, request }: Exclude<Sealed, { readonly done: SaveResult }>,
+  { wire, pending: all, refused: here, state: before, request }: Exclude<Sealed, { readonly done: SaveResult }>,
 ): Promise<SaveResult> => {
   let res: Response;
   try {
@@ -1444,13 +1474,16 @@ const sendSealed = async (
   for (const p of accepted) {
     const rk = revKey(kind, p.id);
     lastSealed.set(rk, { hash: p.hash, rev: p.rev });
+    takenAt.set(rk, ++order);
     heldAt(rk, p.rev);
     replaceAbove.delete(rk);
     resave.delete(rk);
   }
   raiseRevs(accepted.map((p) => [kind, p.id, p.rev] as const));
   if (accepted.length) markVaultSealed();
-  if (state) {
+  // Also in a set read while this save was on its way.
+  for (const state of new Set([before, current(kind)])) {
+    if (!state) continue;
     for (const p of accepted) {
       state.states.set(p.id, 'open');
       state.legacy.delete(p.id);

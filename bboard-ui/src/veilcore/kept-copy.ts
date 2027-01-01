@@ -127,14 +127,17 @@ const sideOf = (
   theirs: Copy,
   later: () => Copy,
   onto: boolean,
+  added: boolean,
 ): { from: Copy; clash: boolean } => {
   const alike = (a: Copy, b: Copy) => keys.every((k) => same(a[k], b[k]));
   if (alike(mine, theirs)) return { from: theirs, clash: false };
+  const has = (c: Copy) => c[keys[0]] !== undefined;
+  // Rule 1.
+  if (added && has(mine) !== has(theirs)) return { from: has(mine) ? mine : theirs, clash: false };
   if (base && alike(mine, base)) return { from: theirs, clash: false };
   if (base && alike(theirs, base)) return { from: mine, clash: false };
   if (!onto) return { from: later(), clash: false };
   // Only one of them has it, and nothing says it was taken off in the other: it was added.
-  const has = (c: Copy) => keys.some((k) => c[k] !== undefined);
   if (!base && !(has(mine) && has(theirs))) return { from: has(mine) ? mine : theirs, clash: false };
   return { from: theirs, clash: true };
 };
@@ -143,18 +146,15 @@ const join = (base: Copy | undefined, mine: Copy, theirs: Copy, onto: boolean): 
   if (mine === theirs || mine.recordFingerprint !== theirs.recordFingerprint) return { joined: mine, clash: false };
   const out: Copy = { ...mine };
   let clash = false;
-  const one = (keys: readonly string[], later: () => Copy): void => {
-    const side = sideOf(keys, base, mine, theirs, later, onto);
+  const one = (keys: readonly string[], added: boolean, later: () => Copy): void => {
+    const side = sideOf(keys, base, mine, theirs, later, onto, added);
     take(out, side.from, keys);
     clash ||= side.clash;
   };
-  one(REPORT, () => {
-    if (!mine.dnaFingerprint || !theirs.dnaFingerprint) return mine.dnaFingerprint ? mine : theirs;
-    return reportAt(mine) >= reportAt(theirs) ? mine : theirs;
-  });
+  one(REPORT, true, () => (reportAt(mine) >= reportAt(theirs) ? mine : theirs));
   // The call that published a signature belongs to it: added to the same one, never a second choice.
   if (same(mine.labSignature, theirs.labSignature)) take(out, mine.labOnChain ? mine : theirs, LAB);
-  else one(LAB, () => (mine.labSignature ? mine : theirs));
+  else one(LAB, true, () => mine);
   take(out, sharingOf(mine, theirs), SHARING);
   if (mine.rev !== undefined || theirs.rev !== undefined) out.rev = Math.max(revOfCopy(mine), revOfCopy(theirs));
   const grouped = new Set([...REPORT, ...LAB, ...SHARING, 'rev']);
@@ -166,7 +166,7 @@ const join = (base: Copy | undefined, mine: Copy, theirs: Copy, onto: boolean): 
     else if (LISTS.has(k) && Array.isArray(m) && Array.isArray(t)) out[k] = joinLists(m, t);
     else if (MAPS.has(k) && isObject(m) && isObject(t)) out[k] = { ...t, ...m };
     else if ((LISTS.has(k) || MAPS.has(k) || ADDED.has(k)) && (m === undefined || t === undefined)) out[k] = m ?? t;
-    else one([k], () => mine);
+    else one([k], false, () => mine);
     if (out[k] === undefined) delete out[k];
   }
   return { joined: out, clash };
