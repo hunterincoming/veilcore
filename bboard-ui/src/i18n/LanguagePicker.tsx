@@ -40,7 +40,10 @@ export const LanguagePicker: React.FC = () => {
         minWidth: { xs: 44, sm: 92, md: 64 },
         '& .MuiSelect-select': { py: 0.75, fontSize: 14, pl: { xs: 1, sm: 1.75, md: 1 } },
         // Three times over: MUI's own padding is written with that weight.
-        '& .MuiSelect-select.MuiSelect-select.MuiSelect-select': { pr: { xs: 1, sm: 4, md: 3 }, minWidth: { xs: 0, sm: 16 } },
+        '& .MuiSelect-select.MuiSelect-select.MuiSelect-select': {
+          pr: { xs: 1, sm: 4, md: 3 },
+          minWidth: { xs: 0, sm: 16 },
+        },
         '& .MuiSelect-icon': { display: { xs: 'none', sm: 'block' }, right: { sm: 7, md: 3 } },
         '@media (max-width: 345px)': {
           '& .MuiSelect-select.MuiSelect-select.MuiSelect-select': { pl: 0.5, pr: 0.5 },
