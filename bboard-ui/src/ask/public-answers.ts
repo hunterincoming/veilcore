@@ -14,6 +14,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { StringKey } from '../i18n/en';
+import type { AskWord } from '../i18n/ask-words';
 import { HELP_SECTIONS } from '../components/site/Help';
 import { REVIEWS_URL } from '../components/site/night-parts';
 import { PUBLIC_WORDS, type PublicWords } from './public-words';
@@ -22,7 +23,7 @@ export const QUESTION_MAX_CHARS = 300;
 
 export type PublicLink = { readonly label: StringKey; readonly to?: string; readonly href?: string };
 export type PublicAnswer = {
-  readonly q: StringKey;
+  readonly q: StringKey | AskWord;
   /** One paragraph each. */
   readonly a: readonly StringKey[];
   readonly links: readonly PublicLink[];
@@ -62,6 +63,14 @@ export const PUBLIC_ANSWERS: Readonly<Record<string, PublicAnswer>> = {
   },
   // The site's own line on audits (LiveWhere.tsx): none yet, said plainly.
   audit: { q: 'm.ask.audit', a: ['m.stat3.s'], links: [{ label: 'm.stat3.link', href: REVIEWS_URL }] },
+  who: {
+    q: 'm.ask.who',
+    a: ['m.foot.about', 'm.pp.who.p'],
+    links: [
+      { label: 'm.nav.about', to: '/founders' },
+      { label: 'm.checksite.title', to: '/check-this-site' },
+    ],
+  },
   contact: { q: 'm.help.contact.t', a: ['m.help.contact.p'], links: [] },
 };
 

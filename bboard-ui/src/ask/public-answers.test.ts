@@ -6,10 +6,17 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { LANGUAGES } from '../i18n/catalogs';
+import { ASK_WORDS } from '../i18n/ask-words';
+import type { Lang } from '../config/languages';
 import { en } from '../i18n/en';
 import { PUBLIC_ANSWERS, PUBLIC_CHIPS, PUBLIC_LEXICONS, fold, publicAnswer } from './public-answers';
 
-const LANGS = Object.entries(LANGUAGES).map(([lang, l]) => ({ lang, strings: l.strings }));
+const LANGS = Object.entries(LANGUAGES).map(([lang, l]) => ({
+  lang,
+  // The site's words, and Ask's own few, which come with its sheet (i18n/ask-words.ts).
+  strings: { ...l.strings, ...ASK_WORDS[lang as Lang] },
+}));
+const EN: Record<string, string> = { ...en, ...ASK_WORDS.en };
 
 const QUESTIONS = fs
   .readFileSync(new URL('./public-questions.tsv', import.meta.url), 'utf8')
@@ -94,7 +101,7 @@ describe('Ask on the public pages', () => {
   it('the site’s own questions, typed as they are, never get another one’s answer', () => {
     const wrong = LANGS.flatMap(({ lang, strings }) =>
       Object.entries(PUBLIC_ANSWERS).flatMap(([id, a]) => {
-        const q = strings[a.q] ?? en[a.q];
+        const q = strings[a.q] ?? EN[a.q];
         const r = publicAnswer(q);
         return r.kind === 'answer' && r.id !== id ? [`${lang} ${id} "${q}": ${r.id}`] : [];
       }),
@@ -107,8 +114,20 @@ describe('Ask on the public pages', () => {
       expect(a.a.length, id).toBeGreaterThan(0);
       for (const k of [a.q, ...a.a, ...a.links.map((l) => l.label)])
         for (const { lang, strings } of LANGS) expect(strings[k] ?? '', `${lang} ${k}`).not.toBe('');
-      for (const k of a.a) expect(k, id).toMatch(/^m\.(help|faq|trust|stat3)\./);
+      for (const k of a.a) expect(k, id).toMatch(/^m\.(help|faq|trust|stat3|foot\.about|pp\.who)\b/);
       for (const l of a.links) expect(l.to ?? l.href, id).toMatch(/^(\/|https:\/\/github\.com\/hunterincoming\/)/);
+    }
+  });
+
+  it('Ask’s own words: in every language, no ownership and no claim of an audit', () => {
+    for (const [lang, words] of Object.entries(ASK_WORDS)) {
+      expect(Object.keys(words)).toEqual(Object.keys(ASK_WORDS.en));
+      for (const [k, v] of Object.entries(words)) {
+        expect(v, `${lang} ${k}`).toMatch(/\S/);
+        expect(v, `${lang} ${k}`).not.toMatch(
+          /\bown(s|er|ership)\b|audit|Besitz|Eigentum|propiedad|dueño|propriét|posséd|所有|監査/i,
+        );
+      }
     }
   });
 

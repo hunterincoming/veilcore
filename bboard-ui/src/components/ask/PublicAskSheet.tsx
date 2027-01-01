@@ -21,12 +21,11 @@ import {
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { Link as RouterLink } from 'react-router-dom';
-import { useI18n } from '../../i18n';
 import { makeNightTheme } from '../../config/theme';
 import { appNight, color, vcVars } from '../../config/tokens';
 import { PUBLIC_CHIPS, QUESTION_MAX_CHARS, publicAnswer, type PublicResult } from '../../ask/public-answers';
 import { hasRecordsHere } from '../site/returning';
-import { QuestionButtons, SiteAnswer, answerLinkSx } from './SiteAnswer';
+import { QuestionButtons, SiteAnswer, answerLinkSx, useAskWords } from './SiteAnswer';
 
 type Props = { open: boolean; onClose: () => void };
 
@@ -50,7 +49,7 @@ export default function PublicAskSheet(props: Props) {
 function Sheet({ open, onClose, vars }: Props & { vars?: Record<string, string> }) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
-  const { t, lang } = useI18n();
+  const { t, lang } = useAskWords();
   const [text, setText] = useState('');
   const [shown, setShown] = useState<PublicResult>();
   const [asked, setAsked] = useState(0);

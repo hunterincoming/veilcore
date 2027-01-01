@@ -41,6 +41,7 @@ const en: PublicWords = {
   clear: [
     [
       'audit',
+      'test, tested, tests, check, checked, reviewed & security ~ anyone, someone, anybody, ever, who, outside, code, independently',
       'audit, audited, audits, security review, security audit, independent review ~ code, security, contract, contracts, independent, independently, anyone, yet, ever, who',
     ],
     [
@@ -71,6 +72,7 @@ const en: PublicWords = {
     ],
     [
       'backup.5',
+      'cleared, deleted, wiped & browser, browser history, history, cookies, cache, browser data ~ data, site, by, accident, {rec}, what, happens, if, and, now',
       'disappeared, gone, vanished, missing, lost, where, cant find, can t find & {rec} ~ all, from, browser, went, go',
     ],
     [
@@ -101,6 +103,7 @@ const en: PublicWords = {
     ],
     [
       'copied',
+      'someone else, somebody else, anyone else, another breeder, other people & log, register, claim, record & {gen}, plant, plants, animal, animals ~ can, could, if, before, me, first, as, theirs',
       'stop, stops, prevent, prevents, keep & someone, somebody, anyone, others, people, else & log, logging, register, registering, claim, claiming, copy, copying, recording, stealing, steal, taking ~ from, {gen}, plant, plants, first, else, who',
       'someone, somebody, anyone, else, others, they, competitor, competitors, a rival & copy, copied, steal, stole, stolen, claim, claimed, register, registered, take, took, log & {gen} ~ if, what, first, before, else',
       'protect, protects & {gen}, genetics ~ how',
@@ -163,6 +166,7 @@ const en: PublicWords = {
     ],
     [
       'start.2',
+      'do i have to, must i, do i need to & register, sign up, log in, create an account ~ need, have, account, first',
       '{make} & {rec} ~ how, first, new, own, i, one, for, get, started, need, own',
       'get started, i start, i begin, to start, how to begin, sign up, signup, need to begin, need to start, do i need, what is needed ~ how, where, need, what, {make}, {rec}, use, account, app, an, one, first, with',
       'need, require, required, have to & account, app, {dev}, sign up, install, download, software, program ~ anything, something, use, start, make, an, for, {rec}, up, or, use, special, from, i, one',
@@ -173,6 +177,11 @@ const en: PublicWords = {
     [
       'start.1',
       'what is this, what is it, whats this, what this is, what it is, what is veilcore, whats veilcore, what s veilcore, what s this, what is a veilcore, what is a veilcore record, what is a record, what does it do, what does this do, what does veilcore do, what do you do, how does it work, how does this work, how does veilcore work, how it works, how this works, how veilcore works, how do i use this, how do i use it, how to use this, how does the site work, how does this site work, how does the website work, about veilcore, explain veilcore, explain this, explain it ~ tell, me, about, all, for, simply, simple, words, then, app, guys, called, even',
+    ],
+    [
+      'who',
+      'who are you, who runs veilcore, who runs this, who made this, who made veilcore, who is behind this, who is behind veilcore, who built this, who started veilcore, what company is this ~ guys, people, site',
+      'scam, legit, a real company, trustworthy, fraud, a hoax, dodgy ~ real, company, or, can, know, if, trust, sure',
     ],
     [
       'contact',
@@ -203,12 +212,13 @@ const en: PublicWords = {
     'show.2': 'document, permit, file',
     'show.3': 'prove one, prove a fact, one number, without showing',
     'make.1': 'dog, horse, plant, animal, seeds, farm, plants, animals',
-    'make.2': 'write, fill in, fake name, mistake, edit, personal',
+    'make.2': 'write, change a record, edit a record, fill in, fake name, mistake, edit, personal',
     'make.3': 'dated, how long, when will, still waiting',
     'wrong.1': 'batch, waiting, how long, stuck',
     'wrong.2': 'doesn t match, doesnt match, not match, wrong file',
     'wrong.3': 'shut, shuts, website is down, site is down, not working, closes, goes down, hacked',
     'labs.1': 'lab, labs, dna, licen*, agreement, royalty, contract',
+    who: 'who are you, who runs, who made, who owns veilcore, scam, legit, fraud, trust, real company, based, founders',
     contact:
       'help, support, human, contact, email, call, who are you, who runs, who made, scam, refund, delete my account, cant log in, not working',
   },
@@ -246,6 +256,7 @@ const de: PublicWords = {
   clear: [
     [
       'audit',
+      'getestet, gepruft, uberpruft & sicherheit ~ jemand, schon, code, unabhangig, wer',
       'auditiert, audit, sicherheitsaudit, sicherheitsprufung ~ code, unabhangig, unabhangiges, unabhangige, schon, gab, gibt, extern, externes, von',
     ],
     [
@@ -267,10 +278,15 @@ const de: PublicWords = {
     ],
     [
       'backup.4',
+      'ziehe, umziehen, umzug & neues, neuer, neuen & {dev} ~ um, {rec}',
       'neues, neuer, neuen, neue, wechsel, wechseln, wechsle, anderes, anderen, {lost} & {dev} ~ {rec}, wenn, gekauft, passiert, wurde, umziehen, auf',
       'zuruckbekommen, zuruckholen, zuruck, wiederherstellen, stelle, wieder her, retten, wiederbekommen & {rec}, {back}, {data} ~ wieder, her, alle, bekomme, hole, verlorene',
     ],
-    ['backup.5', 'weg, verschwunden, verloren, fehlt, fehlen, wo, finde & {rec} ~ alle, nicht, aus, browser, mehr'],
+    [
+      'backup.5',
+      'geloscht, geleert, loschen & browser, verlauf, browserverlauf, cookies, cache, browserdaten ~ {rec}, was, passiert, wenn, nun',
+      'weg, verschwunden, verloren, fehlt, fehlen, wo, finde & {rec} ~ alle, nicht, aus, browser, mehr',
+    ],
     [
       'wrong.2',
       'stimmt nicht, passt nicht, nicht uberein, keine ubereinstimmung ~ datei, stimmt, uberein, pruefseite, dokument, warum, prufseite, sagt, dass',
@@ -297,6 +313,7 @@ const de: PublicWords = {
     ],
     [
       'copied',
+      'jemand anders, jemand anderes, andere & erfassen, registrieren, eintragen, anlegen & {gen}, pflanze, pflanzen, tier, tiere ~ als, seine',
       'verhindert, verhindern, hindert, schutzt, schutzen, schutze & jemand, andere, {gen} ~ dass, daran, eintragt, eintragen, registriert, erfasst, kopiert, klaut, stiehlt, zu',
       'jemand, andere, anderer & klauen, stehlen, gestohlen, geklaut, kopiert, kopieren, registrieren, eintragen, registriert & {gen} ~ anders, wenn, passiert',
     ],
@@ -306,6 +323,7 @@ const de: PublicWords = {
     ],
     [
       'check.1',
+      'prufe, prufen, uberprufe & geschickt, erhalten, bekommen & {rec}, link, code ~ jemand, ihn, von',
       'prufe, prufen, uberprufen, uberprufe, kontrollieren & {rec}, link, code, das, es ~ jemand, geschickt, von, wenn, anderen, ob',
       'geschickt, erhalten, bekommen & {rec}, link, code ~ jemand, von, zuchter, verkaufer, damit, mache',
     ],
@@ -325,6 +343,7 @@ const de: PublicWords = {
     ],
     [
       'privacy',
+      'konnen sie, konnt ihr, seht ihr & sehen, lesen, seht & {data}, {rec}, pflanzen, tiere, {gen} ~ seht',
       'privat, vertraulich, sicher, geschutzt, verschlusselt, geheim, offentlich & {data}, {rec}, veilcore, {gen}, website ~ bei, wirklich, bleiben, bleibt',
       'datenschutz, ist das privat, ist es privat ~ wie, steht, mit',
       'sie, ihr, wer, jemand, veilcore, polizei, hacker, andere, behorden, staat & sehen, sieht, seht, lesen, lest, verkaufen, verkauft, teilen, weitergeben, zugriff, gehoren & {data}, {rec}, {gen}, pflanzen, tiere ~ alles, weiter, anderer, behorden, auf, an, dna',
@@ -348,6 +367,7 @@ const de: PublicWords = {
     ],
     [
       'start.2',
+      'muss ich, soll ich, kann ich & registrieren, anmelden, mich registrieren, ein konto anlegen ~ konto',
       '{make} & {rec} ~ neuen, ersten, lege, an, einen, wie, neu',
       'wo fange ich an, wie fange ich an, wie beginne ich, was brauche ich, was brauche ich dafur, wie starte ich, wie melde ich mich an ~ um, {make}, {rec}, dazu, dafur',
       'brauche, brauch, benotige, notig, notwendig, notig & konto, account, app, {dev}, anmeldung, programm ~ dafur, extra, bestimmtes',
@@ -357,6 +377,11 @@ const de: PublicWords = {
     [
       'start.1',
       'was ist das, was ist veilcore, was ist dies, was ist ein veilcore datensatz, was ist ein datensatz, was macht veilcore, was macht ihr, was macht das, was machen sie, was macht diese seite, wie funktioniert das, wie funktioniert es, wie funktioniert veilcore, wie funktioniert die website, wie funktioniert die seite, wie geht das, wie benutze ich das, wofur ist das, wozu dient das, wozu ist das gut, erklaren sie veilcore ~ hier, app, uberhaupt, alles, gut',
+    ],
+    [
+      'who',
+      'wer seid ihr, wer sind sie, wer steckt dahinter, wer steckt hinter veilcore, wer betreibt das, wer betreibt veilcore, wer betreibt diese website, wer hat das gemacht ~ eigentlich, dahinter, hinter',
+      'betrug, serios, abzocke, echte firma, vertrauenswurdig ~ echte, firma, ob, oder, echt',
     ],
     [
       'contact',
@@ -391,6 +416,7 @@ const de: PublicWords = {
     'wrong.2': 'passt nicht, stimmt nicht, falsche datei',
     'wrong.3': 'schliesst, offline, funktioniert nicht, pleite',
     'labs.1': 'labor, dna, lizenz, vereinbarung, vertrag',
+    who: 'wer seid ihr, wer sind sie, wer steckt, betrug, serios, vertrauen, firma',
     contact: 'hilfe, helfen, support, kontakt, e mail, wer seid ihr, wer sind sie, wer steckt, konto loschen',
   },
   other:
@@ -415,6 +441,7 @@ const es: PublicWords = {
   clear: [
     [
       'audit',
+      'probado, revisado, comprobado, probo, reviso & seguridad ~ alguien, codigo, ya',
       'auditado, auditada, auditoria, auditaron, auditorias ~ sido, codigo, independiente, alguien, seguridad, alguna, hecho, contratos, sistema',
     ],
     [
@@ -441,11 +468,13 @@ const es: PublicWords = {
     ],
     [
       'backup.5',
+      'borre, borrado, limpie, elimine & historial, navegador, cookies, cache ~ del, {rec}, pasa, datos',
       'desaparecio, desaparecieron, desaparecido, perdi, perdieron, donde, no encuentro & {rec} ~ todos, del, navegador, no, quedaron',
     ],
     ['wrong.2', 'no coincide, no coinciden, no corresponde ~ archivo, documento, no, dice, comprobacion'],
     [
       'wrong.1',
+      'esperando, espera, sin fecha & {rec}, lote ~ lleva, mucho, tiempo, proximo, meses, dias, desde',
       'proximo lote, esperando, tarda, atascado, pendiente & {rec}, lote ~ proximo, mucho, tiempo, sigue, todavia, hace, dice',
     ],
     [
@@ -466,6 +495,7 @@ const es: PublicWords = {
     ],
     [
       'copied',
+      'otra persona, otro, alguien & registrar, inscribir & {gen}, planta, plantas, animal ~ mas, como, suya',
       'impide, impiden, evitar, evita, proteger, protejo, protege & alguien, otro, otros, otra persona, {gen} ~ registre, registren, robe, copie, copien, que, persona, primero',
       'alguien, otro, otra persona & robar, robo, copio, copiar, registrar, registro, robe & {gen} ~ mas, si, primero',
     ],
@@ -475,6 +505,7 @@ const es: PublicWords = {
     ],
     [
       'check.1',
+      'compruebo, comprobar, verifico, verificar, reviso & envio, enviaron, mandaron, recibi, dieron & {rec}, enlace, codigo ~ alguien',
       'compruebo, comprobar, verifico, verificar, reviso, revisar, chequear & {rec}, enlace, codigo, esto, link ~ alguien, enviaron, otra, persona, me, enviado',
       'enviaron, mandaron, recibi, envio, dieron & {rec}, enlace, codigo, link ~ alguien, hago, comprador, vendedor',
     ],
@@ -494,6 +525,7 @@ const es: PublicWords = {
     ],
     [
       'privacy',
+      'pueden ver, pueden leer, pueden vender, ven & {data}, {rec}, plantas, animales, {gen} ~ ver',
       'privado, privados, privada, seguro, seguros, segura, confidencial, confidenciales, protegidos, cifrados, publico, publicos & {data}, {rec}, {gen}, veilcore, sitio ~ quedan',
       'privacidad, es privado, esto es privado ~ politica',
       'ustedes, quien, alguien, veilcore, policia, gobierno, hackers, otros & ver, ven, ve, leer, leen, venden, vender, comparten, acceso, accede, robar & {data}, {rec}, plantas, {gen}, animales ~ otras, personas, gobierno, terceros, tienen',
@@ -520,6 +552,7 @@ const es: PublicWords = {
     ],
     [
       'start.2',
+      'tengo que, hay que, debo & registrarme, registrarse, crear una cuenta, iniciar sesion ~ cuenta',
       '{make} & {rec} ~ primer, nuevo, mi',
       'como empiezo, por donde empiezo, que necesito, como comienzo, como me registro ~ {make}, {rec}, para',
       'necesito, necesita, hace falta, hay que tener & cuenta, app, aplicacion, {dev}, programa, instalar ~ instalar, crear, algo, falta',
@@ -529,6 +562,11 @@ const es: PublicWords = {
     [
       'start.1',
       'que es esto, que es esta pagina, que es este sitio, que es veilcore, que es un registro, que es un registro de veilcore, que hace veilcore, que hace esto, que hacen, que hacen ustedes, como funciona, como funciona esto, como funciona veilcore, como se usa, como se usa esto, para que sirve, para que sirve esto, para que es, de que va, de que va esto, de que va esta pagina, expliqueme veilcore, de que se trata ~ app, todo, trata, web',
+    ],
+    [
+      'who',
+      'quienes son, quienes son ustedes, quien esta detras, quien esta detras de esto, quien esta detras de veilcore, quien hizo esto, quien lo hizo, quien maneja esto ~ de, detras, veilcore',
+      'estafa, fraude, confiable, de fiar, empresa real, timo ~ empresa, real, o, sera, fiar, legitimo',
     ],
     [
       'contact',
@@ -563,6 +601,7 @@ const es: PublicWords = {
     'wrong.2': 'no coincide, no corresponde',
     'wrong.3': 'cierra, caido, no funciona, quiebra',
     'labs.1': 'laboratorio, adn, licencia, acuerdo, contrato',
+    who: 'quienes son, quien hizo, estafa, fraude, confiable, confiar, empresa',
     contact: 'ayuda, soporte, contacto, correo, quienes son, quien hizo, eliminar mi cuenta',
   },
   other:
@@ -587,6 +626,7 @@ const fr: PublicWords = {
   clear: [
     [
       'audit',
+      'teste, verifie, controle & securite ~ quelqu un, ete, code, deja',
       'audite, auditee, audit, audits, audit de securite ~ ete, code, independant, securite, deja, y, contrats, quelqu un, par, fait, il',
     ],
     [
@@ -613,6 +653,7 @@ const fr: PublicWords = {
     ],
     [
       'backup.5',
+      'efface, vide, supprime & historique, navigateur, cookies, cache ~ {rec}, passe, donnees',
       'disparu, disparus, perdu, perdus, ou sont, ou est, ou & {rec} ~ sont, tous, navigateur, passes, passe',
     ],
     ['wrong.2', 'ne correspond pas, correspond pas, ne correspondent pas ~ fichier, document, ne, pourquoi, dit'],
@@ -638,6 +679,7 @@ const fr: PublicWords = {
     ],
     [
       'copied',
+      'quelqu un d autre, un autre, d autres & enregistrer, declarer & {gen}, plante, plantes, animal ~ quelqu, autre',
       'empeche, empecher, proteger, protege & quelqu un, autre, autres, {gen} ~ d, enregistrer, copier, voler, de, qui, qu',
       'quelqu un, autre, autres & voler, vole, copie, copier, enregistrer, enregistre & {gen} ~ il, d, si',
     ],
@@ -667,6 +709,7 @@ const fr: PublicWords = {
     ],
     [
       'privacy',
+      'pouvez vous, voyez vous & voir, lire, voyez & {data}, {rec}, plantes, animaux, {gen} ~ voyez',
       'prive, prives, privee, privees, confidentiel, confidentielles, securise, securisees, securite, chiffrees, protegees, publics, public, sur, surs & {data}, {rec}, {gen}, veilcore ~ elles, ils, restent, reste, sont, est, en',
       'vie privee, confidentialite, c est prive, est ce prive ~ politique, la',
       'vous, qui, quelqu un, veilcore, police, gouvernement, pirates, autres & voir, voyez, voit, lire, lisez, lit, vendez, vendre, partagez, acces, accede & {data}, {rec}, plantes, {gen}, animaux ~ police, gouvernement, tiers, mes, vois',
@@ -687,6 +730,7 @@ const fr: PublicWords = {
     ],
     [
       'start.2',
+      'dois je, faut il, je dois & inscrire, m inscrire, creer un compte, connecter ~ compte, faut, il',
       '{make} & {rec} ~ premier, nouvel, un',
       'par ou commencer, comment commencer, de quoi ai je besoin, comment je commence, comment m inscrire ~ {make}, {rec}, besoin',
       'besoin, faut il, faut, necessaire & compte, application, appli, {dev}, inscrire, inscription, logiciel ~ creer, il, installer, une',
@@ -696,6 +740,11 @@ const fr: PublicWords = {
     [
       'start.1',
       'c est quoi, c quoi, c quoi veilcore, c est quoi ce site, c est quoi veilcore, veilcore c est quoi, qu est ce que c est, qu est ce que veilcore, qu est ce qu un enregistrement, qu est ce qu un enregistrement veilcore, que fait veilcore, que faites vous, comment ca marche, comment ca fonctionne, comment ca s utilise, comment fonctionne veilcore, comment marche veilcore, comment fonctionne le site, comment marche ce site, a quoi ca sert, a quoi sert veilcore, a quoi sert ce site ~ site, marche, est, sert, fonctionne, appli',
+    ],
+    [
+      'who',
+      'qui etes vous, qui est derriere, qui est derriere veilcore, qui est derriere ce site, qui a fait ca, qui gere veilcore, qui gere ce site ~ derriere, donc',
+      'arnaque, escroquerie, fiable, serieux, vraie entreprise ~ est, entreprise, vraie, ou',
     ],
     [
       'contact',
@@ -730,6 +779,7 @@ const fr: PublicWords = {
     'wrong.2': 'correspond pas',
     'wrong.3': 'ferme, en panne, marche pas, faillite',
     'labs.1': 'labo, laboratoire, adn, licen*, accord, contrat',
+    who: 'qui etes, qui a fait, arnaque, fiable, confiance, entreprise',
     contact: 'aide, support, contact, e mail, qui etes, qui a fait, supprimer mon compte',
   },
   other:
@@ -761,7 +811,11 @@ const ja: PublicWords = {
     make: '作る, 作り, 作れ, 始め, 作成',
   },
   clear: [
-    ['audit', '監査 ~ 独立, 第三者, 受け, コード, セキュリティ, 済, 外部, 安全性'],
+    [
+      'audit',
+      'セキュリティ & テスト, 検証, 調べ ~ 誰, コード, 受け',
+      '監査 ~ 独立, 第三者, 受け, コード, セキュリティ, 済, 外部, 安全性',
+    ],
     [
       'wrong.3',
       '会社, サイト, veilcore, サービス & なくな, 倒産, 閉鎖, 終了, 潰れ, つぶれ, 消え & たら, 場合, れば, どうな ~ {rec}, {data}, 運営',
@@ -785,7 +839,11 @@ const ja: PublicWords = {
       '機種変更 ~ {rec}, {dev}',
       '取り戻, 復元, 復旧, 戻し & {rec}, {data}, {back} ~ 消え, 失',
     ],
-    ['backup.5', '消え, なくな, 見つから, 無くな, どこ, 見当たら, 失 & {rec} ~ {dev}, 見, 全'],
+    [
+      'backup.5',
+      '消し, 削除, クリア & 履歴, 閲覧履歴, ブラウザ, キャッシュ, クッキー ~ {rec}, データ, 閲覧, 履歴',
+      '消え, なくな, 見つから, 無くな, どこ, 見当たら, 失 & {rec} ~ {dev}, 見, 全',
+    ],
     ['wrong.2', '一致しない, 一致しま, 一致せ, 合わない, 合いま ~ {data}, 書類, 確認, 表示'],
     ['wrong.1', '次のバッチ, 待ち, 待って, 待た, まだ, 止ま & {rec}, バッチ, 日付 ~ 次, 長, 間, ずっと, 付, 待'],
     ['show.3', '証明, 見せ & だけ, 一つ, ひとつ, 1つ & 事実, 数値, 数字, 結果, 残り ~ {rec}, 他, 示, 以外'],
@@ -803,6 +861,7 @@ const ja: PublicWords = {
     ],
     [
       'copied',
+      '他人, 他の人, 誰か & 登録, 記録 & {gen}, 植物, 動物 ~ 勝手, 他',
       '守れ, 守る, 守り, 保護, 防, 盗まれ, 盗む, 盗ま, 真似, コピー, 勝手に & {gen} ~ 他人, 誰, 登録, 守, 盗, 他, {rec}, 勝手',
     ],
     [
@@ -823,10 +882,12 @@ const ja: PublicWords = {
     ['show.2', '見せ, 共有, 送 & 書類, 文書, ファイル, 許可証, 証明書 ~ 相手, 誰, 買い手, 見, 送'],
     [
       'show.1',
+      '見せるには, 見せたい, 見せる方法 & {rec} ~ 見',
       '見せる, 見せたい, 見せられ, 見せ方, 見せるに, 共有, 送る, 送り方 & {rec} ~ 相手, 買い手, 誰, 顧客, 他, 見, 送, 方, 人',
     ],
     [
       'privacy',
+      '見えます, 見られます, 見ます, 見れます & 植物, 動物, {rec}, {data}, {gen} ~ 見',
       '非公開, 秘密, 安全, 暗号化, 公開, 守られ & {data}, {rec}, {gen}, サイト, veilcore ~ 保, 守, 秘密, 保存',
       'プライバシー ~ ポリシー, 守',
       '誰, あなた, veilcore, 御社, 警察, 政府, 運営者, 運営, 他人 & 見え, 見られ, 見れ, 読め, 読まれ, 売, 見る, 見ること, 見て & {data}, {rec}, {gen} ~ 見, 読, 売, 運営, 渡',
@@ -843,6 +904,7 @@ const ja: PublicWords = {
     ['make.1', '記録でき, 記録する, 使え, 登録でき, 対応 & {kinds} ~ 記録, 登録, 使', '種類 & {rec} ~ 選, どの'],
     [
       'start.2',
+      '会員登録, ユーザー登録 & 必要, しなければ, しないと, いり',
       '{make} & {rec} ~ 作, 方, 始, 最初, 新しい',
       '始め方, 始めるに, どう始め, どうやって始め, 何が必要, 必要なもの, どこから始め ~ 始, 必要, {rec}, 作, 用意',
       '必要, いりますか, 要り, 要る & アカウント, 会員登録, 登録, アプリ, ダウンロード, インストール, {dev} ~ アプリ, 専用, 特別, 要',
@@ -854,7 +916,13 @@ const ja: PublicWords = {
       'これは何, これなに, なにこれ, これ何, 何これ, これって何, ここは何, veilcoreとは, veilcoreって, veilcoreは何, 記録とは, 記録って何, 仕組み, どうやって使う, 使い方, 何ができ, 何のサイト, 何をするサイト, 何をしてくれ ~ 使, 方, サービス, 説明',
     ],
     [
+      'who',
+      '誰が運営, 運営会社, 運営者は誰, 誰が作っ, 運営しているのは誰, あなたは誰, あなたたちは誰 ~ 運営, 誰, 作, 会社, 者',
+      '詐欺, 怪しい, 怪しく, 信頼できる会社, 信用でき ~ 会社, 信用, 信頼, 怪',
+    ],
+    [
       'contact',
+      '人と話, 人に聞き, 担当者と話, 直接話 ~ 話, 聞, 担当者, 直接',
       '問い合わせ, 問合せ, 連絡先, 連絡したい, 電話番号, メールアドレス, 担当者と話 ~ 先, 話, 担当者, 連絡, 番号, 合, 問',
     ],
   ],
@@ -885,6 +953,7 @@ const ja: PublicWords = {
     'wrong.2': '一致し, 合わない',
     'wrong.3': '閉鎖, 倒産, 終了, 動かない, 開けない',
     'labs.1': 'ラボ, dna, ライセンス, 契約, 検査',
+    who: '誰が運営, 運営会社, 詐欺, 信頼, 信用, 怪し',
     contact: '助けて, 問い合わせ, 連絡, 誰が運営, 運営会社, 電話, サポート',
   },
   other:

@@ -7,8 +7,16 @@ import React from 'react';
 import { Button, Link, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { useI18n } from '../../i18n';
+import type { StringKey } from '../../i18n/en';
+import { ASK_WORDS, isAskWord, type AskWord } from '../../i18n/ask-words';
 import { color } from '../../config/tokens';
 import { PUBLIC_ANSWERS, type PublicResult } from '../../ask/public-answers';
+
+/** The site's words, and Ask's own few (i18n/ask-words.ts). */
+export const useAskWords = () => {
+  const { t, lang } = useI18n();
+  return { lang, t: (k: StringKey | AskWord): string => (isAskWord(k) ? ASK_WORDS[lang][k] : t(k)) };
+};
 
 export const answerLinkSx = { display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'inherit' } as const;
 
@@ -17,7 +25,7 @@ export const QuestionButtons: React.FC<{ ids: readonly string[]; onPick: (id: st
   ids,
   onPick,
 }) => {
-  const { t } = useI18n();
+  const { t } = useAskWords();
   return (
     <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
       {ids.map((id) => (
@@ -42,7 +50,7 @@ export const SiteAnswer: React.FC<{
   /** A link was followed: the sheet closes. */
   onClose: () => void;
 }> = ({ result, onPick, onClose }) => {
-  const { t } = useI18n();
+  const { t } = useAskWords();
   const answer = result.kind === 'answer' ? PUBLIC_ANSWERS[result.id] : undefined;
   return (
     <Stack

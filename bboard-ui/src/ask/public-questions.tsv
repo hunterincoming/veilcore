@@ -29,8 +29,8 @@ en	=check.2	is it on the blockchain
 en	?privacy	is my data on the blockchain
 en	=check.2	what blockchain do you use
 en	=wallet	is this crypto
-en	-	is this a scam
-en	-	is this legit
+en	=who	is this a scam
+en	=who	is this legit
 en	-	is this legal
 en	-	is cannabis legal
 en	-	is it legal to grow cannabis in new jersey
@@ -80,9 +80,9 @@ en	=check.3	can records be faked
 en	-	can i trust this
 en	=check.2	what does dated mean
 en	=check.2	what does record dated mean
-en	-	who made this
-en	-	who are you
-en	-	who runs veilcore
+en	=who	who made this
+en	=who	who are you
+en	=who	who runs veilcore
 en	-	where are you based
 en	=start.2	does it work on iphone
 en	=start.2	do i need a computer
@@ -177,7 +177,7 @@ de	-	Wurde das geprüft?
 de	=audit	Wurde der Code auditiert?
 de	-	Ist das von einem Anwalt geprüft?
 de	-	Ist VeilCore geprüft?
-de	-	Wurde die Sicherheit geprüft?
+de	=audit	Wurde die Sicherheit geprüft?
 de	=start.3	wie viel kostet das
 de	=start.3	was kostet das
 de	=start.3	wieviel
@@ -204,7 +204,7 @@ de	=start.1	was ist dass
 de	=start.1	wie funktionirt das
 de	-	Wo kann ich Samen kaufen?
 de	-	Verkauft ihr Samen?
-de	-	Wer seid ihr?
+de	=who	Wer seid ihr?
 de	-	Wie lange dauert das?
 de	-	Kann ich einen Datensatz löschen?
 de	=backup.5	Mein Datensatz ist weg
@@ -249,7 +249,7 @@ es	-	¿Venden semillas?
 es	-	¿Puedo comprar semillas aquí?
 es	-	¿Dónde guardo mis semillas?
 es	-	¿Cómo borro mi registro?
-es	-	¿Quiénes son ustedes?
+es	=who	¿Quiénes son ustedes?
 es	=start.2	¿Necesito una cuenta?
 es	=check.3	¿Demuestra que lo crié yo?
 es	-	hola
@@ -287,7 +287,7 @@ fr	=check.1	comment verifier
 fr	=check.3	Cet enregistrement est-il vrai ?
 fr	=copied	Quelqu'un peut-il voler ma variété ?
 fr	-	Où êtes-vous ?
-fr	-	Qui êtes-vous ?
+fr	=who	Qui êtes-vous ?
 fr	-	Comment supprimer mon enregistrement ?
 fr	-	j'ai besoin d'aide
 fr	=start.2	Faut-il un compte ?
@@ -332,8 +332,8 @@ ja	-	種を買えますか
 ja	-	種子を買いたい
 ja	-	種子を買えますか
 ja	-	天気は見えますか
-ja	-	誰が運営していますか
-ja	-	運営会社はどこですか
+ja	=who	誰が運営していますか
+ja	=who	運営会社はどこですか
 ja	=wrong.3	会社が倒産したら
 ja	-	助けて
 ja	-	こんにちは

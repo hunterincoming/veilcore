@@ -49,6 +49,7 @@ import { HANDOFF_STATE_KEY, type AskDraft, type DraftKind } from '../../ask/hand
 import { dealStateHere, dueCalendar, dueItems, type DueItem } from '../../ask/due';
 import { useDealsReadHere } from '../../veilcore/deal-client';
 import { searchRecords } from '../../ask/search';
+import { inApp, isQuestion } from '../../ask/in-app';
 import { publicAnswer, type PublicResult } from '../../ask/public-answers';
 import { today } from '../flow/log-flow-state';
 import type { EngineState } from './useAskEngine';
@@ -72,8 +73,9 @@ type Turn = {
   readonly result: AskResult;
   /** "Do it for me": the plan read from the text, or why not. */
   readonly job?: PlanResult;
-  /** Nothing about records fitted: what the site's own questions and answers have (ask/public-answers.ts). */
+  /** The site's own answer, or its questions to tap (ask/in-app.ts). */
   readonly site?: PublicResult;
+  readonly siteOnly?: boolean;
 };
 
 // The conversation, for as long as this page is open. Never written anywhere.
@@ -164,11 +166,15 @@ export default function AskSheet({
     end.current?.scrollIntoView({ block: 'nearest' });
   }, [turns.length]);
 
+  /** "Do it for me" gets jobs ready, and a question is no job: it is answered as with the switch off. */
+  const answeredInstead = (typed: string) =>
+    typed !== hintText?.trim() && isQuestion(typed) && publicAnswer(typed).kind === 'answer';
+
   const ask = async () => {
     const typed = text.trim().slice(0, ASK_MAX_CHARS);
     if (!typed) return;
     setText('');
-    if (doIt) {
+    if (doIt && !answeredInstead(typed)) {
       // Shortcuts plans: deterministic, from this text and the records in this browser.
       const fromHint = hintText !== undefined && typed === hintText.trim();
       setHintText(undefined);
@@ -179,12 +185,8 @@ export default function AskSheet({
       });
       return;
     }
-    const result = await engine.engine.interpret(typed, ctx);
-    // Record actions first. Only when none fits, or it would ask which word to explain, the same
-    // answers as on the public pages ("what does it cost?").
-    const unanswered = result.type === 'miss' || (result.type === 'explain' && !result.topic);
-    const site = unanswered ? publicAnswer(typed) : undefined;
-    add({ text: typed, result, ...(site && site.kind !== 'none' ? { site } : {}) });
+    // A question is answered, never turned into a new record (ask/in-app.ts).
+    add({ text: typed, ...inApp(typed, await engine.engine.interpret(typed, ctx)) });
   };
 
   const chips = (actions: readonly AskAction[]) => (
@@ -382,8 +384,8 @@ export default function AskSheet({
                   />
                 ) : (
                   <>
-                    {/* An outright answer stands alone; our questions to tap follow what Ask can do. */}
-                    {turn.site?.kind !== 'answer' && (
+                    {/* An answer, or questions offered to a question, stand alone (ask/in-app.ts). */}
+                    {!turn.siteOnly && (
                       <Answer result={turn.result} records={records} onClose={onClose} chips={chips} />
                     )}
                     {turn.site && <SiteTurn result={turn.site} onClose={onClose} />}

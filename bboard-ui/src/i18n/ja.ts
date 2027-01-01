@@ -38,16 +38,6 @@ export const ja: Strings = {
   'footer.help': 'ヘルプ',
   'm.ask.button': 'VeilCoreに聞く',
   'm.ask.title': 'VeilCoreに聞く',
-  'm.ask.lede': '答えはこのサイトのページにあるものです。ここに入力しても何も送信されません。',
-  'm.ask.label': '質問',
-  'm.ask.go': '実行',
-  'm.ask.close': '閉じる',
-  'm.ask.none':
-    'その質問への答えはありません。ヘルプをご覧いただくか、メールでお問い合わせください。宛先はヘルプにあります。',
-  'm.ask.maybe': '次のどれかでしょうか？',
-  'm.ask.audit': 'VeilCoreの外部の人がセキュリティを確認しましたか？',
-  'm.ask.help': 'ヘルプを開く →',
-  'm.ask.yours': 'あなたの記録について聞く →',
   'm.help.title': 'ヘルプ',
   'm.help.lede':
     '記録の作成、保管、提示、確認についての短い答えです。どれも、このサイトが現在行っていることを述べています。',
