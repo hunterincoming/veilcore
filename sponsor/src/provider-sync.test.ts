@@ -97,7 +97,7 @@ describe('a wallet sync on a small allowance', { timeout: 120_000 }, () => {
     await wallet.stop(); // saves, as on SIGTERM
     await provider.close();
 
-    provider = await startProvider({ ...KEYS, perMinute: 100_000, maxSockets: 10, dust });
+    provider = await startProvider({ ...KEYS, perMinute: 100_000, maxSockets: 10, port: provider.port, dust });
     wallet = await open(provider);
     await until(() => applied(wallet!) === dust[149].id, 60_000);
     expect(provider.stats.dustFrom[0]).toBe(reached - 1);

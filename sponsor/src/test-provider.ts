@@ -118,6 +118,8 @@ export type ProviderConfig = {
   readonly nodeKey: string;
   readonly perMinute: number;
   readonly maxSockets: number;
+  /** The port to listen on again (default: any free one). Host and port are who an indexer is. */
+  readonly port?: number;
   /** A paid plan's indexer: pushed events at most this fast, and not counted as requests. Unset: Free. */
   readonly eventsPerSecond?: number;
   readonly eventsPerDay?: number;
@@ -345,7 +347,7 @@ export const startProvider = async (cfg: ProviderConfig): Promise<Provider> => {
       else indexerSocket(ws);
     });
   });
-  await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => http.listen(cfg.port ?? 0, '127.0.0.1', resolve));
   const { port } = http.address() as AddressInfo;
   const host = (key: string) => `${key}.midnight-test.provider.localhost:${port}`;
   const indexer = `http://${host(cfg.indexerKey)}/api/v4/graphql`;
