@@ -524,8 +524,9 @@ Only when 10 to 14 all pass on preprod, with the exact build, go on.
 - Step 16, the check: `RESULT: PASS`, 29 of 29 keys matching `docs/fingerprints-v2.md` in V4,
   "one key, not yet handed to the committee", authority counters 24 and 5.
 - Step 17, the pin: its own PR. Pinned once Hunter merges it.
-- Step 18 (the handover): not done yet. It waits for both founders' written approval of the
-  spare in two parts (decision 2), the 14-day notice, and the rehearsals.
+- Step 18 (the handover): not done yet. Both founders approved the spare in two parts
+  (decision 2) on 1 January 2027. It waits for the 14-day notice (16 January 2027) and the
+  rehearsals.
 
 15. **Deploy v2 to mainnet.** Put the **mainnet** Blockfrost id in (section B), have the DUST
     address your wallet app shows ready to paste, then:

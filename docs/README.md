@@ -70,7 +70,7 @@ VeilCore, and how: [agent-team.md](agent-team.md).
 | [maintenance-policy.md](maintenance-policy.md) | Who holds the main contract's maintenance key, and when it may be used |
 | [maintenance-committee.md](maintenance-committee.md) | The plan to move that key to three keys with two needed: one with each founder and a spare in two parts |
 | [committee-wording.md](committee-wording.md) | Who can change the contract: the words to use after the handover, and what must not be claimed |
-| [notices/contract-v2-handover.md](notices/contract-v2-handover.md) | The 14-day notice of version 2's handover, ready to post (not published yet) |
+| [notices/contract-v2-handover.md](notices/contract-v2-handover.md) | The 14-day notice of version 2's handover, published 1 January 2027 (the change is not made yet) |
 | [notices/template-key-replacement.md](notices/template-key-replacement.md) | Template for the notice if a key or the spare ever has to be replaced |
 | [key-checks.md](key-checks.md) | The yearly check of the keys, each January: the dated record |
 | [runbooks/deploy-v2.md](runbooks/deploy-v2.md) | Runbook: how contract version 2 was deployed (team only) |
