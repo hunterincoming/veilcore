@@ -39,14 +39,18 @@ const UNSHIELDED = `subscription VEILCORE_UNSHIELDED($address: UnshieldedAddress
   }
 }`;
 
-/** An address's transactions from number `from` on, as the wallet asks for them: the numbers that came, up to the indexer's own "highest" one. */
+/**
+ * An address's transactions from number `from` on, as the wallet asks for them: the numbers that
+ * came, until one after `from`. The indexer says its "highest" number first and then sends the
+ * transactions, so only a highest that is not above `from` ends it: nothing later will come.
+ */
 export const readUnshielded = async (url: string, address: string, from: number, timeoutMs: number): Promise<{ readonly ids: number[]; readonly highest?: number }> => {
   type Item = { transaction?: { id?: number }; highestTransactionId?: number };
   const got = await subscribe<Item>(url, UNSHIELDED, { address, transactionId: from }, timeoutMs, (data, all) => {
     const x = data?.unshieldedTransactions as Item | undefined;
     if (!x) throw new NoAnswer('it refused the question');
     all.push(x);
-    return x.highestTransactionId !== undefined || (x.transaction?.id ?? 0) > from;
+    return (x.highestTransactionId ?? Infinity) <= from || (x.transaction?.id ?? 0) > from;
   });
   return { ids: got.flatMap((x) => (x.transaction?.id === undefined ? [] : [x.transaction.id])), highest: got.find((x) => x.highestTransactionId !== undefined)?.highestTransactionId };
 };
