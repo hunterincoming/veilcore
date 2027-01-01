@@ -58,8 +58,9 @@ const linkSx = {
   alignItems: 'center',
   minHeight: 44,
   px: 0.25,
-  fontSize: 15,
-  fontWeight: 600,
+  // On a laptop the size the public pages draw them at (site.css), so Ask's word has room everywhere.
+  fontSize: { xs: 15, md: 14 },
+  fontWeight: { xs: 600, md: 500 },
   color: color.text,
   textDecoration: 'none',
   '&:hover': { textDecoration: 'underline', backgroundColor: 'transparent' },
@@ -78,7 +79,7 @@ const SectionLink: React.FC<{ to: string; sx?: object; children: React.ReactNode
 // The gold button: the night on it (5.1:1), never the page's text colour, which is light on the
 // night (3.3:1 on gold).
 const ctaSx = {
-  px: 1.5,
+  px: { xs: 1.5, md: 1.25 },
   borderRadius: '8px',
   background: color.accent,
   color: color.onAccent,

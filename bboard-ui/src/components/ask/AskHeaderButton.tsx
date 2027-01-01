@@ -24,7 +24,9 @@ export const ASK_WORD_ROOM: Readonly<Record<Lang, number>> = { en: 77, de: 101, 
 export const askPlaceSx = (lang: Lang) =>
   ({
     display: 'flex',
-    flex: '1 1 44px',
+    // French fills the line with its links on a first visit and breaks it either way: with the
+    // word's room kept, they go to the second line together and Ask keeps its word.
+    flex: lang === 'fr' ? { xs: '1 1 44px', lg: `1 1 ${ASK_WORD_ROOM.fr}px` } : '1 1 44px',
     minWidth: 44,
     // A little over, so rounding never leaves a place with room for the word just under it.
     maxWidth: ASK_WORD_ROOM[lang] + 2,

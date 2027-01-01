@@ -25,7 +25,7 @@ export type PublicLink = { readonly label: StringKey; readonly to?: string; read
 export type PublicAnswer = {
   readonly q: StringKey | AskWord;
   /** One paragraph each. */
-  readonly a: readonly StringKey[];
+  readonly a: readonly (StringKey | AskWord)[];
   readonly links: readonly PublicLink[];
 };
 
@@ -61,6 +61,8 @@ export const PUBLIC_ANSWERS: Readonly<Record<string, PublicAnswer>> = {
       { label: 'm.faq.4link1', to: '/privacy' },
     ],
   },
+  // The one answer written for Ask: the site had none (shared with no page; docs/ask-veilcore.md, Batches).
+  cutting: { q: 'm.ask.cutting', a: ['m.ask.cuttingA'], links: [] },
   // The site's own line on audits (LiveWhere.tsx): none yet, said plainly.
   audit: { q: 'm.ask.audit', a: ['m.stat3.s'], links: [{ label: 'm.stat3.link', href: REVIEWS_URL }] },
   who: {

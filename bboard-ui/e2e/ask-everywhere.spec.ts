@@ -313,6 +313,36 @@ test('in the app, in every language: a question never opens a new record, a requ
   expectNoErrors(errors);
 });
 
+test('in the app, in every language: a button’s own words, typed, do what the button does', async ({ page }) => {
+  test.setTimeout(200_000);
+  await isolate(page);
+  for (const lang of LANGS) {
+    await page.goto(`/records?lang=${lang}`);
+    await page.locator('[data-ask-open]').click();
+    const sheet = page.locator('[data-ask-sheet]');
+    const cards = sheet.locator('[data-ask-turn]');
+    const does = () =>
+      cards
+        .last()
+        .evaluate(
+          (el) =>
+            `${el.getAttribute('data-ask-turn')} ${el.querySelector('[data-ask-draft]')?.getAttribute('data-ask-draft') ?? el.querySelector('[data-ask-card="go"]')?.textContent ?? ''}`,
+        );
+    for (const action of ['record', 'clones', 'offspring', 'cross', 'due', 'explain', 'search']) {
+      const chip = sheet.locator(`[data-ask-chip="${action}"]`).first();
+      const label = (await chip.textContent())!;
+      await chip.click();
+      const pressed = await does();
+      const before = await cards.count();
+      await sheet.locator('[data-ask-input]').fill(label);
+      await sheet.locator('[data-ask-input]').press('Enter');
+      if (before < 20) await expect(cards, `${lang} ${label}`).toHaveCount(before + 1);
+      await expect(cards.last(), `${lang} ${label}`).toContainText(label);
+      expect(await does(), `${lang} ${label}`).toBe(pressed);
+    }
+  }
+});
+
 test('in the app: record actions first; a general question gets the site’s own answer', async ({ page }) => {
   const errors = watch(page);
   await isolate(page);

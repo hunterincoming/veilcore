@@ -81,6 +81,7 @@ const en: PublicWords = {
     ],
     [
       'wrong.1',
+      'why & {rec} & waiting, not dated, no date, undated, still waiting, says waiting, pending ~ say, says, still, not, dated, yet, isn, isnt, have, doesn, doesnt',
       'next batch, stuck, waiting, pending & {rec}, batch ~ for, long, time, says, said, still, why, next, from',
     ],
     [
@@ -160,6 +161,10 @@ const en: PublicWords = {
       'leave out, not include, not write, not put, not type, keep out ~ what, my, {rec}, in, personal, details',
     ],
     [
+      'cutting',
+      'each, every, own, one, separate, single & cutting, cuttings, clone, clones & {rec} ~ need, needs, for, when, cut, cutting, per, all, the, have, must',
+    ],
+    [
       'make.1',
       'record, log, put in, put, add, register a, work for, works for, work with, works with, use it for, use this for, do it for, do this for & {kinds} ~ in, too, only, just, a, or, not',
       'kind, kinds, type, types, sort & {rec} ~ pick, choose, make, different, need, right',
@@ -203,7 +208,7 @@ const en: PublicWords = {
     wallet: 'crypto, wallet, bitcoin, coins, token, tokens, nft',
     audit:
       'audit, verified by, checked by, reviewed, tested, is veilcore verified, been verified, trust, code safe, hacked',
-    'backup.1': 'backup',
+    'backup.1': 'backup, back up',
     'backup.2': 'password, backup, key, where is my key',
     'backup.3': 'backup',
     'backup.4': 'restore, recover, get back, get it back, new phone, transfer, lost phone, deleted my record',
@@ -211,6 +216,7 @@ const en: PublicWords = {
     'show.1': 'share, show someone, send a record, transfer, give my record, print, certificate, buyer',
     'show.2': 'document, permit, file',
     'show.3': 'prove one, prove a fact, one number, without showing',
+    cutting: 'each cutting, every cutting, each clone, every clone, own record, its own record',
     'make.1': 'dog, horse, plant, animal, seeds, farm, plants, animals',
     'make.2': 'write, change a record, edit a record, fill in, fake name, mistake, edit, personal',
     'make.3': 'dated, how long, when will, still waiting',
@@ -293,6 +299,7 @@ const de: PublicWords = {
     ],
     [
       'wrong.1',
+      'warum, wieso & {rec} & nicht datiert, kein datum, wartet, noch kein datum ~ noch, nicht, steht, immer, warte',
       'nachsten stapel, wartet, hangt, steht noch & {rec}, stapel ~ lange, seit, langem, immer, noch, warum, nachsten, steht',
     ],
     [
@@ -361,6 +368,10 @@ const de: PublicWords = {
     ['make.3', 'wann, weiss, wie lange, erkenne & datiert ~ {rec}, ob, dass, bis, dauert, woran, lange'],
     ['make.2', 'weglassen, lasse ich weg, nicht eintragen, nicht angeben, nicht hineinschreiben ~ lasse, weg'],
     [
+      'cutting',
+      'jeder, jeden, jede, jedes, eigenen, einzelnen & steckling, stecklinge, klon, klone, stecklingen & {rec} ~ brauche, braucht, fur, eigenen, muss, extra',
+    ],
+    [
       'make.1',
       'erfassen, eintragen, funktioniert, geht, anlegen, nutzen & {kinds} ~ auch, fur, bei, mit, {rec}, meinen',
       'art, arten, typ & {rec} ~ wahle, gibt, brauche, passt, von, richtige',
@@ -409,6 +420,7 @@ const de: PublicWords = {
     'show.1': 'teilen, zeigen, ubertragen, weitergeben, drucken, zertifikat, kaufer',
     'show.2': 'dokument, genehmigung, datei',
     'show.3': 'ohne zu zeigen, tatsache, nur eine zahl',
+    cutting: 'jeden steckling, jeder steckling, eigenen datensatz',
     'make.1': 'hund, pferd, pflanze, tier, samen',
     'make.2': 'eintragen, schreiben, fehler, andern, personlich',
     'make.3': 'datiert, wie lange, wann',
@@ -474,6 +486,7 @@ const es: PublicWords = {
     ['wrong.2', 'no coincide, no coinciden, no corresponde ~ archivo, documento, no, dice, comprobacion'],
     [
       'wrong.1',
+      'por que & {rec} & no tiene fecha, sin fecha, esperando, no esta fechado, en espera ~ dice, sigue, todavia, aun, no, tiene, fecha, esta',
       'esperando, espera, sin fecha & {rec}, lote ~ lleva, mucho, tiempo, proximo, meses, dias, desde',
       'proximo lote, esperando, tarda, atascado, pendiente & {rec}, lote ~ proximo, mucho, tiempo, sigue, todavia, hace, dice',
     ],
@@ -546,6 +559,10 @@ const es: PublicWords = {
     ],
     ['make.2', 'dejar fuera, dejo fuera, no incluir, no escribir, no poner, omitir ~ debo, dejar, deberia, no'],
     [
+      'cutting',
+      'cada, propio, todos, uno por & esqueje, esquejes, clon, clones & {rec}, registrar ~ necesita, hay, que, tengo, tiene, propio, su, para',
+    ],
+    [
       'make.1',
       'registrar, funciona, sirve, sirve para, usar & {kinds} ~ para, con, tambien, usarlo',
       'tipo, tipos, clase & {rec} ~ elijo, elegir, hay, necesito',
@@ -594,6 +611,7 @@ const es: PublicWords = {
     'show.1': 'compartir, mostrar, transferir, imprimir, certificado, comprador',
     'show.2': 'documento, permiso, archivo',
     'show.3': 'sin mostrar, un dato, un solo numero',
+    cutting: 'cada esqueje, cada clon',
     'make.1': 'perro, caballo, planta, animal, semillas',
     'make.2': 'escribir, error, editar, corregir, personal',
     'make.3': 'fechado, cuanto tarda, cuando',
@@ -659,6 +677,7 @@ const fr: PublicWords = {
     ['wrong.2', 'ne correspond pas, correspond pas, ne correspondent pas ~ fichier, document, ne, pourquoi, dit'],
     [
       'wrong.1',
+      'pourquoi & {rec} & pas de date, en attente, pas date, pas encore date, attend ~ n, pas, encore, toujours, est, dit',
       'prochain lot, attend, bloque, en attente & {rec}, lot ~ prochain, longtemps, depuis, toujours, attente, encore',
     ],
     [
@@ -724,6 +743,10 @@ const fr: PublicWords = {
     ['make.3', 'quand, savoir, sais & date, datee ~ {rec}, sera, est, il, combien, temps'],
     ['make.2', 'laisser de cote, ne pas mettre, ne pas ecrire, ne pas inclure, omettre ~ ne, pas, laisser'],
     [
+      'cutting',
+      'chaque, propre, toutes, une par & bouture, boutures, clone, clones & {rec}, enregistrer ~ faut, il, besoin, pour, doit, avoir, son',
+    ],
+    [
       'make.1',
       'enregistrer, marche, marche avec, marche pour, marche sur, fonctionne, utiliser & {kinds} ~ est, avec, pour, aussi, sur, les',
       'type, types, sorte & {rec} ~ choisir, choisis, y, il',
@@ -772,6 +795,7 @@ const fr: PublicWords = {
     'show.1': 'partager, montrer, transferer, imprimer, certificat, acheteur',
     'show.2': 'document, permis, fichier',
     'show.3': 'sans montrer, un seul fait, un seul chiffre',
+    cutting: 'chaque bouture, chaque clone',
     'make.1': 'chien, cheval, chevaux, plante, animal, graines',
     'make.2': 'ecrire, erreur, modifier, corriger, personnel',
     'make.3': 'date, combien de temps, quand',
@@ -845,7 +869,11 @@ const ja: PublicWords = {
       '消え, なくな, 見つから, 無くな, どこ, 見当たら, 失 & {rec} ~ {dev}, 見, 全',
     ],
     ['wrong.2', '一致しない, 一致しま, 一致せ, 合わない, 合いま ~ {data}, 書類, 確認, 表示'],
-    ['wrong.1', '次のバッチ, 待ち, 待って, 待た, まだ, 止ま & {rec}, バッチ, 日付 ~ 次, 長, 間, ずっと, 付, 待'],
+    [
+      'wrong.1',
+      'なぜ, どうして & {rec} & 待ち, 日付がな, 日付が付か, 待って ~ 日付, 付, 待',
+      '次のバッチ, 待ち, 待って, 待た, まだ, 止ま & {rec}, バッチ, 日付 ~ 次, 長, 間, ずっと, 付, 待',
+    ],
     ['show.3', '証明, 見せ & だけ, 一つ, ひとつ, 1つ & 事実, 数値, 数字, 結果, 残り ~ {rec}, 他, 示, 以外'],
     [
       'dispute',
@@ -901,6 +929,7 @@ const ja: PublicWords = {
     ['wallet', 'ウォレット, 暗号資産, 仮想通貨, nft, 財布 ~ 必要, 買, 持, 要, 使'],
     ['make.3', '日付 & いつ, どうすれば分か, 分かり, わかり, 確認 & {rec}, 付 ~ 付, 分'],
     ['make.2', '入力しないほうが, 書かないほうが, 入力してはいけない, 書いてはいけない ~ 入力, 書, 記入'],
+    ['cutting', 'ごと, 1本ずつ, 一本ずつ, それぞれ, 全部 & 挿し木, 挿し穂, クローン & {rec} ~ 必要, 要, 本'],
     ['make.1', '記録でき, 記録する, 使え, 登録でき, 対応 & {kinds} ~ 記録, 登録, 使', '種類 & {rec} ~ 選, どの'],
     [
       'start.2',
@@ -946,6 +975,7 @@ const ja: PublicWords = {
     'show.1': '見せ, 共有, 譲渡, 印刷, 買い手',
     'show.2': '書類, 許可証',
     'show.3': 'だけ見せ, 一つだけ, 見せずに, 事実',
+    cutting: '挿し木ごと, クローンごと',
     'make.1': '犬, 馬, 植物, 動物, 種子',
     'make.2': '入力, 書く, 間違, 修正, 訂正',
     'make.3': '日付, どのくらい, いつ',

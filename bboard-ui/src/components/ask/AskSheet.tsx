@@ -49,7 +49,7 @@ import { HANDOFF_STATE_KEY, type AskDraft, type DraftKind } from '../../ask/hand
 import { dealStateHere, dueCalendar, dueItems, type DueItem } from '../../ask/due';
 import { useDealsReadHere } from '../../veilcore/deal-client';
 import { searchRecords } from '../../ask/search';
-import { inApp, isQuestion } from '../../ask/in-app';
+import { inApp, isQuestion, typedButton } from '../../ask/in-app';
 import { publicAnswer, type PublicResult } from '../../ask/public-answers';
 import { today } from '../flow/log-flow-state';
 import type { EngineState } from './useAskEngine';
@@ -183,6 +183,11 @@ export default function AskSheet({
         result: { type: 'miss', closest: [] },
         job: planJob(typed, { records, animals: ANIMAL_RECORDS_ENABLED, lang: tr.lang }, { fromHint }),
       });
+      return;
+    }
+    const button = typedButton(typed, (a) => t(`app.ask.chip.${a}` as AppKey));
+    if (button) {
+      add({ text: typed, result: chipResult(button, ctx) });
       return;
     }
     // A question is answered, never turned into a new record (ask/in-app.ts).

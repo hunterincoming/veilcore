@@ -114,7 +114,9 @@ describe('Ask on the public pages', () => {
       expect(a.a.length, id).toBeGreaterThan(0);
       for (const k of [a.q, ...a.a, ...a.links.map((l) => l.label)])
         for (const { lang, strings } of LANGS) expect(strings[k] ?? '', `${lang} ${k}`).not.toBe('');
-      for (const k of a.a) expect(k, id).toMatch(/^m\.(help|faq|trust|stat3|foot\.about|pp\.who)\b/);
+      // One was written for Ask; every other is a page's.
+      if (id !== 'cutting')
+        for (const k of a.a) expect(k, id).toMatch(/^m\.(help|faq|trust|stat3|foot\.about|pp\.who)\b/);
       for (const l of a.links) expect(l.to ?? l.href, id).toMatch(/^(\/|https:\/\/github\.com\/hunterincoming\/)/);
     }
   });
@@ -133,7 +135,7 @@ describe('Ask on the public pages', () => {
 
   it('nothing it says calls a record ownership', () => {
     for (const a of Object.values(PUBLIC_ANSWERS))
-      for (const k of a.a) expect(en[k], k).not.toMatch(/\b(proves? you own|ownership)\b/i);
+      for (const k of a.a) expect(EN[k], k).not.toMatch(/\b(proves? you own|ownership)\b/i);
   });
 
   it('every listed word is written the way typed text is read', () => {

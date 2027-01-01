@@ -16,6 +16,9 @@ const en = {
   'm.ask.help': 'Open Help →',
   'm.ask.yours': 'Ask about your own records →',
   'm.ask.who': 'Who runs VeilCore, and how can I check it?',
+  'm.ask.cutting': 'Does every cutting need its own record?',
+  'm.ask.cuttingA':
+    'No. A grow batch is one record for all of them. To follow each cutting on its own, “Cut clones” makes one record per cutting, all in one go, each naming its mother.',
 } as const;
 
 export type AskWord = keyof typeof en;
@@ -34,6 +37,9 @@ export const ASK_WORDS: Readonly<Record<Lang, Readonly<Record<AskWord, string>>>
     'm.ask.help': 'ヘルプを開く →',
     'm.ask.yours': 'あなたの記録について聞く →',
     'm.ask.who': 'VeilCoreは誰が運営していて、どう確かめられますか？',
+    'm.ask.cutting': '挿し穂ごとに記録が必要ですか？',
+    'm.ask.cuttingA':
+      'いいえ。栽培バッチなら、全体で1つの記録です。1本ずつ追いたい場合は、「クローンを取る」で1本につき1つの記録をまとめて作れます。それぞれに母株が記されます。',
   },
   es: {
     'm.ask.lede': 'Las respuestas salen de las páginas de este sitio. Lo que escribe se queda en este dispositivo.',
@@ -46,6 +52,9 @@ export const ASK_WORDS: Readonly<Record<Lang, Readonly<Record<AskWord, string>>>
     'm.ask.help': 'Abrir Ayuda →',
     'm.ask.yours': 'Preguntar sobre sus propios registros →',
     'm.ask.who': '¿Quién está detrás de VeilCore y cómo puedo comprobarlo?',
+    'm.ask.cutting': '¿Cada esqueje necesita su propio registro?',
+    'm.ask.cuttingA':
+      'No. Un lote de cultivo es un solo registro para todos. Para seguir cada esqueje por separado, «Cortar esquejes» crea de una vez un registro por esqueje, y cada uno nombra a su madre.',
   },
   de: {
     'm.ask.lede': 'Die Antworten stammen von den Seiten dieser Website. Was Sie eintippen, bleibt auf diesem Gerät.',
@@ -59,6 +68,9 @@ export const ASK_WORDS: Readonly<Record<Lang, Readonly<Record<AskWord, string>>>
     'm.ask.help': 'Hilfe öffnen →',
     'm.ask.yours': 'Zu Ihren eigenen Datensätzen fragen →',
     'm.ask.who': 'Wer betreibt VeilCore, und wie kann ich das prüfen?',
+    'm.ask.cutting': 'Braucht jeder Steckling einen eigenen Datensatz?',
+    'm.ask.cuttingA':
+      'Nein. Eine Anbaucharge ist ein Datensatz für alle. Wenn Sie jeden Steckling einzeln verfolgen möchten, legt „Stecklinge schneiden“ in einem Zug einen Datensatz pro Steckling an, und jeder nennt seine Mutterpflanze.',
   },
   fr: {
     'm.ask.lede': 'Les réponses viennent des pages de ce site. Ce que vous tapez reste sur cet appareil.',
@@ -71,6 +83,9 @@ export const ASK_WORDS: Readonly<Record<Lang, Readonly<Record<AskWord, string>>>
     'm.ask.help': 'Ouvrir l’Aide →',
     'm.ask.yours': 'Demander au sujet de vos propres enregistrements →',
     'm.ask.who': 'Qui gère VeilCore, et comment le vérifier ?',
+    'm.ask.cutting': 'Chaque bouture a-t-elle besoin de son propre enregistrement ?',
+    'm.ask.cuttingA':
+      'Non. Un lot de culture est un seul enregistrement pour toutes. Pour suivre chaque bouture séparément, « Couper des boutures » crée en une fois un enregistrement par bouture, et chacun nomme sa plante mère.',
   },
 };
 
