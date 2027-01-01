@@ -290,7 +290,8 @@ table, which must stay as it is.
    `VEILCORE_MIDNIGHT_MAINNET_NODE_URL` and `VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL`, run
    `read -s NAME`, paste the address, press Enter, then `export NAME` (all four, `https://` and
    `wss://`). With those set the tools do not use Blockfrost. A key the provider wants in the
-   address: `read -s VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY`, typed as `name=value`. Preprod is
+   address: `read -s VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY`, typed as `name=value`. A key that is
+   part of the host name is simply pasted inside each address, at the `read -s`. Preprod is
    the same with `PREPROD` in the names. Every setting is listed at the top of
    `scripts/v2/midnight-endpoints.mjs`.
 5. Optional, saves a paste later: `export VEILCORE_EXPECTED_DUST_ADDRESS=mn_dust1…` with your

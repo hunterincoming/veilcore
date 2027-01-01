@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { existsSync } from "node:fs";
+import type { Server } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket } from "ws";
@@ -12,6 +13,8 @@ import {
   assertNotForbidden,
   assertNotMaintenanceKey,
   ConfigError,
+  endpointLogSecrets,
+  endpointsFromSettings,
   loadConfig,
 } from "./config.js";
 import { claimsCircuitsPaid, paysForAgreements } from "./policy.js";
@@ -38,7 +41,7 @@ import { loadVeilcore, MidnightAnchorChain } from "./chain.js";
 import { fromSerialized, stateEraOf } from "./contract-state.js";
 import { forkLogFields, readFork, type Era, type ForkReading } from "./fork.js";
 import { protocolVersionToLedger } from "@midnight-ntwrk/midnight-js-protocol";
-import { log, scrubOutput, scrubber } from "./log.js";
+import { log, scrubCrashes, scrubOutput, scrubber } from "./log.js";
 import { installWsDiagnostics, midnightJsWebSocket, setWsCompression } from "./ws-diagnostics.js";
 import { changeoverProblems, checkMainnetEndpoints, contractReader, endpointsStatus, startupEndpointCheck } from "./endpoint-check.js";
 import { MAINNET_AUTHORITY_WATCH, MAINNET_CLAIMS_PINS, MAINNET_KEY_CHANGEOVERS, MAINNET_MIN_HEIGHT, MAINNET_VEILCORE_PINS } from "./mainnet-pins.js";
@@ -46,6 +49,8 @@ import { AuthorityWatch, indexerAuthorityReader, isSavedAuthorityAlert, type Sav
 import { chainTick } from "./chain-tick.js";
 import { messageOf } from "./error-chain.js";
 import { buildInfo } from "./build-info.js";
+import { claimStateDir } from "./instance-role.js";
+import { startSyncOnly } from "./sync-only.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -68,13 +73,27 @@ const isAttempt = (v: unknown): v is Attempt =>
   typeof (v as Attempt).batchId === "string" &&
   typeof (v as Attempt).txId === "string";
 
+/** Stop cleanly when the platform asks: the wallet saves its progress first. */
+const stopOnSignal = (server: Server, wallet: FacadeWallet): void => {
+  const stop = async () => {
+    log("info", "stopping");
+    server.close();
+    await wallet.stop().catch(() => undefined);
+    process.exit(0);
+  };
+  process.on("SIGTERM", () => void stop());
+  process.on("SIGINT", () => void stop());
+};
+
 const main = async (): Promise<void> => {
   if (!("WebSocket" in globalThis))
     (globalThis as { WebSocket?: unknown }).WebSocket = WebSocket;
+  // Before anything can print an endpoint URL: they carry the provider's key, in the query or in
+  // the host name. The same values as cfg.logSecrets, taken before a refused setting can stop us.
+  scrubOutput(endpointLogSecrets(process.env));
+  scrubCrashes();
   const cfg = loadConfig(process.env);
   const startedAt = Date.now();
-  // Before anything can print an endpoint URL: they carry the Blockfrost project id.
-  scrubOutput(cfg.logSecrets);
   // VEILCORE_MIDNIGHT_WS_COMPRESSION, when set; otherwise plain to Blockfrost only, as before.
   setWsCompression(cfg.indexerWsCompression);
   // Log why an indexer socket closed (code, reason, which wallet), which the wallet SDK drops:
@@ -83,6 +102,12 @@ const main = async (): Promise<void> => {
   // Which build this is (package versions, commit or deployment): build-info.ts.
   log("info", "sponsor build", buildInfo(process.env));
   const now = () => Date.now();
+  // One paying sponsor per wallet: what this STATE_DIR is for (instance-role.ts).
+  const claimed = claimStateDir(cfg);
+  if (claimed.code)
+    log("info", "SPONSOR_SYNC_ONLY: this sponsor only syncs its wallet. It never pays, sends, seals or dates anything", {
+      toTakeOverLater: `stop the other sponsor first, then remove SPONSOR_SYNC_ONLY and set SPONSOR_TAKE_OVER=${claimed.code}`,
+    });
 
   // Which side of Midnight's Ledger 9 fork the network is on (fork.ts): the protocol version
   // the indexer reports, and the ledger that wrote the contract's state.
@@ -160,6 +185,8 @@ const main = async (): Promise<void> => {
     proofServer: cfg.proofServer,
     stateDir: cfg.stateDir,
     chainEra,
+    ...(cfg.syncOnly ? { syncOnly: true } : {}),
+    ...(cfg.carryProgress ? { carryProgress: true } : {}),
   });
   let fork: ForkReading = readFork(first.protocolVersion, wallet.forksV9, first.stateEra);
   log(fork.agree ? "info" : "error", "fork check", forkLogFields(fork));
@@ -190,6 +217,16 @@ const main = async (): Promise<void> => {
 
   await wallet.start();
   log("info", "wallet started; syncing (the first sync can take a long time)");
+
+  // SPONSOR_SYNC_ONLY ends here: nothing below this line (paying, the budget, sealing, dating,
+  // the relay) is ever made (sync-only.ts).
+  if (cfg.syncOnly) {
+    const server = startSyncOnly(cfg, wallet, scrubber(cfg.logSecrets));
+    log("info", "listening", { port: cfg.port, syncOnly: true });
+    setInterval(() => log("info", "sync progress", { synced: wallet.isSynced(), ...wallet.syncProgress() }), 10 * MINUTE).unref();
+    stopOnSignal(server, wallet);
+    return;
+  }
 
   const pow = process.env.POW_SECRET?.trim()
     ? new ProofOfWork(
@@ -351,6 +388,10 @@ const main = async (): Promise<void> => {
         // Only when the mainnet endpoints came from settings and passed the start-up check
         // (endpoint-check.ts); absent on Blockfrost, so that answer is unchanged.
         ...endpointsStatus(cfg),
+        // While it catches up on endpoints from settings: how far it is, for whoever is waiting.
+        ...(cfg.mainnetEndpointsFromSettings && !wallet.isSynced() && wallet.syncProgress()
+          ? { syncProgress: wallet.syncProgress() }
+          : {}),
         // Whether this sponsor pays for license and other agreement calls (policy.ts): what
         // deploy:mainnet checks before it puts a site with licenses switched on live.
         agreements: paysForAgreements(cfg.allowedCircuits),
@@ -408,6 +449,9 @@ const main = async (): Promise<void> => {
         indexer: cfg.indexer,
         indexerWS: cfg.indexerWS,
         allowedOrigins: cfg.allowedOrigins,
+        // A provider of its own: its "try again later" is passed on (indexer-relay.ts).
+        retryLater: endpointsFromSettings(process.env),
+        ...(cfg.relayUpstream ? { upstream: cfg.relayUpstream } : {}),
       }),
     },
     cfg.port,
@@ -489,14 +533,7 @@ const main = async (): Promise<void> => {
   setInterval(() => void tick(), ANCHOR_TICK_MINUTES * MINUTE).unref();
   setTimeout(() => void tick(), MINUTE).unref();
 
-  const stop = async () => {
-    log("info", "stopping");
-    server.close();
-    await wallet.stop().catch(() => undefined);
-    process.exit(0);
-  };
-  process.on("SIGTERM", () => void stop());
-  process.on("SIGINT", () => void stop());
+  stopOnSignal(server, wallet);
 };
 
 main().catch((e: unknown) => {

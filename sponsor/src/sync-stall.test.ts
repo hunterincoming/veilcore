@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { Subject } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STALL_MS, StallTracker, progressSignature, type SyncPart } from './sync-stall.js';
+import type { Blames } from './wallet.js';
 
 const prog = (applied: bigint, tip: bigint) => ({
   appliedIndex: applied,
@@ -63,7 +64,7 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
     vi.doUnmock('./log.js');
   });
 
-  const setup = async (restored: boolean) => {
+  const setup = async (restored: boolean, syncOnly = false, delivering: boolean | Blames = true) => {
     vi.useFakeTimers();
     const logged: { level: string; msg: string; fields?: Record<string, unknown> }[] = [];
     vi.doMock('./log.js', () => ({
@@ -80,7 +81,7 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
       stop: () => Promise.resolve(),
     };
     const dir = mkdtempSync(join(tmpdir(), 'sponsor-stall-'));
-    const w = FacadeWallet.forTests(facade, { restored, stateDir: dir });
+    const w = FacadeWallet.forTests(facade, { restored, stateDir: dir, syncOnly, blames: typeof delivering === 'function' ? delivering : () => Promise.resolve(delivering) });
     await w.start();
     const facadeState = (applied: bigint, tip: bigint) => ({
       // Wallet SDK 2: each wallet's state carries its progress directly.
@@ -98,9 +99,11 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
     expect(file).toMatch(/^wallet-test-[0-9a-f]{16}\.bin$/);
     const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
     try {
-      for (let m = 0; m <= 31; m++) {
+      for (let m = 0; m <= 42; m++) {
+        // Asked three times over ten minutes first: one answer could be a provider just back.
+        if (m === 40) expect(exit).not.toHaveBeenCalled();
         states.next(facadeState(500n, 900n + BigInt(m)));
-        vi.advanceTimersByTime(60_000);
+        await vi.advanceTimersByTimeAsync(60_000);
       }
       expect(exit).toHaveBeenCalledTimes(1);
       expect(exit).toHaveBeenCalledWith(1);
@@ -128,6 +131,59 @@ describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, ()
     }
     expect(exit).not.toHaveBeenCalled();
     expect(logged.filter((l) => l.msg.includes('stalled from the start'))).toHaveLength(1);
+    await w.stop();
+  });
+
+  it('only the unshielded part stands still: it is the one asked about, and a limit in between does not start the count again', async () => {
+    const answers = [true, undefined, true, undefined, true];
+    const asked: unknown[] = [];
+    const { w, states, facadeState } = await setup(true, false, (list, applied) => (asked.push([list, applied]), Promise.resolve(answers[asked.length - 1])));
+    await w.saveProgress();
+    const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+    for (let m = 0; m <= 52; m++) {
+      if (m === 50) expect(exit).not.toHaveBeenCalled();
+      const s = facadeState(900n, 900n);
+      s.unshielded.progress = { appliedId: 7n, highestTransactionId: 9n, isConnected: true, isStrictlyComplete: () => false } as never;
+      states.next(s);
+      await vi.advanceTimersByTimeAsync(60_000);
+    }
+    expect(asked).toEqual(answers.map(() => ['unshieldedTransactions', 7n]));
+    expect(exit).toHaveBeenCalledWith(1);
+    exit.mockRestore();
+    await w.stop();
+  });
+
+  it('a sync-only sponsor keeps its saved progress through a provider’s outage, and reports it', async () => {
+    const { w, states, facadeState, logged, dir } = await setup(true, true);
+    await w.saveProgress();
+    const files = readdirSync(dir);
+    const exit = vi.fn();
+    for (let m = 0; m <= 90; m++) {
+      states.next(facadeState(500n, 900n + BigInt(m)));
+      vi.advanceTimersByTime(60_000);
+      w.checkStall(exit);
+    }
+    expect(exit).not.toHaveBeenCalled();
+    expect(w.syncStalled()).toBe(true);
+    expect(readdirSync(dir)).toEqual(files);
+    expect(logged.filter((l) => l.msg.includes('saved progress is kept'))).toHaveLength(1);
+    await w.stop();
+  });
+
+  it('a full sponsor whose provider has gone quiet keeps its progress too, and reports it', async () => {
+    const { w, states, facadeState, logged, dir } = await setup(true, false, false);
+    await w.saveProgress();
+    const files = readdirSync(dir);
+    const exit = vi.fn();
+    for (let m = 0; m <= 300; m++) {
+      states.next(facadeState(500n, 900n + BigInt(m)));
+      await vi.advanceTimersByTimeAsync(60_000);
+      w.checkStall(exit);
+    }
+    expect(exit).not.toHaveBeenCalled();
+    expect(w.syncStalled()).toBe(true);
+    expect(readdirSync(dir)).toEqual(files);
+    expect(logged.filter((l) => l.level === 'error' && l.msg.includes('saved progress is kept'))).toHaveLength(1);
     await w.stop();
   });
 
