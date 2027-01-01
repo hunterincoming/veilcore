@@ -449,7 +449,7 @@ bridge; and the day of the switch, once the new source passes the check in part 
 | 1 | This plan | `docs/ops/` | This file |
 | 2 | `veilcore-run`: take the four addresses instead of always asking for a Blockfrost id | `veilcore-run/` | In review: #375 |
 | 3 | Evidence bundle: the check script and notes take any indexer address | `bboard-ui/` | In review: #375 |
-| 4 | Privacy wording for the switch, five languages | `bboard-ui/src/i18n/` | Two draft pull requests; only one is ever merged. **#439** names the provider in the update at the top: the one for the switch below. #376 is for a machine of our own (the bridge): not for this switch. **Neither may be merged or released before its switch**: the site must not say it until it is true. |
+| 4 | Privacy wording for the switch, five languages | `bboard-ui/src/i18n/` | Three draft pull requests. **#442** names both companies, "while we move from the first to the second": published before step 4, and not before the maintainer has decided to move. **#439** names only the new one: step 9, a week after the move. #376 is for a machine of our own (the bridge): not for this switch. The site must not say any of it until it is true. |
 | 5 | The handover runbook: the four-address way beside the Blockfrost id | [runbooks/two-of-three.md](../runbooks/two-of-three.md) | Done with this file |
 | 6 | A note that Blockfrost takes no new accounts | [SELF-HOSTING.md](../SELF-HOSTING.md) | Done with this file. The witness guide in `veilcore-api` still needs the same note. |
 | 7 | Only if the bridge is chosen: a machine kit with the set-up files for the Cardano node, db-sync, the Midnight archive node, the indexer, the TLS proxy and the monitors, versions pinned | New folder | Not started. Waits for the maintainer's merge. |
@@ -491,7 +491,7 @@ copied, no second sponsor is made, and the wallet's seed is never touched or sho
   provider on a computer, never on Railway.
 
 **Never:** use Railway's **Duplicate** on a sponsor; delete a volume; remove
-`BLOCKFROST_PROJECT_ID` before step 9; paste a key after `export NAME=` or into a chat.
+`BLOCKFROST_PROJECT_ID` before step 9; merge #439 before step 9; paste a key after `export NAME=` or into a chat.
 
 **How to paste:** one grey box at a time, then Enter. Where a line ends with a question and waits,
 paste the key it names and press Enter: nothing shows, that is right.
@@ -508,6 +508,13 @@ cd ~/Desktop/veilcore && git checkout main && git pull && npm ci
 **Undo:** nothing to undo.
 
 #### Step 2. Make three keys (10 minutes)
+
+**To try it before choosing a plan:** make only the first two ports below (the sponsor's indexer and the
+sponsor's node), on the plan **Free**, which costs nothing and asks for no card ("No credit card.", the
+provider's home page, 1 January 2027). Then do step 3, which only reads, and stop there. On Free that check can take longer:
+when the minute's limit is used up it says so, waits and goes on. Nothing of ours has moved. Free ports
+may be suspended after 30 days unless the project is enrolled. To go on, change both ports to
+Flexible (their addresses stay the same; if the key changes, save the new one) and make the third.
 
 1. Open https://console.demeter.run and sign up or sign in. It makes a first project by itself.
 2. Make three *ports* (their word for one address with one key), all on **`midnight-mainnet`**, all
@@ -526,6 +533,9 @@ may not, use the sponsor's indexer key for the relay too, with the numbers marke
 port costs nothing.
 
 #### Step 3. Check the new provider from the Mac (10 minutes; reads only)
+
+It needs two keys, the sponsor's indexer and the sponsor's node, and works on Free or Flexible. If you
+tried it on Free some days ago, run it again now: the answer about the saved progress can change.
 
 ```
 printf 'Demeter sponsor indexer key? '; read -rs GQL; echo
@@ -568,6 +578,30 @@ A PASS is not a guarantee: the provider may run several indexers behind one addr
 things differently. The check reads the newest part five times to make that unlikely. If it goes
 wrong all the same, the sponsor notices within about 40 minutes and reads from the start by itself.
 **Undo:** nothing to undo.
+
+#### Before step 4. Say it on the site first (1 to 2 hours, mostly waiting)
+
+Only once you have decided to move. From here on the site says "Blockfrost or Demeter (TxPipe), while we
+move from the first to the second", which is true before, during and after the steps below.
+
+1. Open pull request **#442**, https://github.com/hunterincoming/veilcore/pull/442, **Files changed**, the
+   file `PrivacyPolicy.tsx`, the three dots, **Edit file**. Change the one line marked `SET ON THE DAY THIS
+   IS PUBLISHED` to today's date, and commit to the same branch.
+2. Wait for its checks, press **Ready for review**, and merge.
+3. **Wait again, for the checks on `main`** (about half an hour; the green tick beside the newest commit at
+   https://github.com/hunterincoming/veilcore/commits/main). Until they finish, the deploy below
+   refuses with "CI (install-and-test) is still running". Nothing is wrong: wait, and run it again.
+
+```
+cd ~/Desktop/veilcore && git checkout main && git pull && npm ci
+```
+
+```
+VITE_INDEXER_RELAY_URL=https://veilcore-indexer-relay-production.up.railway.app/indexer VEILCORE_MAINNET_SPONSOR=https://veilcore-sponsor-mainnet-production.up.railway.app npm run deploy:mainnet && git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push
+```
+
+**It worked when** it says `veilcore.org is live`, and https://veilcore.org/privacy names both.
+**Undo:** if you decide not to move after all, revert #442 and deploy the site again.
 
 #### Step 4. The relay (15 minutes)
 
@@ -699,38 +733,18 @@ the provider is back (tested here).
 **Undo:** delete those variables and press Deploy. It is back on Blockfrost, from where it left off
 there (tested here). The new provider's progress is kept too, so a second try continues.
 
-#### Step 7. The site (1 to 2 hours, mostly waiting)
+#### Step 7. Look at the site (5 minutes)
 
-First the privacy wording that names this provider: pull request **#439, not #376** (that one is for a
-machine of our own). It is true only from now on.
-
-1. Open https://github.com/hunterincoming/veilcore/pull/439, **Files changed**, the file
-   `PrivacyPolicy.tsx`, the three dots, **Edit file**. Change the one line marked `SET ON THE DAY OF THE
-   SWITCH` to today's date, and commit to the same branch.
-2. Wait for its checks, press **Ready for review**, and merge.
-3. **Wait again, for the checks on `main`** (about half an hour; the green tick beside the newest commit at
-   https://github.com/hunterincoming/veilcore/commits/main). Until they finish, the deploy below
-   refuses with "CI (install-and-test) is still running". Nothing is wrong: wait, and run it again.
+Nothing to deploy: the wording published before step 4 names both companies, so it is still true, and
+stays true if you go back. Open a check page on veilcore.org: it says "Checked on Midnight". Seal one
+test record and see it get its Midnight date.
 
 **The test site is not part of this.** Its sponsor, on the test network, is already known not to work, so
-it is not moved first and holds nothing up. #439 leaves the test site's own hosting note as it is.
+it is not moved first and holds nothing up. Its own hosting note stays as it is.
 What that means: this switch has **not been practised** on Railway or on the test network. Tested: the
 real code with the real wallet, against a stand-in provider on a computer. Not tested before the day:
 the provider itself (step 3 is the first time), Railway's part, and a payment through the new provider
 (the first `anchoring: anchored` line in step 6 is that).
-
-Then:
-
-```
-cd ~/Desktop/veilcore && git checkout main && git pull && npm ci
-```
-
-```
-VITE_INDEXER_RELAY_URL=https://veilcore-indexer-relay-production.up.railway.app/indexer VEILCORE_MAINNET_SPONSOR=https://veilcore-sponsor-mainnet-production.up.railway.app npm run deploy:mainnet && git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push
-```
-
-**It worked when** it says `veilcore.org is live`. **Undo:** if the sponsor or the relay goes back to
-Blockfrost, revert the wording and deploy the site again, or the page names the wrong company.
 
 #### Step 8. The command-line tools (when next needed)
 
@@ -752,8 +766,15 @@ If nothing went wrong for seven days:
 3. Delete it from the sponsor, and `SPONSOR_CARRY_PROGRESS` if it is there, and Deploy. Wait for the
    deployment to be Active, then for `"synced":true`.
 
+4. Now only the new provider is used, so the site says so: pull request **#439, not #376** (that one is for a
+   machine of our own), https://github.com/hunterincoming/veilcore/pull/439. It was written beside #442, so
+   have `main` merged into it first (an agent can do that). Then as before step 4: the one line marked
+   `SET ON THE DAY` in `PrivacyPolicy.tsx`, its checks, merge, the checks on `main`, and the two boxes
+   that deploy the site.
+
 Delete no volume and no service.
-**Undo:** put the id back (keep it until Blockfrost is gone).
+**Undo:** put the id back (keep it until Blockfrost is gone). If the sponsor or the relay uses it again after
+#439 is live, revert #439 and deploy the site, or the page names the wrong company.
 
 #### Why not a second sponsor
 
