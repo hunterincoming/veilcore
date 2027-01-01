@@ -3,7 +3,7 @@
 // Ledger 9 events (test-provider.ts).
 // SPDX-License-Identifier: Apache-2.0
 
-import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -120,6 +120,24 @@ describe('one file for each indexer', { timeout: 120_000 }, () => {
     const own = await provider();
     await syncTo(own, dust[149].id);
     expect(own.stats.dustFrom[0]).toBe(297);
+  });
+
+  it('moved aside by hand while the sponsor runs: its last save does not bring it back, and the next start is from the start', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'veilcore-progress-'));
+    const p = await provider();
+    const w = await start(p);
+    await until(() => applied() === dust[149].id);
+    await w.saveProgress();
+    const [name] = files(OWN);
+    renameSync(join(dir, name), join(dir, `${name}.stalled-by-hand`));
+    await w.saveProgress();
+    await w.stop();
+    wallet = undefined;
+    expect(files(OWN)).toHaveLength(0);
+    const before = p.stats.dustFrom.length;
+    await syncTo(p, dust[149].id, { carryProgress: true });
+    expect(p.stats.dustFrom[before]).toBeNull();
+    expect(files(OWN)).toHaveLength(1);
   });
 });
 

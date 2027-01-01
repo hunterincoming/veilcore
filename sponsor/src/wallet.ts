@@ -21,7 +21,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import * as Rx from 'rxjs';
 import * as Ledger8 from '@midnightntwrk/ledger-v8';
@@ -148,6 +148,8 @@ class ProgressFile {
   /** The file name from before there was one for each indexer. */
   private readonly first: string;
   private readonly key: Buffer;
+  /** Whether this run has read or written the file. */
+  private had = false;
   constructor(
     dir: string,
     network: string,
@@ -172,6 +174,7 @@ class ProgressFile {
    */
   read(): Saved | undefined {
     const own = this.load(this.path);
+    this.had = own !== undefined;
     if (own) return own;
     if (this.path === this.first || this.wasSetAside()) return undefined;
     const first = this.load(this.first);
@@ -215,7 +218,12 @@ class ProgressFile {
       return undefined;
     }
   }
+  /**
+   * Save, unless the file was there and someone has moved it since: that is how an operator sets
+   * bad progress aside (docs/ops/outages.md), and a save on the way out would bring it back.
+   */
   write(s: Saved): void {
+    if (this.had && !existsSync(this.path)) throw new Error('the saved progress was moved aside, so it is not written again; restart to sync from the start');
     const iv = randomBytes(12);
     const c = createCipheriv('aes-256-gcm', this.key, iv);
     const noted = this.indexer ? { ...s, indexer: this.indexer.id } : s;
@@ -223,6 +231,7 @@ class ProgressFile {
     mkdirSync(join(this.path, '..'), { recursive: true });
     writeFileSync(`${this.path}.tmp`, Buffer.concat([iv, c.getAuthTag(), body]), { mode: 0o600 });
     renameSync(`${this.path}.tmp`, this.path);
+    this.had = true;
   }
   /** Move the saved progress out of the way (kept, never deleted). The new name, or undefined. */
   setAside(now = Date.now()): string | undefined {
