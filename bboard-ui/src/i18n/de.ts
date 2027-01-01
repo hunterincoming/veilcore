@@ -26,6 +26,8 @@ export const de: Strings = {
   'title.help': 'Hilfe',
   'title.status': 'Status des Dienstes',
   'footer.help': 'Hilfe',
+  'm.ask.button': 'Fragen',
+  'm.ask.title': 'VeilCore fragen',
   'm.help.title': 'Hilfe',
   'm.help.lede':
     'Kurze Antworten zum Anlegen, Aufbewahren, Zeigen und Prüfen eines Datensatzes. Jede sagt, was diese Website heute tut.',
@@ -57,10 +59,10 @@ export const de: Strings = {
     'Auf einem USB-Stick oder in einem Passwortmanager, und zusätzlich an einem zweiten Ort. Wer die Datei hat, kann Ihre Datensätze öffnen und in Ihrem Namen handeln. Geben Sie beim Speichern ein Passwort an: Dann öffnet die Datei allein nichts. Die Datei eines Labors bekommt immer eines, weil sie den Signaturschlüssel des Labors enthält. Wenn Sie das Passwort vergessen, kann niemand die Datei öffnen, auch wir nicht.',
   'm.help.backup.3q': 'Ich habe meine Sicherungskopie verloren. Was nun?',
   'm.help.backup.3a':
-    'Wenn dieser Browser Ihre Datensätze noch hat, speichern Sie jetzt eine neue Sicherungskopie. Wenn nicht, kann niemand die verschlossenen Kopien auf unserem Server öffnen, auch VeilCore nicht. Die Website bietet dann an, sie zu löschen und einen neuen Schlüssel zu beginnen. Bereits datierte Datensätze bleiben datiert, aber Sie können nicht mehr zeigen, dass Sie sie kontrollieren.',
+    'Wenn dieser Browser Ihre Datensätze noch hat, speichern Sie jetzt eine neue Sicherungskopie. Wenn nicht und Sie sie bei VeilCore gespeichert hatten, öffnen Sie „Datensätze wiederherstellen“: Ihr Passkey oder der Code auf Ihrem Wiederherstellungsblatt bringt sie zurück. Ohne all das kann niemand die verschlossenen Kopien auf unserem Server öffnen, auch VeilCore nicht. Die Website bietet dann an, sie zu löschen und einen neuen Schlüssel zu beginnen. Bereits datierte Datensätze bleiben datiert, aber Sie können nicht mehr zeigen, dass Sie sie kontrollieren.',
   'm.help.backup.4q': 'Wie wechsle ich auf ein neues Handy oder einen neuen Computer?',
   'm.help.backup.4a':
-    'Öffnen Sie auf dem neuen Gerät „Datensätze wiederherstellen“ und wählen Sie Ihre Sicherungskopie.',
+    'Öffnen Sie auf dem neuen Gerät „Datensätze wiederherstellen“. Wählen Sie Ihre Sicherungskopie oder, wenn Sie Ihre Datensätze bei VeilCore gespeichert haben, nutzen Sie Ihren Passkey oder den Code auf Ihrem Wiederherstellungsblatt.',
   'm.help.backup.4link': 'Datensätze wiederherstellen →',
   'm.help.backup.5q': 'Meine Datensätze sind aus dem Browser verschwunden.',
   'm.help.backup.5a':

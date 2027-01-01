@@ -1866,9 +1866,17 @@ html:has(.vcm) {
     border-color: #2a3547;
     border-radius: 999px;
   }
+  /* Ask (ask/AskHeaderButton.tsx): the same gold as the pill. */
+  html:has(.vcm) [data-site-header] [data-ask-open] {
+    border-color: #a67c00;
+    color: #eceef1;
+  }
+  html:has(.vcm) [data-site-header] [data-ask-open] svg {
+    fill: #a67c00;
+  }
   html:has(.vcm) [data-site-header] nav > a[data-cta] {
     border-radius: 999px;
-    padding-inline: 16px;
+    padding-inline: 10px;
     background: #a67c00;
     color: #0b0e14;
     font-size: 14px;

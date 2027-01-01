@@ -19,10 +19,7 @@ import {
   ROYALTIES_RUN_ON_MAINNET,
   ROYALTIES_RUN_ON_TEST,
 } from '../../config/copy';
-import { APP_REPO, SR_ONLY, Two, arrowed } from './night-parts';
-
-/** Our own reviews (not audits), listed in the public repository's audit pack, section 8. */
-const REVIEWS_URL = `${APP_REPO}/blob/main/docs/audit/README.md#8-history-of-internal-attack-rounds`;
+import { REVIEWS_URL, SR_ONLY, Two, arrowed } from './night-parts';
 
 /** The public test site (docs/test-site.md). */
 export const TEST_SITE_URL = 'https://test.veilcore.org';

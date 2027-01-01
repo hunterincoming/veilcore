@@ -1,0 +1,366 @@
+# Requests (and a few questions) typed into the app's Ask, from the reviews of #437. Every one that
+# Shortcuts opens a screen for must still open it; in-app.test.ts lists the exceptions, each with its reason.
+Blue Dream new plant
+a plant called Blue Dream
+another plant
+plant
+new plant
+record
+new record
+got a new puppy named Rex
+got a new plant called Blue Dream
+my dog Rex
+my new dog Rex
+dog Rex
+cow Bella
+plant blue dream
+animal
+a new cow
+just planted Blue Dream
+i have a new plant Blue Dream
+i have a cow named Bella
+we have a new calf
+need a record for Blue Dream
+put Blue Dream in
+save Blue Dream
+this is my dog Rex
+today i planted Blue Dream
+log Blue Dream
+log my dog
+log a batch of yeast
+record a strain of yeast
+seal a record for Blue Dream
+date my plant Blue Dream
+date my collection
+import my spreadsheet
+make me a record
+id like to make a record
+can i make a record for Blue Dream
+can i add a plant
+how about a new plant
+is there a new plant form
+where is Harbour Pippin
+where are my records
+show Harbour Pippin
+search Harbour Pippin
+find my dog
+12 cuttings from Harbour Pippin
+took 6 cuttings from Harbour Pippin
+i took 6 cuttings from Harbour Pippin today
+i lost 2 clones of Harbour Pippin, cut 4 more from Harbour Pippin
+can i cut 12 clones from Harbour Pippin
+i need 20 clones of Harbour Pippin
+clone Harbour Pippin 5 times
+Daisy had 2 calves
+Daisy had puppies
+did Daisy have 2 calves
+record 2 calves from Daisy
+cross Harbour Pippin with Blue Dream
+cross Harbour Pippin x Blue Dream
+what's due
+what is due
+due this week
+when is my royalty due
+is anything due
+do i owe a royalty
+report a royalty
+pay a royalty
+make a license
+license Harbour Pippin to Sam
+new license
+send to lab
+send a sample to the lab
+send Harbour Pippin to my lab
+stop sharing Harbour Pippin
+share Harbour Pippin
+delete Harbour Pippin
+backup
+back up
+save my backup
+save a backup
+download my backup
+where do i save my backup
+how do i back up
+restore my records
+explain proof code
+what is a proof code
+explain prior possession
+what does sealed mean
+document
+add a document
+new document
+seal a permit
+neue Pflanze Blue Dream
+Hund Rex
+ich habe eine neue Pflanze Blue Dream
+meine Kuh Bella eintragen
+Sicherung speichern
+was ist fällig
+Ableger von Harbour Pippin: 6
+nueva planta Blue Dream
+quiero registrar una planta Blue Dream
+tengo una planta nueva Blue Dream
+es un perro llamado Max
+mi perro Max
+qué vence esta semana
+buscar Harbour Pippin
+guardar copia de seguridad
+nouvelle plante Blue Dream
+j'ai une nouvelle plante Blue Dream
+mon chien Max
+qu'est-ce qui est dû
+chercher Harbour Pippin
+sauvegarder
+新しい植物 ブルードリーム
+犬を登録したい
+牛の記録を作る
+挿し木を6本
+期限は
+バックアップする
+記録を検索
+Harbour Pippinを探して
+What do you want to do?
+e.g. 12 cuttings from Harbour Pippin
+e.g. what is a proof code?
+Go
+New record
+Cut clones
+Record offspring
+Record a cross
+What’s due
+Explain a word
+Search my records
+Save your backup
+Agreements
+Date your collection
+Dismiss
+take 6 cuttings from Harbour Pippin
+record 2 calves from Harbour Pippin
+Was möchten Sie tun?
+z. B. 12 Stecklinge von Harbour Pippin schneiden
+z. B. Was ist ein Prüfcode?
+Los
+Neuer Datensatz
+Stecklinge schneiden
+Nachwuchs erfassen
+Eine Kreuzung erfassen
+Was ist fällig
+Ein Wort erklären
+Meine Datensätze durchsuchen
+Sicherungskopie speichern
+Vereinbarungen
+Ihre Sammlung datieren
+Ausblenden
+6 Stecklinge von Harbour Pippin schneiden
+2 Kälber von Harbour Pippin erfassen
+¿Qué quiere hacer?
+p. ej. cortar 12 esquejes de Mi variedad 1
+p. ej. ¿qué es un código de prueba?
+Ir
+Registro nuevo
+Cortar esquejes
+Registrar crías
+Registrar un cruce
+Qué vence
+Explicar una palabra
+Buscar en mis registros
+Guardar su copia de seguridad
+Acuerdos
+Fechar su colección
+Cerrar
+cortar 6 esquejes de Harbour Pippin
+registrar 2 terneros de Harbour Pippin
+Que voulez-vous faire ?
+ex. couper 12 boutures de Harbour Pippin
+ex. qu’est-ce qu’un code de preuve ?
+Aller
+Nouvel enregistrement
+Couper des boutures
+Enregistrer une descendance
+Enregistrer un croisement
+Ce qui est dû
+Expliquer un mot
+Chercher mes enregistrements
+Enregistrer votre sauvegarde
+Accords
+Dater votre collection
+Masquer
+couper 6 boutures de Harbour Pippin
+enregistrer 2 veaux de Harbour Pippin
+何をしますか？
+例：Harbour Pippinから挿し穂を12本取る
+例：証明コードとは
+実行
+新しい記録
+クローンを取る
+子を記録
+交配を記録
+期限のあるもの
+言葉を説明
+自分の記録を検索
+バックアップを保存
+契約
+コレクションに日付を付ける
+閉じる
+Harbour Pippinから挿し穂を6本取る
+Harbour Pippinの子牛を2頭記録する
+seal my plant Blue Dream
+seal my dog Rex
+make a license for Harbour Pippin
+create a license agreement
+i want to license my strain
+eine Lizenz erstellen
+Lizenz anlegen
+crear una licencia
+hacer un acuerdo de licencia
+créer une licence
+ライセンスを作る
+guardar mi copia de seguridad
+hacer copia de seguridad
+hacer una copia de seguridad
+enregistrer une sauvegarde
+faire une sauvegarde
+store my backup
+keep a backup
+make a backup
+create a backup
+I'd like to save my backup
+I'd like to make a record
+I have a new plant called Blue Dream
+Seal a record for Blue Dream
+is there a way to see whos looked at my record
+do i have to make a new record every time it flowers
+why does my record say waiting
+when i cut a clone does it need its own record
+what happens if i stop sharing a record
+who do i report a stolen plant to
+do i need to record the mother before the clones
+how long does a license last
+make a record for Blue Dream
+i want to record my new puppy Daisy
+send this to my lab
+stop sharing my record
+cut 12 clones from Harbour Pippin
+can you cut 6 clones from Harbour Pippin
+show my records from 2025
+find Harbour Pippin
+back up my records
+brauche ich für jeden steckling einen eigenen datensatz
+warum ist mein datensatz noch nicht datiert
+wer bekommt meine lizenzgebühren
+was passiert mit meinem datensatz wenn der hund stirbt
+neuer datensatz für Bella
+8 stecklinge von Harbour Pippin schneiden
+kannst du einen datensatz für meinen hund anlegen
+hay que registrar cada esqueje
+por qué mi registro no tiene fecha
+quién ve la licencia que firmé
+crear un registro para Luna
+haz 5 clones de Harbour Pippin
+qué tengo pendiente
+faut-il un enregistrement pour chaque bouture
+pourquoi mon enregistrement n'a pas de date
+nouvel enregistrement pour Bella
+faire 4 clones de Harbour Pippin
+挿し木ごとに記録が必要ですか
+記録を作ると誰に見えますか
+Harbour Pippinから6本の挿し木を取る
+新しい植物の記録を作って
+期限のものを見せて
+how do i check a record?
+someone sent me a record how do i check it
+how do i make a record
+how do i show someone my record
+can i record a dog
+does it work for mushrooms
+can i get my record back
+how do i move to a new phone
+i lost my backup
+what should i leave out
+can i prove a fact without showing the rest
+what does dated mean
+is it on the blockchain
+is this audited
+do you own my genetics
+will it stand up in court
+can someone else log my plant
+what is a veilcore record
+what do i need
+how do i know my record is dated
+my record has said next batch for a long time
+does it work with my lab
+do i have to pay a royalty
+what if veilcore shuts down
+can you see my records
+how do i contact you
+is weed legal
+my dog is sick
+what happens to my clones if i lose my phone
+where should i keep my backup
+what does a record show
+does a record prove ownership
+my backup was stolen
+my records disappeared
+how do i share a document
+how do i delete a record
+can i change a record
+is a seed a record
+wie prüfe ich einen datensatz
+wie zeige ich jemandem meinen datensatz
+was kostet das
+mein handy ist verloren
+gehört euch meine genetik
+cómo compruebo un registro
+cómo muestro mi registro
+cuánto cuesta
+perdí mi copia de seguridad
+comment vérifier un enregistrement
+comment montrer mon enregistrement
+combien ça coûte
+j'ai perdu mon téléphone
+記録を確認するには
+記録を見せるには
+料金はいくらですか
+バックアップをなくしました
+機種変更したらどうなる
+# Written before the words were tried on them.
+start a record for my stallion Apollo
+could I take 5 cuttings off Gelato
+we've got a new kitten named Miso
+open the agreements page
+put together a backup
+new yeast strain Saison 9
+Mein neues Pferd heißt Apollo
+Kann ich 3 Klone von Gelato machen
+Bitte einen Datensatz für Luna erstellen
+Backup machen
+Lizenzvertrag anlegen
+Una cabra llamada Nube
+¿Puedo sacar 4 esquejes de Gelato?
+Tengo un gato nuevo, Simba
+hacer un respaldo
+ver mis licencias
+Mon nouveau chat s'appelle Félix
+Est-ce que je peux couper 6 boutures de Gelato
+un nouvel animal
+sauvegarde mes enregistrements
+preparar un acuerdo
+ポチという犬
+Gelatoから挿し木を4本取れますか
+新しい牛を追加
+ライセンス契約を作成
+will my record expire
+does my dog need a record
+is there a limit on plants
+why can't i save my backup
+Muss jede Pflanze einen Datensatz haben?
+Warum ist meine Sicherung so groß
+¿Mi planta necesita licencia?
+¿Dónde quedó mi copia de seguridad?
+Mon chien a-t-il un enregistrement ?
+Pourquoi faire une sauvegarde
+犬の記録は何年残りますか
+バックアップは毎日必要ですか
+who wrote my record
+can two people share a record
+what is a clone record

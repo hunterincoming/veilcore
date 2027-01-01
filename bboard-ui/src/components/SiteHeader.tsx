@@ -17,9 +17,13 @@
 // On a phone it is one line (the mark, the language, "Menu"), and on the app's pages a second
 // line with the network (re-review of ux-polish, 13 Nov: it had grown to three or four lines
 // at 360px and pushed the Japanese home page's way in for labs under the first screen). The
-// section links, Verify, the demo or your records, and on the app's pages Ask, are under
-// "Menu" (Ask is put there by AskLauncher.tsx; as a bubble or a header button it either
-// covered the page or took a line of its own).
+// section links, Verify and the demo or your records are under "Menu".
+//
+// Ask is in the first line (Dec 2026: under "Menu", and only on the app's pages, the founder
+// couldn't find it). On the public pages at every width (ask/PublicAsk.tsx); on the app's pages on
+// a phone, forms included, where AskLauncher.tsx puts it in the place kept here (a computer has
+// the bubble there). It had once been a button here and took a fourth line, so it takes 44px at
+// most from the line, and the language picker on a phone gave up its arrow for it.
 //
 // For labs (21 Nov): the public pages carry "For labs", to /for-labs (lab/LabDoor.tsx), a
 // page for a lab owner whose button gives the lab view and opens the signing key screen; the
@@ -41,16 +45,22 @@ import { DraftBanner, LanguagePicker } from '../i18n/lazy-picker';
 import { DatingPausedNotice } from './DatingPausedNotice';
 import { InAppBrowserNotice } from './InAppBrowserNotice';
 import { Wordmark } from './Wordmark';
+import { PublicAsk } from './ask/PublicAsk';
+import { askPlaceSx } from './ask/AskHeaderButton';
 import { hasRecordsHere } from './site/returning';
 import { color, mix } from '../config/tokens';
+
+/** The narrowest phones (320px): the mark, Ask, "Menu" and the language still share one line. */
+const NARROWEST = '@media (max-width: 345px)';
 
 const linkSx = {
   display: 'inline-flex',
   alignItems: 'center',
   minHeight: 44,
   px: 0.25,
-  fontSize: 15,
-  fontWeight: 600,
+  // On a laptop the size the public pages draw them at (site.css), so Ask's word has room everywhere.
+  fontSize: { xs: 15, md: 14 },
+  fontWeight: { xs: 600, md: 500 },
   color: color.text,
   textDecoration: 'none',
   '&:hover': { textDecoration: 'underline', backgroundColor: 'transparent' },
@@ -69,7 +79,7 @@ const SectionLink: React.FC<{ to: string; sx?: object; children: React.ReactNode
 // The gold button: the night on it (5.1:1), never the page's text colour, which is light on the
 // night (3.3:1 on gold).
 const ctaSx = {
-  px: 1.5,
+  px: { xs: 1.5, md: 1.25 },
   borderRadius: '8px',
   background: color.accent,
   color: color.onAccent,
@@ -84,14 +94,14 @@ const menuCtaSx = {
   '&:hover': { filter: 'brightness(0.96)', background: color.accent, color: color.onAccent },
 } as const;
 
-/** Where AskLauncher puts Ask on a phone (App.tsx AppLayout): the first item under "Menu". */
+/** Where AskLauncher puts Ask on a phone (App.tsx AppLayout): in the first line, before "Menu". */
 export const ASK_SLOT_ID = 'veilcore-ask-slot';
 
 /** The design's pages (21 Nov 2026), inline from md up; on a phone in the menu. */
 const sections = [
   { to: '/how-it-works', key: 'm.hero.how' },
   { to: '/founders', key: 'm.nav.about' },
-  // Help (Jan 2027): its link left the landing page's list, so it is here, next to About.
+  // Help (Dec 2026): its link left the landing page's list, so it is here, next to About.
   { to: '/help', key: 'footer.help' },
 ] as const;
 
@@ -101,10 +111,9 @@ export const LAB_DOOR = '/for-labs';
 
 /**
  * Below md: the section links and Verify under one "Menu" button, a list that drops below it; on
- * a phone also the demo or your records, and on the app's pages Ask. The list is always in the
- * page (hidden while closed), so AskLauncher has somewhere to put Ask.
+ * a phone also the demo or your records.
  */
-const PhoneMenu: React.FC<{ ask: boolean; returning: boolean }> = ({ ask, returning }) => {
+const PhoneMenu: React.FC<{ app: boolean; returning: boolean }> = ({ app, returning }) => {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -123,7 +132,7 @@ const PhoneMenu: React.FC<{ ask: boolean; returning: boolean }> = ({ ask, return
     const onDown = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) setOpen(false);
     };
-    // Anything chosen in it closes it, Ask too (a portal: React's own click never reaches here).
+    // Anything chosen in it closes it.
     const onClick = (e: MouseEvent) => {
       const hit = e.target instanceof Element ? e.target.closest('a, button') : null;
       if (hit && box.current?.querySelector('ul')?.contains(hit)) setOpen(false);
@@ -159,6 +168,7 @@ const PhoneMenu: React.FC<{ ask: boolean; returning: boolean }> = ({ ask, return
           font: 'inherit',
           fontSize: 15,
           fontWeight: 600,
+          [NARROWEST]: { px: 0.625 },
         }}
       >
         {t('m.nav.menu')}
@@ -183,11 +193,8 @@ const PhoneMenu: React.FC<{ ask: boolean; returning: boolean }> = ({ ask, return
           borderRadius: '8px',
           boxShadow: 3,
           '&[hidden]': { display: 'none' },
-          '& > li:empty': { display: 'none' },
         }}
       >
-        {/* Ask, on the app's pages, where AskLauncher offers it (not on an agreement's screens). */}
-        {ask && <li id={ASK_SLOT_ID} />}
         {sections.map((s) => (
           <li key={s.to}>
             <SectionLink to={s.to} sx={item}>
@@ -200,7 +207,7 @@ const PhoneMenu: React.FC<{ ask: boolean; returning: boolean }> = ({ ask, return
             {t('m.foot.verify')}
           </Link>
         </li>
-        {!ask && (
+        {!app && (
           <li>
             <Link component={RouterLink} to={LAB_DOOR} sx={item} data-for-labs="menu">
               {t('m.nav.forLabs')}
@@ -234,12 +241,12 @@ const PhoneMenu: React.FC<{ ask: boolean; returning: boolean }> = ({ ask, return
 export const SiteHeader: React.FC<{
   /** The app's pages: which network this build is about, beside the language (test builds only). */
   badge?: React.ReactNode;
-  /** The app's pages (Ask in the phone menu), whether or not they carry a badge. */
+  /** The app's pages (their own Ask, no "For labs"), whether or not they carry a badge. */
   app?: boolean;
   /** The app's pages: which view this is, Breeder, Lab or Both (ViewSwitch.tsx). */
   view?: React.ReactNode;
 }> = ({ badge, view, app = !!badge || !!view }) => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   // The home page draws this header on its night ground (home.css): the mark takes its dark-ground gold.
   const onHome = useLocation().pathname === '/';
   // Someone coming back to this browser gets their records one click away.
@@ -283,23 +290,36 @@ export const SiteHeader: React.FC<{
         <Stack
           direction="row"
           useFlexGap
-          sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: { xs: 1, md: 2.5 }, rowGap: 0.5 }}
+          sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: { xs: 0.5, sm: 1, md: 1.25 }, rowGap: 0.5 }}
         >
           <Stack
             component={RouterLink}
             to="/"
             aria-label={t('nav.home')}
             direction="row"
-            sx={{ alignItems: 'center', textDecoration: 'none', minHeight: 44, mr: 'auto' }}
+            sx={{
+              alignItems: 'center',
+              textDecoration: 'none',
+              minHeight: 44,
+              mr: 'auto',
+              [NARROWEST]: { '& > span': { fontSize: 18, gap: '6px' } },
+            }}
           >
             <Wordmark tone={onHome ? 'dark' : 'light'} />
           </Stack>
+          {/* Ask. On the app's pages the place is kept on a phone from the first paint, so the
+              header doesn't move when AskLauncher fills it; wider, it takes no room while empty. */}
+          {app ? (
+            <Box id={ASK_SLOT_ID} sx={{ ...askPlaceSx(lang), '&:empty': { display: { xs: 'flex', sm: 'none' } } }} />
+          ) : (
+            <PublicAsk />
+          )}
           <Stack
             component="nav"
             aria-label={t('nav.main')}
             direction="row"
             useFlexGap
-            sx={{ alignItems: 'center', columnGap: { xs: 1, md: 2.5 } }}
+            sx={{ alignItems: 'center', columnGap: { xs: 1, md: 1.25 } }}
           >
             {sections.map((s) => (
               <SectionLink key={s.to} to={s.to} sx={wide}>
@@ -339,7 +359,7 @@ export const SiteHeader: React.FC<{
                 {t('m.nav.demo')}
               </Link>
             )}
-            <PhoneMenu ask={app} returning={returning} />
+            <PhoneMenu app={app} returning={returning} />
           </Stack>
           <LanguagePicker />
           {/* On the app's pages, after the language: the view (Breeder, Lab or Both), then the network;

@@ -1,6 +1,6 @@
 // The Ask chat bubble (docs/ask-veilcore.md, "What it is"): bottom right, never covering a page's
-// last line, and out of the way of a text field on a touch screen; on a phone the first item
-// under the header's "Menu"; no hint for someone with no
+// last line, and out of the way of a text field on a touch screen; on a phone a
+// button in the header's first line; no hint for someone with no
 // record yet (e2e/ask.spec.ts tries the hint once there is one); what Ask can do shown on the
 // first open, as a list that claims only what Ask does, then folded under "What can Ask do?".
 // ASK_SHOTS=<dir> saves fix-bubble-*.png (phone and desktop) for review.
@@ -26,64 +26,43 @@ const CAN = [
 ];
 
 for (const width of [360, 390]) {
-  test(`phone at ${width}px: Ask is the first item under "Menu", over nothing, and the header stays two lines`, async ({
+  test(`phone at ${width}px: Ask is in the header's first line, over nothing, and keeps no room under the page`, async ({
     page,
   }) => {
     // Review of ux-polish, 13 Nov: even as an icon the bubble sat on the record's status lines at
     // 390px in German. Re-review: as a header button it took a fourth header line of its own.
+    // Under "Menu" since then, the founder couldn't find it (Dec 2026). e2e/ask-everywhere.spec.ts
+    // checks the line itself in every language.
     const errors = watch(page);
     await page.setViewportSize({ width, height: 844 });
     await isolate(page);
     await page.goto('/records');
     const ask = page.locator('[data-ask-open]');
     await expect(ask).toHaveCount(1);
-    await expect(ask).toBeHidden();
-    // The header: the mark, "Menu" and the language on one line, the network on the next.
+    await expect(ask).toBeVisible();
+    await expect(ask).toHaveAttribute('data-ask-compact', '');
+    await expect(ask).toHaveAccessibleName('Ask VeilCore');
+    expect(await ask.evaluate((el) => getComputedStyle(el).position)).not.toBe('fixed');
+    // The header: the first line, and the view and the network on the next.
     const header = page.locator('[data-site-header] > div > div').first();
     const box = await header.boundingBox();
     expect(box && box.height).toBeLessThanOrEqual(2 * 44 + 8);
     // No room kept under the page for a bubble that isn't there.
     expect(await page.evaluate(() => getComputedStyle(document.body).paddingBottom)).toBe('0px');
     await expect(page.locator('[data-ask-hint]')).toHaveCount(0);
-    await page.locator('[data-site-menu-button]').click();
-    await expect(ask).toBeVisible();
-    await expect(ask).toHaveText('Ask');
-    await expect(ask).toHaveAttribute('data-ask-compact', '');
-    expect(await ask.evaluate((el) => !!el.closest('[data-site-menu]'))).toBe(true);
-    expect(await ask.evaluate((el) => getComputedStyle(el).position)).not.toBe('fixed');
-    // A flat menu item, not a raised bubble.
-    expect(await ask.evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none');
-    // It comes first in the menu.
-    expect(await page.locator('[data-site-menu] > li').first().locator('[data-ask-open]').count()).toBe(1);
+    // Not in the menu too.
+    await expect(page.locator('[data-site-menu] [data-ask-open]')).toHaveCount(0);
     await shot(page, `phone-${width}`);
     await ask.click();
     await expect(page.locator('[data-ask-can]')).toBeVisible();
-    // Choosing it closed the menu.
-    await expect(page.locator('[data-site-menu]')).toBeHidden();
     await shot(page, `phone-${width}-card`);
-    // Closed, focus goes back to "Menu", where Ask was.
+    // Closed, focus goes back to the button.
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(page.locator('[data-ask-sheet]')).toBeHidden();
-    await expect(page.locator('[data-site-menu-button]')).toBeFocused();
+    await expect(ask).toBeFocused();
     expectNoErrors(errors);
   });
 }
-
-test('the public pages have no Ask, on a phone or a computer', async ({ page }) => {
-  const errors = watch(page);
-  await isolate(page);
-  for (const viewport of [
-    { width: 390, height: 844 },
-    { width: 1280, height: 800 },
-  ]) {
-    await page.setViewportSize(viewport);
-    await page.goto('/');
-    await expect(page.locator('[data-site-header]')).toBeVisible();
-    await page.waitForTimeout(500);
-    await expect(page.locator('[data-ask-open]')).toHaveCount(0);
-  }
-  expectNoErrors(errors);
-});
 
 for (const [label, viewport] of [
   ['tablet', { width: 800, height: 1000 }],
@@ -155,7 +134,7 @@ test('first open: what Ask can do, as a list, then folded under "What can Ask do
   expectNoErrors(errors);
 });
 
-test('on a phone the bubble stays off an agreement’s screens (terms, accepting, royalties); on a computer it is there', async ({
+test('on a phone Ask stays off an agreement’s screens (terms, accepting, royalties); on a computer it is there', async ({
   page,
 }) => {
   const errors = watch(page);
@@ -174,7 +153,7 @@ test('on a phone the bubble stays off an agreement’s screens (terms, accepting
 });
 
 test.describe('on a touch screen', () => {
-  // A tablet: the bubble floats there (on a phone it is under "Menu" and steps aside for nothing).
+  // A tablet: the bubble floats there (on a phone it is in the header and steps aside for nothing).
   test.use({ viewport: { width: 800, height: 1000 }, hasTouch: true, isMobile: true });
   test('the bubble steps aside while a text field on the page has focus', async ({ page }) => {
     const errors = watch(page);

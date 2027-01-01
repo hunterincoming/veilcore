@@ -386,7 +386,7 @@ describe('clones: a lot, and a plant tag each', () => {
 
 describe('on a phone, the Ask bubble stays off a form being filled in', () => {
   it('the logging screens, a new document and the import; not the records list or a record', async () => {
-    const { formScreen } = await import('./hint');
+    const { formScreen } = await import('./screens');
     for (const p of ['/new', '/new/', '/documents/new', '/records/import']) expect(formScreen(p), p).toBe(true);
     for (const p of ['/records', '/record/VEIL-1', '/', '/newsletter']) expect(formScreen(p), p).toBe(false);
   });

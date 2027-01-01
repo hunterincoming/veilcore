@@ -81,30 +81,17 @@ export const seeWhatsPublished = async (page: Page) => {
   if ((await link.getAttribute('aria-expanded')) !== 'true') await link.click();
 };
 
-/**
- * Ask's button: the bubble on a tablet or computer, the first item under the header's "Menu" on
- * a phone (docs/ask-veilcore.md). On a phone the menu is opened first, so the button is on screen.
- */
+/** Ask's button: the bubble on a computer, a button in the header's first line on a phone. */
 export const askButton = async (page: Page) => {
   const ask = page.locator('[data-ask-open]');
   await expect(ask).toHaveCount(1);
-  if (!(await ask.isVisible()) && (await ask.getAttribute('data-ask-compact')) !== null) {
-    await page.locator('[data-site-menu-button]').click();
-    await expect(ask).toBeVisible();
-  }
+  await expect(ask).toBeVisible();
   return ask;
 };
-/** Opens Ask, from the bubble or (on a phone) from the header's "Menu". */
+/** Opens Ask. */
 export const clickAsk = async (page: Page) => (await askButton(page)).click();
-/** Ask is offered on this page, and can be reached; on a phone the menu is closed again after. */
-export const expectAskOffered = async (page: Page) => {
-  const ask = await askButton(page);
-  await expect(ask).toBeVisible();
-  if ((await ask.getAttribute('data-ask-compact')) !== null) {
-    await page.keyboard.press('Escape');
-    await expect(ask).toBeHidden();
-  }
-};
+/** Ask is offered on this page, in plain sight. */
+export const expectAskOffered = async (page: Page) => void (await askButton(page));
 
 /**
  * A number as a value of its own in sent text, never as digits inside a hash, a base64 or hex

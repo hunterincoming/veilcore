@@ -1,0 +1,218 @@
+# Typed into the app's Ask, and the right result for each (in-app.test.ts).
+# language, right result, what was typed, with tabs between:
+#   =id       the site's answer with that name (PUBLIC_ANSWERS)
+#   -         never a new record, never the backup screen; its questions may be offered
+#   !preset   a request: the screen it opens, as before
+# The first set is the second review of #437, its questions in all five languages.
+en	=check.1	how do i check a record?
+de	=check.1	Wie prüfe ich einen Datensatz?
+es	=check.1	¿Cómo compruebo un registro?
+fr	=check.1	Comment vérifier un enregistrement ?
+ja	=check.1	記録を確認するには
+en	=check.1	someone sent me a record how do i check it
+de	=check.1	Jemand hat mir einen Datensatz geschickt, wie prüfe ich ihn?
+es	=check.1	Alguien me envió un registro, ¿cómo lo compruebo?
+fr	=check.1	Quelqu'un m'a envoyé un enregistrement, comment le vérifier ?
+ja	=check.1	記録が送られてきました、どう確認しますか
+en	=start.2	how do i make a record
+de	=start.2	Wie lege ich einen Datensatz an?
+es	=start.2	¿Cómo creo un registro?
+fr	=start.2	Comment créer un enregistrement ?
+ja	=start.2	記録の作り方
+en	=show.1	how do i show someone my record
+de	=show.1	Wie zeige ich jemandem meinen Datensatz?
+es	=show.1	¿Cómo muestro mi registro a alguien?
+fr	=show.1	Comment montrer mon enregistrement à quelqu'un ?
+ja	=show.1	記録を見せるには
+en	=make.1	can i record a dog
+de	=make.1	Kann ich einen Hund erfassen?
+es	=make.1	¿Puedo registrar un perro?
+fr	=make.1	Peut-on enregistrer un chien ?
+ja	=make.1	犬も記録できますか
+en	=backup.4	can i get my record back
+de	=backup.4	Kann ich meinen Datensatz zurückbekommen?
+es	=backup.4	¿Puedo recuperar mi registro?
+fr	=backup.4	Puis-je récupérer mon enregistrement ?
+ja	=backup.4	記録を取り戻せますか
+en	=backup.4	how do i move to a new phone
+de	=backup.4	Wie ziehe ich auf ein neues Handy um?
+es	=backup.4	¿Cómo paso a un teléfono nuevo?
+fr	=backup.4	Comment passer à un nouveau téléphone ?
+ja	=backup.4	新しいスマホに移るには
+en	=backup.3	i lost my backup
+de	=backup.3	Ich habe meine Sicherungskopie verloren
+es	=backup.3	Perdí mi copia de seguridad
+fr	=backup.3	J'ai perdu ma sauvegarde
+ja	=backup.3	バックアップをなくしました
+en	=copied	can someone else log my plant
+de	=copied	Kann jemand anders meine Pflanze erfassen?
+es	=copied	¿Otra persona puede registrar mi planta?
+fr	=copied	Quelqu'un d'autre peut-il enregistrer ma plante ?
+ja	=copied	他の人が私の植物を登録できますか
+en	=make.3	how do i know my record is dated
+de	=make.3	Woran erkenne ich, dass mein Datensatz datiert ist?
+es	=make.3	¿Cómo sé que mi registro está fechado?
+fr	=make.3	Comment savoir si mon enregistrement est daté ?
+ja	=make.3	記録に日付が付いたか、どうすれば分かりますか
+en	=wrong.1	my record has said next batch for a long time
+de	=wrong.1	Mein Datensatz wartet seit Langem auf den nächsten Stapel
+es	=wrong.1	Mi registro lleva mucho tiempo esperando el próximo lote
+fr	=wrong.1	Mon enregistrement attend le prochain lot depuis longtemps
+ja	=wrong.1	記録がずっと次のバッチ待ちです
+en	-	my dog is sick
+de	-	Mein Hund ist krank
+es	-	Mi perro está enfermo
+fr	-	Mon chien est malade
+ja	-	犬が病気です
+en	-	what happens to my clones if i lose my phone
+de	-	Was passiert mit meinen Klonen, wenn ich mein Handy verliere?
+es	-	¿Qué pasa con mis clones si pierdo el teléfono?
+fr	-	Que deviennent mes clones si je perds mon téléphone ?
+ja	-	スマホをなくしたらクローンはどうなりますか
+en	=backup.2	where should i keep my backup
+de	=backup.2	Wo soll ich meine Sicherungskopie aufbewahren?
+es	=backup.2	¿Dónde guardo mi copia de seguridad?
+fr	=backup.2	Où garder ma sauvegarde ?
+ja	=backup.2	バックアップはどこに保管しますか
+en	=check.3	does a record prove ownership
+de	=check.3	Beweist ein Datensatz Eigentum?
+es	=check.3	¿Un registro demuestra la propiedad?
+fr	=check.3	Un enregistrement prouve-t-il la propriété ?
+ja	=check.3	記録は所有権を証明しますか
+en	=backup.2	my backup was stolen
+de	=backup.2	Meine Sicherungskopie wurde gestohlen
+es	=backup.2	Me robaron la copia de seguridad
+fr	=backup.2	On m'a volé ma sauvegarde
+ja	=backup.2	バックアップを盗まれました
+en	-	how do i delete a record
+de	-	Wie lösche ich einen Datensatz?
+es	-	¿Cómo borro un registro?
+fr	-	Comment supprimer un enregistrement ?
+ja	-	記録を削除するには
+en	-	can i change a record
+de	-	Kann ich einen Datensatz ändern?
+es	-	¿Puedo cambiar un registro?
+fr	-	Puis-je modifier un enregistrement ?
+ja	-	記録を変更できますか
+en	=make.1	is a seed a record
+de	-	Ist ein Samen ein Datensatz?
+es	-	¿Una semilla es un registro?
+fr	-	Une graine est-elle un enregistrement ?
+ja	-	種子は記録になりますか
+en	-	my clones got stolen
+de	-	Meine Klone wurden gestohlen
+es	-	Me robaron los clones
+fr	-	On m'a volé mes clones
+ja	-	クローンを盗まれました
+en	=start.1	what does it do
+de	=start.1	Was macht das?
+es	=start.1	¿Qué hace esto?
+fr	=start.1	À quoi ça sert ?
+ja	=start.1	これは何をするサイトですか
+en	=audit	did anyone test the security
+de	=audit	Hat jemand die Sicherheit getestet?
+es	=audit	¿Alguien ha probado la seguridad?
+fr	=audit	Quelqu'un a-t-il testé la sécurité ?
+ja	=audit	誰かがセキュリティをテストしましたか
+en	=backup.5	i cleared my browser history
+de	=backup.5	Ich habe meinen Browserverlauf gelöscht
+es	=backup.5	Borré el historial del navegador
+fr	=backup.5	J'ai effacé l'historique du navigateur
+ja	=backup.5	ブラウザの履歴を消しました
+en	=start.2	do i have to register
+de	=start.2	Muss ich mich registrieren?
+es	=start.2	¿Tengo que registrarme?
+fr	=start.2	Dois-je m'inscrire ?
+ja	=start.2	会員登録は必要ですか
+en	=privacy	can you see my plants
+de	=privacy	Können Sie meine Pflanzen sehen?
+es	=privacy	¿Pueden ver mis plantas?
+fr	=privacy	Pouvez-vous voir mes plantes ?
+ja	=privacy	私の植物は見えますか
+en	=contact	i want to talk to a person
+de	=contact	Ich möchte mit einem Menschen sprechen
+es	=contact	Quiero hablar con una persona
+fr	=contact	Je veux parler à une personne
+ja	=contact	人と話したい
+en	=who	is this a scam
+de	=who	Ist das Betrug?
+es	=who	¿Es una estafa?
+fr	=who	C'est une arnaque ?
+ja	=who	これは詐欺ですか
+en	=who	who runs veilcore
+de	=who	Wer steckt hinter VeilCore?
+es	=who	¿Quién está detrás de VeilCore?
+fr	=who	Qui est derrière VeilCore ?
+ja	=who	VeilCoreは誰が運営していますか
+en	!record	make a record
+de	!record	Lege einen Datensatz an
+es	!record	Crear un registro
+fr	!record	Créer un enregistrement
+ja	!record	記録を作りたい
+en	!record	i want to record a dog called Rex
+de	!record	Ich möchte einen Hund namens Rex erfassen
+es	!record	Quiero registrar un perro llamado Rex
+fr	!record	Je voudrais enregistrer un chien nommé Rex
+ja	!record	Rexという犬を登録して
+en	!record	can you make a new plant
+de	!record	Kannst du eine neue Pflanze anlegen?
+es	!record	¿Puedes crear una planta nueva?
+fr	!record	Peux-tu créer une nouvelle plante ?
+ja	!record	新しい植物を登録してください
+en	!clones	please cut 12 clones from Gelato
+de	!clones	Bitte 12 Klone von Gelato schneiden
+es	!clones	Por favor, cortar 12 esquejes de Gelato
+fr	!clones	Couper 12 boutures de Gelato s'il vous plaît
+ja	!clones	Gelatoからクローンを12本取ってください
+en	!offspring	Daisy had 2 calves yesterday
+de	!offspring	Daisy hat gestern 2 Kälber bekommen
+es	!offspring	Daisy tuvo 2 terneros ayer
+fr	!offspring	Daisy a eu 2 veaux hier
+ja	!offspring	Daisyが昨日子牛を2頭産んだ
+# Written before the words were tried on them: what each gets today. "-" where its answer was only
+# offered, or missed.
+en	-	can the site owner read my notes and records
+en	=start.3	is there a fee for each record
+en	-	my cow lost her calf
+en	=check.1	i received a code what do i do
+en	-	what should i name my plant
+en	-	when should i register my animals
+en	!record	add my new bull Thunder
+en	!clones	made 8 cuttings from Gelato this morning
+de	-	Altes Handy weg, wie bekomme ich meine Datensätze?
+de	=show.1	Kann ich einem Käufer meinen Datensatz schicken?
+de	-	Warum wächst meine Pflanze nicht?
+de	-	Ist mein Hund ein Tier für VeilCore?
+de	-	Meine Kuh hat Fieber
+de	=start.3	Was kostet ein Datensatz?
+de	!record	Neue Katze Mimi eintragen
+de	!offspring	Die Hündin hat 5 Welpen geworfen
+es	-	¿Registrar la planta me hace dueño?
+es	-	¿Para qué sirve la copia de seguridad?
+es	-	Mi planta se está muriendo
+es	-	¿Cuándo nace el ternero?
+es	-	¿Puedo enviar el informe del laboratorio?
+es	-	¿Cuántos clones puedo hacer?
+es	!record	Agregar una yegua llamada Luna
+es	!cross	Cruzar Gelato con Blue Dream
+fr	-	Comment ajouter mon premier enregistrement ?
+fr	=copied	Quelqu'un peut-il voler ma souche ?
+fr	-	Ma vache a la grippe
+fr	-	Quel nom donner à ma plante ?
+fr	=wrong.3	Et si vous fermez le site ?
+fr	-	Pourquoi mes boutures meurent-elles ?
+fr	!record	Ajouter une chèvre appelée Blanche
+fr	!clones	J'ai fait 4 boutures de Gelato
+ja	-	記録が見つかりません
+ja	=start.3	記録を作るのは無料ですか
+ja	-	犬が死にました
+ja	-	植物の名前は何がいいですか
+ja	=check.3	この記録は本物ですか
+ja	-	クローンは何本まで作れますか
+ja	!record	「さくら」という猫を登録したい
+ja	!offspring	牛が子牛を1頭産みました
+en	-	why can't i save my backup
+de	-	Warum kann ich meine Sicherungskopie nicht speichern?
+es	-	¿Por qué no puedo guardar mi copia de seguridad?
+fr	-	Pourquoi je ne peux pas enregistrer ma sauvegarde ?
+ja	-	なぜバックアップを保存できないのですか

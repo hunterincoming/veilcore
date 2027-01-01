@@ -1,7 +1,7 @@
 # Ask VeilCore
 
-Status: on veilcore.org, on the app's pages (never the public ones), in all
-five languages. Built 6 November 2026. The on-device model described below stays off: Ask runs
+Status: on veilcore.org, on the app's pages, in all five languages. Ask on the public pages,
+and in the header's first line on a phone, is built and not deployed yet. Built 6 November 2026. The on-device model described below stays off: Ask runs
 on Shortcuts.
 
 Ask drafts; only you save, sign or send. It works with Wi-Fi off.
@@ -11,10 +11,10 @@ Ask drafts; only you save, sign or send. It works with Wi-Fi off.
 An **Ask** button on the record app's pages (「VeilCoreに聞く」 in Japanese; never "AI"). It is a
 chat bubble at the bottom right; on a touch screen it steps aside while a field that brings up
 the keyboard (not a checkbox or radio) has focus on the page, so it never sits on the field or
-its button with the keyboard up. On a phone it is not a bubble: it is the first item under the
-header's "Menu", a plain menu item with the chat icon, so it covers nothing on the page and the
-header stays one line (two on the app's pages, with the network); like the bubble on a
-phone-sized screen, it is not offered on an agreement's screens or a form being filled in.
+its button with the keyboard up. On a phone it is not a bubble: it is a button in the header's
+first line, an icon named "Ask VeilCore", so it covers nothing on the page and the line stays
+one line at 360px in every language. A form being filled in has it there too, on a phone and a
+tablet; an agreement's screens (terms, accepting, royalty reports, payments) don't.
 Once someone has a record, a hint sits by it with an example naming their own latest record ("Try: cut 6 clones
 from Copper Fern", or "Try: record 2 calves from Daisy" for someone whose records are mostly
 animals); tapping it opens Ask with the example typed in. The example is read with Shortcuts
@@ -51,6 +51,47 @@ What it does:
 - **Search my records.** Words, a year, "plant" or "animal", over the records this browser
   holds.
 - A miss shows the three closest things Ask can do, never "I didn't understand".
+
+## On the public pages
+
+The landing page and the other public pages have Ask in the header, at every width, except on an
+agreement's screens. It is a sheet of its own (`components/ask/PublicAskSheet.tsx`), fetched the
+first time it is pressed, for someone who may have no record. It answers with the Help page's and
+How it works' own questions and answers, word for word (and their one line on audits: none yet),
+from four buttons or from what is typed. It writes no text of its own, reads no records, sends
+nothing and keeps nothing: what was typed is gone when the sheet closes. Someone with records in
+this browser also gets a link to them, where the Ask described above works. If the sheet can't be
+fetched, Help opens.
+
+What is typed gets one of three results (`src/ask/public-answers.ts`, words in
+`public-words.ts`, five languages):
+
+- **An answer**, only for a clear question of ours: every idea in one of its patterns is there and
+  no word typed is left unexplained. "Will it hold up in court" is one; "is weed legal" is not.
+- **Up to three of our questions to tap**, under "Did you mean one of these?", when only some of
+  the words are about our subjects.
+- **"I don't have an answer to that"**, with Help a tap away, when nothing is close.
+
+A main word one letter wrong ("recrod") is read as that word. A question about owning something
+gets "What does a record show, and what doesn't it show?".
+
+In the app (`src/ask/in-app.ts`), a request opens what it always did ("new plant Silver Lantern",
+"make a license", "can I cut 12 clones from Harbour Pippin"), and a button's own words, typed, do
+what the button does. A question never starts a new record and never opens the backup screen: a
+clear one gets the same answers as above, an unclear one our questions to tap. A sentence that
+says something went wrong ("my dog is sick") starts nothing either. `in-app.test.ts` runs every
+listed request (`in-app-requests.txt`, `in-app-questions.tsv`, the 200 evaluation requests) beside
+Shortcuts alone and fails if one stops working; the exceptions are listed there with the reason.
+
+One answer was written for Ask, as no page had it: "Does every cutting need its own record?"
+
+Ask's own few words are in `src/i18n/ask-words.ts`, fetched with its sheet, not with the landing
+page.
+
+`public-questions.tsv` holds the questions people were expected to type, each with its right
+result; `public-answers.test.ts` fails on one confident wrong answer. To teach Ask a question, add
+it there first, then a pattern. A new question on the Help page needs a pattern and a hint in every
+language, which the same test checks.
 
 ## Privacy
 

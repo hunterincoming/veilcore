@@ -223,13 +223,11 @@ test('the receipt before the key date stamp, then 3 clones from Ask saved with t
   const recordUrl = page.url();
   for (const path of ['/licenses', '/backup', '/records/import']) {
     await page.goto(path);
-    // On a phone the bubble itself stays off a form being filled in, the import included (hint.ts formScreen).
+    // A form being filled in has Ask too, in the header (Dec 2026).
     if (path === '/records/import') await expect(page.locator('[data-screen-heading]').first()).toBeVisible();
-    else await expectAskOffered(page);
+    await expectAskOffered(page);
     await expect(hint, path).toHaveCount(0);
   }
-  await page.goto('/records/import');
-  await expect(page.locator('[data-ask-open]')).toHaveCount(0);
   await page.goto(recordUrl);
   await expect(hint).toHaveText(`Try: take 6 cuttings from ${name}`);
   // In the page's own flow, after its content: it covers nothing (the evidence line included).

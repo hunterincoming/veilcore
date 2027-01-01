@@ -49,8 +49,11 @@ import { HANDOFF_STATE_KEY, type AskDraft, type DraftKind } from '../../ask/hand
 import { dealStateHere, dueCalendar, dueItems, type DueItem } from '../../ask/due';
 import { useDealsReadHere } from '../../veilcore/deal-client';
 import { searchRecords } from '../../ask/search';
+import { inApp, isQuestion, typedButton } from '../../ask/in-app';
+import { publicAnswer, type PublicResult } from '../../ask/public-answers';
 import { today } from '../flow/log-flow-state';
 import type { EngineState } from './useAskEngine';
+import { SiteAnswer } from './SiteAnswer';
 import { planJob, type PlanResult } from '../../ask/plan';
 // Part of the sheet's own file, so a job can be got ready with no signal (the barn).
 import { prepareJob, type Refusal } from '../../ask-job/prepare';
@@ -70,6 +73,9 @@ type Turn = {
   readonly result: AskResult;
   /** "Do it for me": the plan read from the text, or why not. */
   readonly job?: PlanResult;
+  /** The site's own answer, or its questions to tap (ask/in-app.ts). */
+  readonly site?: PublicResult;
+  readonly siteOnly?: boolean;
 };
 
 // The conversation, for as long as this page is open. Never written anywhere.
@@ -160,11 +166,15 @@ export default function AskSheet({
     end.current?.scrollIntoView({ block: 'nearest' });
   }, [turns.length]);
 
+  /** "Do it for me" gets jobs ready, and a question is no job: it is answered as with the switch off. */
+  const answeredInstead = (typed: string) =>
+    typed !== hintText?.trim() && isQuestion(typed) && publicAnswer(typed).kind === 'answer';
+
   const ask = async () => {
     const typed = text.trim().slice(0, ASK_MAX_CHARS);
     if (!typed) return;
     setText('');
-    if (doIt) {
+    if (doIt && !answeredInstead(typed)) {
       // Shortcuts plans: deterministic, from this text and the records in this browser.
       const fromHint = hintText !== undefined && typed === hintText.trim();
       setHintText(undefined);
@@ -175,7 +185,13 @@ export default function AskSheet({
       });
       return;
     }
-    add({ text: typed, result: await engine.engine.interpret(typed, ctx) });
+    const button = typedButton(typed, (a) => t(`app.ask.chip.${a}` as AppKey));
+    if (button) {
+      add({ text: typed, result: chipResult(button, ctx) });
+      return;
+    }
+    // A question is answered, never turned into a new record (ask/in-app.ts).
+    add({ text: typed, ...inApp(typed, await engine.engine.interpret(typed, ctx)) });
   };
 
   const chips = (actions: readonly AskAction[]) => (
@@ -372,7 +388,13 @@ export default function AskSheet({
                     }}
                   />
                 ) : (
-                  <Answer result={turn.result} records={records} onClose={onClose} chips={chips} />
+                  <>
+                    {/* An answer, or questions offered to a question, stand alone (ask/in-app.ts). */}
+                    {!turn.siteOnly && (
+                      <Answer result={turn.result} records={records} onClose={onClose} chips={chips} />
+                    )}
+                    {turn.site && <SiteTurn result={turn.site} onClose={onClose} />}
+                  </>
                 )}
               </Box>
             ))}
@@ -400,6 +422,16 @@ export default function AskSheet({
     </Drawer>
   );
 }
+
+/** The site's own answer in the conversation, or its questions to tap; a tap shows that answer here. */
+const SiteTurn: React.FC<{ result: PublicResult; onClose: () => void }> = ({ result, onClose }) => {
+  const [picked, setPicked] = useState<PublicResult>(result);
+  return (
+    <Box sx={{ mt: result.kind === 'ask' ? 1 : 0 }}>
+      <SiteAnswer result={picked} onPick={(id) => setPicked({ kind: 'answer', id })} onClose={onClose} />
+    </Box>
+  );
+};
 
 /** Jobs being made from a turn, once each (React may draw a turn twice). */
 const preparing = new Map<number, Promise<{ id: string } | { refused: Refusal; words?: string }>>();
