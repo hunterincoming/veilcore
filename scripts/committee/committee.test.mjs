@@ -15,7 +15,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -69,7 +70,7 @@ import {
   readAuthorityNow,
   sendMaintenanceUpdate,
 } from './submit.mjs';
-import { MAINNET_AS_TEST, NOT_PINNED, main, makeIo, unsafeKeyPath } from './cli.mjs';
+import { CANNOT_HIDE, MAINNET_AS_TEST, NOT_PINNED, main, makeIo, unsafeKeyPath } from './cli.mjs';
 
 const NET = 'undeployed';
 const REPO = path.resolve(import.meta.dirname, '..', '..');
@@ -2180,6 +2181,102 @@ test('spare: the rebuilt spare signs one change only, a recovery that installs a
   // And the one change it may sign, it signs.
   assert.deepEqual(spareUseProblems(good, h.cards.spare), []);
   assert.equal(signWithSpare(good, h.cards.spare, h.keys.partMako, h.keys.partHunter).index, 2);
+});
+
+test('a card whose written fingerprint is not its own key\'s is refused: a swapped key cannot wear the old fingerprint', () => {
+  const real = makeKeyCard('hunter', newKey());
+  const swapped = makeKeyCard('hunter', newKey());
+  assert.equal(checkKeyCard(real).ok, true);
+  const r = checkKeyCard({ ...swapped, fingerprint: real.fingerprint });
+  assert.equal(r.ok, false);
+  assert.match(r.problem, /fingerprint written on the card is not its key's/);
+});
+
+test('cards: the founders compare three fingerprints from one command; a missing, mixed, swapped or doubled card is said', async () => {
+  const hunter = tmp();
+  const mako = tmp();
+  const own = { hunter, mako };
+  const cardOf = (dir, name) => path.join(dir, `committee-key-${name}.json`);
+  for (const who of ['hunter', 'mako'])
+    for (const name of [who, `spare-part-${who}`])
+      assert.equal((await cli(['keygen', '--holder', name, '--out', path.join(own[who], `${name}.key`)], [], own[who])).code, 0);
+  const early = await cli(['cards'], [], hunter);
+  assert.equal(early.code, 1);
+  assert.match(early.screen, /Not complete yet: one founder's key card and one founder's spare-part card still to come\./);
+  // Each sends the other his two cards, and each builds the spare's card.
+  for (const [from, to] of [['hunter', mako], ['mako', hunter]])
+    for (const name of [from, `spare-part-${from}`]) writeFileSync(cardOf(to, name), readFileSync(cardOf(own[from], name)));
+  assert.match((await cli(['cards'], [], hunter)).screen, /now build the spare's card with spare-card/);
+  for (const [me, other] of [['hunter', 'mako'], ['mako', 'hunter']])
+    assert.equal(
+      (await cli(['spare-card', '--mine', `committee-key-spare-part-${me}.json`, '--theirs', `committee-key-spare-part-${other}.json`], [], own[me])).code,
+      0,
+    );
+  const a = await cli(['cards'], [], hunter);
+  const b = await cli(['cards', '--dir', mako]);
+  assert.equal(a.code, 0, a.screen);
+  assert.equal(a.screen, b.screen, 'both computers show the same lines');
+  for (const name of ['hunter', 'mako', 'spare'])
+    assert.match(a.screen, new RegExp(`^ {2}${name} +${JSON.parse(readFileSync(cardOf(hunter, name), 'utf8')).fingerprint}$`, 'm'));
+  for (const f of ['hunter.key', 'spare-part-hunter.key'])
+    assert.doesNotMatch(a.screen, new RegExp(JSON.parse(readFileSync(path.join(hunter, f), 'utf8')).signingKey));
+  // The same card twice (a browser's second download).
+  const twin = path.join(hunter, 'committee-key-mako (1).json');
+  writeFileSync(twin, readFileSync(cardOf(hunter, 'mako')));
+  assert.match((await cli(['cards'], [], hunter)).screen, /STOP\. Two files are both the card of "mako"/);
+  rmSync(twin);
+  // A part changed after the spare's card was built.
+  rmSync(cardOf(mako, 'spare-part-hunter'));
+  assert.equal((await cli(['keygen', '--holder', 'spare-part-hunter', '--out', path.join(mako, 'x.key')], [], mako)).code, 0);
+  const changed = await cli(['cards'], [], mako);
+  assert.equal(changed.code, 1);
+  assert.match(changed.screen, /STOP\. The spare's card was not built from the two part cards in this folder/);
+  // An empty folder says where to go.
+  assert.match((await cli(['cards'], [], tmp())).screen, /There are no cards in .*veilcore-v2\/keys/);
+});
+
+test('keygen: making a key again says to put the old card aside; typing back says which group is wrong, never what it is', async () => {
+  const dir = tmp();
+  const input = new PassThrough();
+  const output = new PassThrough();
+  let screen = '';
+  let key;
+  output.on('data', (d) => {
+    screen += d;
+    const m = String(d).match(/^ {2}((?:[0-9a-f]{8} ){7}[0-9a-f]{8})$/m);
+    if (m && key === undefined) {
+      key = m[1].replace(/ /g, '');
+      const flip = (i) => key.slice(0, i) + (key[i] === '0' ? '1' : '0') + key.slice(i + 1);
+      for (const line of ['WRITTEN', flip(17), key.slice(1), flip(0).slice(0, 8) + flip(63).slice(8), m[1]]) input.write(`${line}\n`);
+      input.end();
+    }
+  });
+  const card = path.join(dir, 'committee-key-mako.json');
+  assert.equal(await main(['keygen', '--holder', 'mako', '--paper', '--card', card], makeIo(input, output)), 0, screen);
+  assert.match(screen, /Group 3 of 8 does not match\./);
+  assert.match(screen, /That is 63 characters; a key is exactly 64/);
+  assert.match(screen, /Groups 1 and 8 of 8 do not match\./);
+  assert.match(screen, /label both "my key"/);
+  assert.doesNotMatch(screen.split('Now type the key back').slice(1).join(''), new RegExp(key));
+  const again = await cli(['keygen', '--holder', 'mako', '--paper', '--card', card]);
+  assert.equal(again.code, 1);
+  assert.match(again.screen, /already exists: a key with this name was made before\. Nothing was made\..*rename the old card first/);
+});
+
+test('the real command: no key is shown or asked for where typing cannot be hidden; it runs through a linked folder', () => {
+  const dir = tmp();
+  const run = (script, argv, input = '') => spawnSync(process.execPath, [script, ...argv], { cwd: dir, input, encoding: 'utf8' });
+  const real = path.join(REPO, 'scripts', 'committee', 'cli.mjs');
+  const made = run(real, ['keygen', '--holder', 'mako', '--paper'], 'WRITTEN\n');
+  assert.equal(made.status, 1);
+  assert.ok(made.stdout.includes(CANNOT_HIDE), made.stdout);
+  assert.doesNotMatch(made.stdout, /[0-9a-f]{8} [0-9a-f]{8}/);
+  assert.equal(existsSync(path.join(dir, 'committee-key-mako.json')), false);
+  writeFileSync(path.join(dir, 'c.json'), JSON.stringify(makeKeyCard('mako', newKey())));
+  assert.ok(run(real, ['check', '--card', 'c.json'], `${newKey()}\n`).stdout.includes(CANNOT_HIDE));
+  const link = path.join(dir, 'code');
+  symlinkSync(REPO, link, 'dir');
+  assert.match(run(path.join(link, 'scripts', 'committee', 'cli.mjs'), ['help']).stdout, /^Usage:/);
 });
 
 test('spare, offline tool: each founder makes a part, both build the same spare card, and check works per part', async () => {

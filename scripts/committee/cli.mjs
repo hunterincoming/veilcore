@@ -6,6 +6,7 @@
 //   node scripts/committee/cli.mjs keygen --holder mako --out /Volumes/KEYS/mako-key.json
 //   node scripts/committee/cli.mjs keygen --practice --holder practice-mako --out /tmp/x/mako.key
 //   node scripts/committee/cli.mjs check  --card committee-key-mako.json [--key-file FILE]
+//   node scripts/committee/cli.mjs cards  [--dir FOLDER]     the public cards here, to compare on a call
 //   node scripts/committee/cli.mjs read   --request request.json
 //   node scripts/committee/cli.mjs sign   --request request.json [--key-file FILE] [--out FILE]
 //   node scripts/committee/cli.mjs confirm --record dry-run-....json --card committee-key-mako.json
@@ -38,7 +39,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createHash } from 'node:crypto';
-import { closeSync, constants, existsSync, fsyncSync, openSync, readFileSync, writeSync } from 'node:fs';
+import {
+  closeSync,
+  constants,
+  existsSync,
+  fsyncSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  writeSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -152,8 +163,16 @@ export const readKeyFile = (file) => {
   return r.value;
 };
 
+/** Said before a key is shown or asked for, in a window where typing could not be hidden. */
+export const CANNOT_HIDE =
+  'This window cannot hide what you type, so a key typed here would show on the screen. Nothing was made or ' +
+  'signed. On a Mac use the Terminal app; on Windows use Command Prompt, not Git Bash. Then run the same command again.';
+
 /** Questions on one readline; `hidden` mutes what is typed (a key from paper). */
 export const makeIo = (input = process.stdin, output = process.stdout) => {
+  // The real keyboard outside a real terminal (Git Bash on Windows, output sent to a file):
+  // readline cannot take the keyboard, so the window itself would echo a key as it is typed.
+  const canHide = input !== process.stdin || Boolean(input.isTTY && output.isTTY);
   let muted = false;
   const screen = new Writable({
     write(chunk, _e, done) {
@@ -178,9 +197,11 @@ export const makeIo = (input = process.stdin, output = process.stdout) => {
     return r.value.trim();
   };
   return {
+    canHide,
     say: (text = '') => output.write(`${text}\n`),
     ask,
     hidden: async (q) => {
+      if (!canHide) throw new Stop(CANNOT_HIDE);
       muted = true;
       try {
         return await ask(q);
@@ -204,6 +225,22 @@ const askKey = async (io, prompt) => {
     if ('value' in r) return r.value;
     io.say(`${r.problem} Try again, or press Enter on an empty line to stop.`);
   }
+};
+
+/**
+ * Typing a key back from paper: what is wrong, in words that say where to look. It names the
+ * group of 8 that differs, never a character of it.
+ */
+const typedBackProblem = (typed, key) => {
+  const t = cleanHex(typed);
+  if (t.length !== key.length || /[^0-9a-f]/.test(t)) {
+    const r = parseSigningKey(typed);
+    if ('problem' in r) return r.problem;
+  }
+  const wrong = (key.match(/.{8}/g) ?? []).flatMap((g, i) => (t.slice(i * 8, i * 8 + 8) === g ? [] : [i + 1]));
+  return wrong.length === 1
+    ? `Group ${wrong[0]} of 8 does not match.`
+    : `Groups ${wrong.slice(0, -1).join(', ')} and ${wrong.at(-1)} of 8 do not match.`;
 };
 
 const WARN_FILE = [
@@ -239,7 +276,13 @@ const keygen = async (flags, io) => {
   if (paper === (out !== undefined))
     throw new Stop('Choose one: --paper (write it on paper) or --out FILE (a key file).');
   const cardFile = path.resolve(typeof flags.card === 'string' ? flags.card : `committee-key-${holder}.json`);
-  if (existsSync(cardFile)) throw new Stop(`${cardFile} already exists. Nothing was made. Choose another --card name.`);
+  if (existsSync(cardFile))
+    throw new Stop(
+      `${cardFile} already exists: a key with this name was made before. Nothing was made. If you are making it again ` +
+        'because the first one went wrong, rename the old card first (put "old-" in front of its name), tear up both ' +
+        'old sheets, run this again, and send the new card. If the old key is already in use, stop and ask.',
+    );
+  if (paper && io.canHide === false) throw new Stop(CANNOT_HIDE);
   if (out !== undefined) {
     const why = unsafeKeyPath(out);
     if (why !== null)
@@ -259,9 +302,13 @@ const keygen = async (flags, io) => {
       io.say('  and label both "spare, my part". Keep them apart from the sheets of your own key. The spaces are');
       io.say('  only to make copying easier. It is shown once and kept nowhere else: not on this computer, not in a log.');
     } else {
-      io.say('  YOUR COMMITTEE SIGNING KEY. Write it on paper now, twice, on two sheets. The spaces are only to');
-      io.say('  make copying easier. It is shown once and kept nowhere else: not on this computer, not in a log.');
+      io.say('  YOUR COMMITTEE SIGNING KEY. Write it on paper now, twice, on two sheets, and label both "my key".');
+      io.say('  The spaces are only to make copying easier. It is shown once and kept nowhere else: not on this');
+      io.say('  computer, not in a log.');
     }
+    io.say('');
+    io.say('  Only the digits 0 to 9 and the letters a to f are used: there is no letter o and no letter l.');
+    io.say('  Do not photograph it, copy it with the mouse, or show this window on a call.');
     io.say('');
     io.say(`  ${groupHex(key)}`);
     io.say('');
@@ -279,7 +326,10 @@ const keygen = async (flags, io) => {
         continue;
       }
       if (keyMatchesCard(back, card)) break;
-      io.say('That does not match. Check the sheet, correct it, and type it again.');
+      io.say(
+        `That does not match. ${typedBackProblem(back, key)} Nothing is wrong yet: look at the second sheet, type it ` +
+          'again, and if the sheet itself is wrong type SHOW, correct BOTH sheets, and go on.',
+      );
     }
     io.wipe();
     io.say('Your paper copy matches. The key is not stored on this computer.');
@@ -316,9 +366,61 @@ const keygen = async (flags, io) => {
     io.say("Next, once you have the other founder's part card: spare-card --mine <this card> --theirs <their card>.");
     return;
   }
-  io.say(`Public key card written to ${cardFile}. It holds no secret: send it to the person installing the committee.`);
+  io.say(`Public key card written to ${cardFile}. It holds no secret: send it to the other founder.`);
   io.say(`Your public key: ${card.publicKey}`);
   io.say(`Fingerprint to read out loud when you confirm it: ${fingerprint(card.publicKey)}`);
+};
+
+/**
+ * The public cards in a folder, for the call where two founders compare them: each card checked
+ * (its proof, and the spare against the two parts), and every fingerprint worked out here from
+ * the key itself, never read from the card's own text. It asks for no key and writes nothing.
+ */
+const cards = async (flags, io) => {
+  if (flags.dir === true) throw new Stop('--dir needs a folder.');
+  const dir = path.resolve(typeof flags.dir === 'string' ? flags.dir : '.');
+  let names;
+  try {
+    names = readdirSync(dir).filter((n) => /^committee-key.*\.json$/i.test(n)).sort();
+  } catch (e) {
+    throw new Stop(`Could not read the folder ${dir}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  if (names.length === 0)
+    throw new Stop(`There are no cards in ${dir}. Go to the folder your cards are in (veilcore-v2/keys) and run this again.`);
+  const found = [];
+  for (const name of names) {
+    const c = checkKeyCard(readJson(path.join(dir, name), 'card'));
+    if (!c.ok) throw new Stop(`STOP. ${name}: ${c.problem} Ask for that card again.`);
+    const twin = found.find((f) => f.holder === c.holder);
+    if (twin !== undefined)
+      throw new Stop(`STOP. Two files are both the card of "${c.holder}": ${twin.name} and ${name}. Keep only the right one here.`);
+    found.push({ ...c, name });
+  }
+  const spare = found.find((f) => f.parts !== undefined);
+  const parts = found.filter((f) => isPartHolder(f.holder));
+  const keys = found.filter((f) => f !== spare && !parts.includes(f));
+  const line = (f) => `  ${f.holder.padEnd(28)}${fingerprint(f.publicKey)}${f.practice ? '   (PRACTICE)' : ''}`;
+  io.say('The public cards in this folder, each checked. No key is asked for.');
+  io.say('');
+  for (const f of [...keys, ...(spare === undefined ? [] : [spare])]) io.say(line(f));
+  if (parts.length > 0) io.say('The parts of the spare:');
+  for (const f of parts) io.say(line(f));
+  io.say('');
+  if (new Set(found.map((f) => f.practice)).size > 1)
+    throw new Stop('STOP. Practice cards and real cards are mixed in this folder. Move the practice cards out.');
+  const missing = [
+    ...(keys.length < 2 ? [keys.length === 0 ? "both founders' key cards" : "one founder's key card"] : []),
+    ...(parts.length < 2 ? [parts.length === 0 ? "both founders' spare-part cards" : "one founder's spare-part card"] : []),
+  ];
+  if (missing.length > 0) throw new Stop(`Not complete yet: ${missing.join(' and ')} still to come.`);
+  if (spare === undefined) throw new Stop('Not complete yet: now build the spare\'s card with spare-card, then run this again.');
+  if (keys.length > 2 || parts.length > 2)
+    throw new Stop('STOP. There are more cards here than the two founders\' keys, the two parts and the spare. Keep only those five here.');
+  if (!parts.every((f) => spare.parts.some((p) => p.holder === f.holder && p.publicKey === f.publicKey)))
+    throw new Stop("STOP. The spare's card was not built from the two part cards in this folder. Build it again with spare-card.");
+  io.say('All five cards are here, and the spare is built from these two parts.');
+  io.say('On the call, each of you reads the three top lines out loud. Both computers must show the same three.');
+  io.say('If any differs, stop: a card was changed on the way.');
 };
 
 /**
@@ -350,6 +452,7 @@ const spareCard = async (flags, io) => {
   io.say(`The spare's public key: ${card.publicKey}`);
   io.say(`Fingerprint to read out loud to the other founder: ${fingerprint(card.publicKey)}`);
   io.say('Both of you must see the same fingerprint. If not, a part card was changed on the way: stop.');
+  io.say('To see all the cards in a folder at once, for the call: node scripts/committee/cli.mjs cards');
 };
 
 const check = async (flags, io) => {
@@ -660,6 +763,7 @@ const USAGE = `Usage:
   node scripts/committee/cli.mjs keygen --holder NAME (--paper | --out FILE) [--card FILE]
   node scripts/committee/cli.mjs keygen --practice --holder practice-NAME (--paper | --out FILE) [--card FILE]
   node scripts/committee/cli.mjs check  --card FILE [--key-file FILE]
+  node scripts/committee/cli.mjs cards  [--dir FOLDER]        the public cards in this folder, to compare on a call
   node scripts/committee/cli.mjs read   --request FILE
   node scripts/committee/cli.mjs sign   --request FILE [--key-file FILE] [--out FILE]
   node scripts/committee/cli.mjs confirm --record FILE --card FILE [--key-file FILE] [--out FILE]
@@ -676,7 +780,7 @@ See docs/maintenance-committee.md.`;
 export const main = async (argv, io = makeIo()) => {
   try {
     const { command, flags } = parseArgs(argv);
-    const run = { keygen, check, read, sign, confirm, 'spare-card': spareCard }[command];
+    const run = { keygen, check, cards, read, sign, confirm, 'spare-card': spareCard }[command];
     if (run === undefined) {
       io.say(USAGE);
       return command === undefined || command === 'help' ? 0 : 2;
@@ -695,6 +799,19 @@ export const main = async (argv, io = makeIo()) => {
   }
 };
 
-if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+/** Was this file started as the command? Also through a linked folder, where Node names the real path. */
+const startedHere = () => {
+  const started = process.argv[1];
+  if (started === undefined) return false;
+  const me = fileURLToPath(import.meta.url);
+  if (path.resolve(started) === me) return true;
+  try {
+    return realpathSync(started) === realpathSync(me);
+  } catch {
+    return false;
+  }
+};
+
+if (startedHere()) {
   process.exitCode = await main(process.argv.slice(2));
 }

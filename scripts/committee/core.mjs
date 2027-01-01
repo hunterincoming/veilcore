@@ -290,6 +290,13 @@ const checkSingleCard = (card) => {
         `${who}: the proof does not match the key. The card was edited (its key, its holder name or its ` +
         'practice mark), or made for another holder name.',
     };
+  // The proof does not cover the card's own fingerprint text, which is what a founder may read by
+  // eye on the call. A swapped key with the old fingerprint left in place must not pass.
+  if (card.fingerprint !== fingerprint(pk.value))
+    return {
+      ok: false,
+      problem: `${who}: the fingerprint written on the card is not its key's (${fingerprint(pk.value)}). The card was edited.`,
+    };
   return { ok: true, holder: card.holder, publicKey: pk.value, practice };
 };
 
