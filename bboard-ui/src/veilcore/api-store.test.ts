@@ -1274,7 +1274,7 @@ describe('a change made back before the first save is answered', () => {
     const hold = new Promise<void>((r) => (release = r));
     revRegistry((n) => (n === 2 ? hold : undefined));
     const { api } = await modules();
-    api.ROW_WAIT.ms = 50;
+    api.OVERTAKE.ms = 50;
     const { orig, edit } = await copies('VEIL-BACK');
     await loadedWith(api, orig);
     const a = api.apiStore.save(RECORDS, [edit]); // its answer held
@@ -1311,7 +1311,7 @@ describe('a change made back before the first save is answered', () => {
     const hold = new Promise<void>((r) => (release = r));
     revRegistry((n) => (n === 2 ? hold : undefined));
     const { api } = await modules();
-    api.ROW_WAIT.ms = 50;
+    api.OVERTAKE.ms = 50;
     const { orig, edit } = await copies('VEIL-SAME');
     await api.apiStore.save(RECORDS, [orig]);
     const a = api.apiStore.save(RECORDS, [edit]);

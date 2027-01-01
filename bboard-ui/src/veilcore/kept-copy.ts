@@ -1,20 +1,18 @@
-// The one rule for two copies of the same record (a tab's own, the one waiting to be sent, what a
-// full browser holds in memory, what VeilCore sent back): they are joined, never swapped.
+// The one rule for two copies of the same record (a tab's own, the one waiting to be sent, what
+// VeilCore sent back): they are joined, never swapped. `base` is the copy both were made from.
 //
 //   1. What someone added is in the joined copy if it is in either. A copy without an addition is an
 //      older copy, never a removal: nothing in the app takes a claim, a report or a lab's signature
-//      off a record. Of two DNA reports, the one saved later.
+//      off a record.
 //   2. What is shared is the choice in the copy built on VeilCore's newer one (`rev`): a sharing
 //      choice only counts once VeilCore has it, so that is the latest. Built on the same one and
 //      different: the one that shares less. An older copy never turns sharing back on.
-//   3. Other notes that can be changed or cleared (a note on a delivery) go by who changed them:
-//      `base` is the copy the page last had in step, and the side that differs from it wins. Both
-//      changed: `mine`.
-//   4. What the proof code covers never changes: the kept copy's.
+//   3. What can only be one thing (the DNA report, the lab's signature, a note) goes by who changed
+//      it since `base`. Changed in both: between this browser's own copies, the later one; against
+//      VeilCore's copy (joinOnto), VeilCore's stays and `clash` says so, so a copy already saved is
+//      never replaced unseen.
+//   4. What the proof code covers never changes: the other copy's.
 //   5. The joined copy has all of both, so it is built on the newer of the two (`rev`).
-//
-// Whoever joins two copies writes the result to both places (outbox.ts joinWaiting), so a page and
-// the queue hold the same record from then on.
 // SPDX-License-Identifier: Apache-2.0
 
 import { isObject } from './json';
@@ -28,6 +26,9 @@ const jsonOf = (v: unknown): string =>
   );
 
 export const same = (a: unknown, b: unknown): boolean => a === b || jsonOf(a) === jsonOf(b);
+/** The same but for the number of VeilCore's copy they were built on. */
+export const sameContents = (a: Copy | undefined, b: Copy | undefined): boolean =>
+  a === b || (!!a && !!b && same({ ...a, rev: 0 }, { ...b, rev: 0 }));
 
 /** Covered by the proof code (commitment.ts committedRecordFields), and the code itself. */
 const SEALED = new Set([
@@ -70,9 +71,6 @@ const SHARING = ['grant', 'sharedAttestations', 'grantToConfirm'];
 /** The rev of VeilCore's copy this one was built on (api-store.ts baseOf); 0 when it never had one. */
 export const revOfCopy = (r: Copy): number => (Number.isSafeInteger(r.rev) ? (r.rev as number) : 0);
 
-/** Rule 3 for one value. */
-const byChange = (base: unknown, mine: unknown, theirs: unknown): unknown => (same(mine, base) ? theirs : mine);
-
 const take = (out: Copy, from: Copy, keys: readonly string[]): void => {
   for (const k of keys) {
     if (from[k] === undefined) delete out[k];
@@ -99,18 +97,6 @@ const joinLists = (mine: readonly unknown[], theirs: readonly unknown[]): unknow
 
 const reportAt = (r: Copy): number => (typeof r.dnaPairedAt === 'number' ? r.dnaPairedAt : 0);
 
-/** Which copy a group of fields is taken from, when it isn't the same in both. */
-const reportFrom = (base: Copy, mine: Copy, theirs: Copy): Copy => {
-  if (!mine.dnaFingerprint || !theirs.dnaFingerprint) return mine.dnaFingerprint ? mine : theirs;
-  if (reportAt(mine) !== reportAt(theirs)) return reportAt(mine) > reportAt(theirs) ? mine : theirs;
-  return REPORT.every((k) => same(mine[k], base[k])) ? theirs : mine;
-};
-const labFrom = (base: Copy, mine: Copy, theirs: Copy): Copy => {
-  if (same(mine.labSignature, theirs.labSignature)) return mine.labOnChain ? mine : theirs;
-  if (!mine.labSignature || !theirs.labSignature) return mine.labSignature ? mine : theirs;
-  return same(mine.labSignature, base.labSignature) ? theirs : mine;
-};
-
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 /** What two lists both name; undefined when a side made no such choice. */
 const both = (a: unknown, b: unknown): string[] | undefined =>
@@ -130,67 +116,66 @@ const sharingOf = (mine: Copy, theirs: Copy): Copy => {
   };
 };
 
-/** Whether `copy` has every addition `other` has and shares the same: then it can go on top of it. */
-export const hasAllOf = (copy: Copy, other: Copy): boolean => {
-  const joined = joinCopies(copy, copy, other);
-  return (
-    [...REPORT, ...LAB, ...LISTS, ...MAPS].every((k) => same(joined[k], copy[k])) &&
-    SHARING.every((k) => same(other[k], copy[k]))
-  );
+/**
+ * Rule 3 for fields that go together: which copy they are taken from. `later`: between two that both
+ * changed them, in this browser.
+ */
+const sideOf = (
+  keys: readonly string[],
+  base: Copy | undefined,
+  mine: Copy,
+  theirs: Copy,
+  later: () => Copy,
+  onto: boolean,
+): { from: Copy; clash: boolean } => {
+  const alike = (a: Copy, b: Copy) => keys.every((k) => same(a[k], b[k]));
+  if (alike(mine, theirs)) return { from: theirs, clash: false };
+  if (base && alike(mine, base)) return { from: theirs, clash: false };
+  if (base && alike(theirs, base)) return { from: mine, clash: false };
+  if (!onto) return { from: later(), clash: false };
+  // Only one of them has it, and nothing says it was taken off in the other: it was added.
+  const has = (c: Copy) => keys.some((k) => c[k] !== undefined);
+  if (!base && !(has(mine) && has(theirs))) return { from: has(mine) ? mine : theirs, clash: false };
+  return { from: theirs, clash: true };
 };
 
-/**
- * `mine` and `theirs` as one record (the rule above). Two copies with different proof codes aren't
- * the same record: `mine`, untouched.
- */
-export const joinCopies = (base: Copy | undefined, mine: Copy, theirs: Copy): Copy => {
-  if (mine === theirs || mine.recordFingerprint !== theirs.recordFingerprint) return mine;
-  const was = base ?? {};
+const join = (base: Copy | undefined, mine: Copy, theirs: Copy, onto: boolean): { joined: Copy; clash: boolean } => {
+  if (mine === theirs || mine.recordFingerprint !== theirs.recordFingerprint) return { joined: mine, clash: false };
   const out: Copy = { ...mine };
-  take(out, reportFrom(was, mine, theirs), REPORT);
-  take(out, labFrom(was, mine, theirs), LAB);
+  let clash = false;
+  const one = (keys: readonly string[], later: () => Copy): void => {
+    const side = sideOf(keys, base, mine, theirs, later, onto);
+    take(out, side.from, keys);
+    clash ||= side.clash;
+  };
+  one(REPORT, () => {
+    if (!mine.dnaFingerprint || !theirs.dnaFingerprint) return mine.dnaFingerprint ? mine : theirs;
+    return reportAt(mine) >= reportAt(theirs) ? mine : theirs;
+  });
+  // The call that published a signature belongs to it: added to the same one, never a second choice.
+  if (same(mine.labSignature, theirs.labSignature)) take(out, mine.labOnChain ? mine : theirs, LAB);
+  else one(LAB, () => (mine.labSignature ? mine : theirs));
   take(out, sharingOf(mine, theirs), SHARING);
-  const rev = Math.max(revOfCopy(mine), revOfCopy(theirs));
-  if (mine.rev !== undefined || theirs.rev !== undefined) out.rev = rev;
+  if (mine.rev !== undefined || theirs.rev !== undefined) out.rev = Math.max(revOfCopy(mine), revOfCopy(theirs));
   const grouped = new Set([...REPORT, ...LAB, ...SHARING, 'rev']);
   for (const k of new Set([...Object.keys(mine), ...Object.keys(theirs)])) {
     if (grouped.has(k)) continue;
     const m = mine[k];
     const t = theirs[k];
-    let v: unknown;
-    if (SEALED.has(k) || MADE_ONCE.has(k)) v = t ?? m;
-    else if (LISTS.has(k) && Array.isArray(m) && Array.isArray(t)) v = joinLists(m, t);
-    else if (MAPS.has(k) && isObject(m) && isObject(t)) v = { ...t, ...m };
-    else if (LISTS.has(k) || MAPS.has(k) || ADDED.has(k))
-      v = m === undefined || t === undefined ? (m ?? t) : byChange(was[k], m, t);
-    else v = byChange(was[k], m, t);
-    if (v === undefined) delete out[k];
-    else out[k] = v;
+    if (SEALED.has(k) || MADE_ONCE.has(k)) out[k] = t ?? m;
+    else if (LISTS.has(k) && Array.isArray(m) && Array.isArray(t)) out[k] = joinLists(m, t);
+    else if (MAPS.has(k) && isObject(m) && isObject(t)) out[k] = { ...t, ...m };
+    else if ((LISTS.has(k) || MAPS.has(k) || ADDED.has(k)) && (m === undefined || t === undefined)) out[k] = m ?? t;
+    else one([k], () => mine);
+    if (out[k] === undefined) delete out[k];
   }
-  return out;
+  return { joined: out, clash };
 };
 
-/**
- * A change made here to a record someone else's save got to first: what it added, on top of theirs.
- * Where both changed the same thing that can only be one (the DNA report, the lab's signature, a
- * note), theirs stays and `clash` says so: a copy already saved is never replaced unseen.
- */
-export const joinOnto = (base: Copy | undefined, mine: Copy, theirs: Copy): { joined: Copy; clash: boolean } => {
-  const was = base ?? {};
-  const put: Copy = { ...mine };
-  const plain = Object.keys({ ...mine, ...theirs }).filter(
-    (k) =>
-      k !== 'rev' &&
-      ![SEALED, MADE_ONCE, LISTS, MAPS, ADDED].some((s) => s.has(k)) &&
-      ![REPORT, LAB, SHARING].some((g) => g.includes(k)),
-  );
-  let clash = false;
-  for (const keys of [REPORT, LAB, ...plain.map((k) => [k])]) {
-    const differs = (a: Copy, b: Copy) => keys.some((k) => !same(a[k], b[k]));
-    const newCall = keys === LAB && same(mine.labSignature, theirs.labSignature);
-    if (newCall || !differs(mine, was) || !differs(theirs, was) || !differs(mine, theirs)) continue;
-    take(put, theirs, keys);
-    clash = true;
-  }
-  return { joined: joinCopies(base, put, theirs), clash };
-};
+/** This browser's own two copies as one. Two with different proof codes aren't the same record: `mine`. */
+export const joinCopies = (base: Copy | undefined, mine: Copy, theirs: Copy): Copy =>
+  join(base, mine, theirs, false).joined;
+
+/** What changed here, on top of VeilCore's copy. `clash`: something changed here gave way to VeilCore's. */
+export const joinOnto = (base: Copy | undefined, mine: Copy, theirs: Copy): { joined: Copy; clash: boolean } =>
+  join(base, mine, theirs, true);

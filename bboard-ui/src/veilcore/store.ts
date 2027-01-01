@@ -54,6 +54,8 @@ export type SaveResult = {
   readonly accepted?: readonly string[];
   /** Ids with something newer than what is on its way for them: saved again once that is over (api-store.ts onRowsFree). */
   readonly waiting?: readonly string[];
+  /** Ids not sent because VeilCore has them exactly as they are. */
+  readonly stored?: readonly string[];
   /** The rev each accepted id was stored at. */
   readonly revs?: Readonly<Record<string, number>>;
   /** Ids this save had something new for (sent, held, or not sent because offline). */

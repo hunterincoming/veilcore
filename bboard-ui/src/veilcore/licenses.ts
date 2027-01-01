@@ -12,8 +12,12 @@ import { store, type SaveResult } from './store';
 import { reportSave } from './save-status';
 import { holderPartyId, holderRequestsPaused } from './holder';
 import { canonicalise, newNonce } from './commitment';
+import { sameContents, same } from './kept-copy';
 import {
   deleteLicenses,
+  isOwnCopy,
+  OLDER_COPY_WORDS,
+  onRowsFree,
   licenseStateOnRegistry,
   UNANSWERED_REASON,
   lockedRowsOf,
@@ -127,6 +131,8 @@ export type RoyaltyEntry = { at: number; input: number; note: string; amountOwed
 
 export type License = {
   id: string; // LIC-XXXX
+  /** The number of VeilCore's copy this one was built on (records.ts StrainRecord.rev); never sealed as part of it. */
+  rev?: number;
   type: AgreementType;
   recordId: string;
   recordFingerprint: string;
@@ -291,6 +297,98 @@ const listeners = new Set<() => void>();
 
 const notify = () => listeners.forEach((l) => l());
 
+/**
+ * Each agreement as VeilCore has it, as far as this page knows. One that differs from it has a change
+ * VeilCore doesn't have yet, which is only on this page: a read joins it onto VeilCore's copy, never
+ * replaces it, and it is sent again until VeilCore has it or refuses it by name.
+ */
+const known = new Map<string, License>();
+const unsaved = (l: License): boolean => !sameContents(known.get(l.id), l);
+
+/** Who signed what when, and the real license on chain: each goes with its state. */
+const STATE = [
+  'state',
+  'breederSignedAt',
+  'licenseeSignedAt',
+  'issuedByParty',
+  'countersignedByParty',
+  'revokedAt',
+  'revokedReason',
+] as const;
+
+/**
+ * What changed here (`mine`, since `base`) on top of VeilCore's newer copy (kept-copy.ts is the same for
+ * records). Royalties add up, and a revocation stands whoever made it. Where both changed the same
+ * thing, VeilCore's stays and `clash` says so.
+ */
+export const joinAgreement = (
+  base: License | undefined,
+  mine: License,
+  theirs: License,
+): { joined: License; clash: boolean } => {
+  type Fields = Record<string, unknown>;
+  const was = (base ?? {}) as Fields;
+  let clash = false;
+  const pick = (into: Fields, m: Fields, t: Fields, b: Fields, keys: readonly string[]): void => {
+    const alike = (x: Fields, y: Fields) => keys.every((k) => same(x[k], y[k]));
+    if (alike(m, b) || alike(m, t)) return;
+    if (!alike(t, b)) {
+      clash = true;
+      return;
+    }
+    for (const k of keys)
+      if (m[k] === undefined) delete into[k];
+      else into[k] = m[k];
+  };
+  const out: Fields = { ...theirs };
+  const m = mine as unknown as Fields;
+  const t = theirs as unknown as Fields;
+  const log = theirs.royaltyLog ?? [];
+  const added = (mine.royaltyLog ?? []).filter((e) => !log.some((x) => same(x, e)));
+  out.royaltyLog = [...added, ...log].sort((a, b) => b.at - a.at);
+  if (mine.state === 'revoked' && theirs.state !== 'revoked') for (const k of STATE) out[k] = m[k] ?? t[k];
+  else if (theirs.state !== 'revoked') pick(out, m, t, was, STATE);
+  else if (mine.state !== 'revoked' && base && mine.state !== base.state) clash = true;
+  const a = mine.onChain;
+  const c = theirs.onChain;
+  if (a && c && a.inviteId === c.inviteId) {
+    const chain: Fields = { ...c };
+    const b = (base?.onChain?.inviteId === a.inviteId ? base.onChain : {}) as Fields;
+    for (const k of new Set([...Object.keys(a), ...Object.keys(c)]))
+      if (c[k as keyof OnChainLicense] === undefined && b[k] === undefined) chain[k] = a[k as keyof OnChainLicense];
+      else pick(chain, a as unknown as Fields, c as unknown as Fields, b, [k]);
+    out.onChain = chain;
+  } else pick(out, m, t, was, ['onChain']);
+  const rest = new Set([...Object.keys(m), ...Object.keys(t)]);
+  for (const k of [...STATE, 'onChain', 'royaltyLog', 'rev', 'id']) rest.delete(k);
+  for (const k of rest) if (k !== 'obligationRegisteredAt' || t[k] === undefined) pick(out, m, t, was, [k]);
+  return { joined: out as unknown as License, clash };
+};
+
+/** Agreements where a change made here gave way to VeilCore's newer copy: said with the next save. */
+const clashes = new Set<string>();
+/** What VeilCore sent, with what it doesn't have yet put on top. */
+const takeIn = (loaded: readonly License[]): void => {
+  const mine = new Map(licenses.filter(unsaved).map((l) => [l.id, l]));
+  const next = loaded.map((l: License) => {
+    // Back-compat: agreements saved before types existed are license agreements.
+    const theirs: License = { ...l, type: l.type ?? 'license' };
+    const here = mine.get(l.id);
+    mine.delete(l.id);
+    // VeilCore took a save of this page's after this read was asked for: that copy is the newer one.
+    const saved = known.get(l.id);
+    if (saved && (saved.rev ?? 0) > (theirs.rev ?? 0) && rowStateOf(KEY, l.id) === 'open') return here ?? saved;
+    const base = isOwnCopy(KEY, l.id) ? theirs : saved;
+    known.set(l.id, theirs);
+    if (!here) return theirs;
+    const { joined, clash } = joinAgreement(base, here, theirs);
+    if (clash) clashes.add(l.id);
+    return joined;
+  });
+  // New ones VeilCore doesn't have yet, and a change to one it no longer has (it says so when sent).
+  licenses = [...mine.values(), ...next];
+};
+
 const hydrate = async (): Promise<void> => {
   let loaded: License[];
   try {
@@ -298,8 +396,7 @@ const hydrate = async (): Promise<void> => {
   } catch {
     return; // the registry could not answer now: keep what is shown
   }
-  // Back-compat: agreements saved before types existed are license agreements.
-  licenses = loaded.map((l: License) => ({ ...l, type: l.type ?? 'license' }));
+  takeIn(loaded);
   notify();
   applyIssuerDeals();
   await convertLegacy();
@@ -359,7 +456,9 @@ export const useLockedLicenses = (): readonly LockedRow[] =>
 export const adoptOlderLicense = (id: string): boolean => {
   const v = takeOlderCopy(KEY, id);
   if (!v || !isLicense(v)) return false;
-  licenses = [{ ...v, type: v.type ?? 'license' }, ...licenses.filter((l) => l.id !== id)];
+  const theirs: License = { ...v, type: v.type ?? 'license' };
+  known.set(id, theirs);
+  licenses = [theirs, ...licenses.filter((l) => l.id !== id)];
   notify();
   return true;
 };
@@ -389,6 +488,8 @@ let started = false;
 /** Forget the agreements shown, after this browser stops using a holder key. Saves nothing. */
 export const clearLoadedLicenses = (): void => {
   licenses = [];
+  known.clear();
+  clashes.clear();
   notify();
 };
 
@@ -397,6 +498,16 @@ export const startLicenseSync = (): void => {
   // the next app page instead.
   if (started || holderRequestsPaused()) return;
   started = true;
+  // A change VeilCore hasn't taken is only on this page: sent when signal is back, and the browser
+  // asks before the page closes.
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => {
+      if (licenses.some(unsaved)) persist();
+    });
+    window.addEventListener('beforeunload', (e) => {
+      if (licenses.some(unsaved)) e.preventDefault();
+    });
+  }
   void hydrate();
 };
 
@@ -421,32 +532,63 @@ export const withoutDeleted = (
   };
 };
 
-const persist = () => {
-  // A refusal is reported and the set reloaded from the registry, rather than left
-  // looking saved (attack round 11). Rows held for the backup are refused the same way
-  // (round 3, L3): the pages don't offer a change before the backup is checked.
-  void store.save(KEY, licenses).then((saved) => {
-    const dropped = withoutDeleted(licenses, saved);
-    if (dropped.list.length !== licenses.length) {
-      licenses = dropped.list;
+/** How often a save is joined and sent again when others get there first, before it waits for the next. */
+const OLDER_TRIES = 3;
+
+/**
+ * Send what VeilCore doesn't have yet. Taken: this page's copy is built on it from here. An older copy
+ * than VeilCore's: read, joined and sent again. Any other refusal is said and VeilCore's copy shown
+ * again, rather than left looking saved (attack round 11). Rows held for the backup are refused the
+ * same way (round 3, L3): the pages don't offer a change before the backup is checked. Offline, or
+ * still on its way: it stays on this page, and goes with the next save or when signal is back.
+ */
+const persist = (tries = 0): void => {
+  const sent = new Map(licenses.map((l) => [l.id, l]));
+  void store.save(KEY, licenses).then(async (saved) => {
+    for (const id of saved.accepted ?? []) {
+      const l = sent.get(id);
+      if (!l) continue;
+      const rev = saved.revs?.[id] ?? 0;
+      known.set(id, { ...l, rev });
+      licenses = licenses.map((x) => (x.id === id ? { ...x, rev } : x));
+    }
+    const { list, result } = withoutDeleted(licenses, saved);
+    if (list.length !== licenses.length) {
+      licenses = list;
       notify();
     }
-    const result = dropped.result;
+    const older = new Set(result.refused.filter((r) => r.words === OLDER_COPY_WORDS).map((r) => r.id));
+    if (older.size && tries < OLDER_TRIES) {
+      const others = result.refused.filter((r) => !older.has(r.id));
+      if (others.length) reportSave('agreements', { ...result, refused: others });
+      await hydrate();
+      if (licenses.some(unsaved) || clashes.size) persist(tries + 1);
+      return;
+    }
     const held = result.held ?? [];
-    const out = held.length
-      ? {
-          ...result,
-          refused: [
-            ...result.refused,
-            ...held.map((id) => ({ id, reason: BACKUP_FIRST_REASON, words: 'app.sealed.refuse.backupFirst' as const })),
-          ],
-        }
-      : result;
-    reportSave('agreements', out);
-    if (!out.ok && !out.offline) void hydrate();
+    const no = [
+      // Still waiting on this page after the tries above: not lost, so not said to be.
+      ...result.refused.filter((r) => !older.has(r.id)),
+      ...held.map((id) => ({ id, reason: BACKUP_FIRST_REASON, words: 'app.sealed.refuse.backupFirst' as const })),
+      ...[...clashes].map((id) => ({ id, reason: enT.t(OLDER_COPY_WORDS), words: OLDER_COPY_WORDS })),
+    ];
+    clashes.clear();
+    reportSave('agreements', { ...result, ok: result.ok && no.length === 0, refused: no });
+    if (result.offline || no.length === 0) return;
+    // Refused as sent: VeilCore's copy is shown again. A change made since stays, to be sent.
+    const all = no.some((r) => r.id === '*') ? new Set(result.pending ?? []) : new Set<string>();
+    for (const r of no) all.add(r.id);
+    licenses = licenses.flatMap((l) => {
+      if (!all.has(l.id) || l !== sent.get(l.id)) return [l];
+      const was = known.get(l.id);
+      return was ? [was] : [];
+    });
+    notify();
+    await hydrate();
   });
   notify();
 };
+onRowsFree(KEY, () => persist());
 
 /**
  * Whether a change to agreements has to wait for a checked backup (round 3, L1, L3): the key

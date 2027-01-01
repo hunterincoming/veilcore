@@ -68,6 +68,7 @@
 // Every request carries the holder key, and the server returns only that holder's rows.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { AppKey } from '../i18n/app/en';
 import { inTime } from './in-time';
 import type { Store, SaveRefusal, SaveResult } from './store';
 import { holderKey, holderKeyIfAny } from './holder';
@@ -663,12 +664,6 @@ const waitFor = (kind: RowKind, rk: string): void => {
     Math.max(0, r.at + OVERTAKE.ms - Date.now()),
   );
 };
-/** Whether this row's change is being sent and not late: nothing to say about it yet. */
-export const beingSent = (key: string, id: string): boolean => {
-  const rk = revKey(kindFor(key), id);
-  return onTheWay.has(rk) && !mayGo(rk);
-};
-
 /**
  * Requests that may still be stored, or are already (no answer, an error, one overtaken), with the
  * rev each carried. While there are any, what was last saved here says nothing about what the
@@ -729,6 +724,8 @@ const revIfAny = (v: unknown): number | undefined =>
 
 /** The code the registry gives a row it refused as an older copy than the one it holds. */
 export const OLDER_COPY = 'older-copy';
+/** What is said of it. */
+export const OLDER_COPY_WORDS: AppKey = 'app.sealed.refuse.olderCopy';
 /**
  * The code the registry gives a second correction of a record it holds a correction of already
  * (veilcore-api corrections.js: one correction per holder and record, a unique index).
@@ -1141,6 +1138,7 @@ type Sealed =
       readonly pending: { id: string; hash: string; rev: number }[];
       /** Rows with something newer, whose request is still on its way: saved again when it is over. */
       readonly waiting: readonly string[];
+      readonly stored: readonly string[];
       readonly request: Request;
       readonly refused: SaveRefusal[];
       readonly state: Loaded | undefined;
@@ -1155,10 +1153,10 @@ const sealAndSave = async (
   const kind = kindFor(key);
   const sealed = await inTurn(kind, () => sealForSave(kind, value, now));
   if ('done' in sealed) return sealed.done;
-  const { request, pending, waiting } = sealed;
+  const { request, pending, waiting, stored } = sealed;
   const rks = pending.map((p) => revKey(kind, p.id));
   try {
-    return { ...(await sendSealed(key, kind, k, sealed)), waiting };
+    return { ...(await sendSealed(key, kind, k, sealed)), waiting, stored };
   } finally {
     let asked = false;
     for (const rk of rks)
@@ -1181,6 +1179,7 @@ const sealForSave = async (kind: RowKind, value: readonly unknown[], now: readon
   const wire: Record<string, unknown>[] = [];
   const pending: { id: string; hash: string; rev: number }[] = [];
   const waiting: string[] = [];
+  const stored: string[] = [];
   const held: string[] = [];
   for (const item of value) {
     if (!isObject(item) || !isString(item.id)) continue;
@@ -1239,7 +1238,10 @@ const sealForSave = async (kind: RowKind, value: readonly unknown[], now: readon
     const hash = await contentHash(kind, item);
     const rk = revKey(kind, id);
     const prev = lastSealed.get(rk);
-    if (prev && prev.hash === hash && sureOf(rk)) continue;
+    if (prev && prev.hash === hash && sureOf(rk)) {
+      stored.push(id);
+      continue;
+    }
     if (!mayGo(rk) && !now.includes(id)) {
       waitFor(kind, rk);
       waiting.push(id);
@@ -1273,7 +1275,8 @@ const sealForSave = async (kind: RowKind, value: readonly unknown[], now: readon
     pending.push({ id, hash, rev });
   }
   if (held.length) return { done: { ok: false, refused, held, pending: held, accepted: [] } };
-  if (wire.length === 0) return { done: { ok: refused.length === 0, refused, pending: [], accepted: [], waiting } };
+  if (wire.length === 0)
+    return { done: { ok: refused.length === 0, refused, pending: [], accepted: [], waiting, stored } };
   // On its way from now, before the next save is sealed.
   const request: Request = { at: Date.now() };
   for (const p of pending) {
@@ -1284,7 +1287,7 @@ const sealForSave = async (kind: RowKind, value: readonly unknown[], now: readon
     maybeStored.set(rk, (maybeStored.get(rk) ?? new Map<Request, number>()).set(request, p.rev));
     sentHere.set(rk, [...(sentHere.get(rk) ?? []).filter((h) => h !== p.hash).slice(-31), p.hash]);
   }
-  return { wire, pending, refused, state, waiting, request };
+  return { wire, pending, refused, state, waiting, stored, request };
 };
 
 const sendSealed = async (
@@ -1368,11 +1371,13 @@ const sendSealed = async (
       if (r.code === OLDER_COPY) {
         const storedRev =
           typeof r.storedRev === 'number' && Number.isSafeInteger(r.storedRev) ? r.storedRev : undefined;
+        // What was last saved from here isn't what VeilCore has any more.
+        lastSealed.delete(revKey(kind, r.id));
         if (storedRev !== undefined) {
           olderOnServer.push([kind, r.id, storedRev]);
           heldAt(revKey(kind, r.id), storedRev);
         }
-        refused.push({ id: r.id, reason: r.reason, words: 'app.sealed.refuse.olderCopy' });
+        refused.push({ id: r.id, reason: r.reason, words: OLDER_COPY_WORDS });
         continue;
       }
       // A record is corrected once: another tab or device saved a correction of it first.

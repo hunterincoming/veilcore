@@ -20,7 +20,7 @@
 
 import { holderKeyIfAny } from './holder';
 import { isObject, isString } from './json';
-import { joinCopies, same } from './kept-copy';
+import { joinCopies, same, sameContents } from './kept-copy';
 
 const OUTBOX = 'veilcore.outbox.v1';
 const NAMES = 'veilcore.outbox-names.v1';
@@ -55,7 +55,9 @@ const DISCARD_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 /** Two values kept under one id: a record is joined, a map by delivery has both sides' entries. */
 const joinValues = (base: unknown, mine: unknown, theirs: unknown): unknown => {
   if (!isObject(mine) || !isObject(theirs)) return mine;
-  if (isDiscard(mine) || isDiscard(theirs)) return isDiscard(mine) ? mine : theirs;
+  if (isDiscard(mine)) return mine;
+  // Put back on purpose over the mark that was there (undiscard), or let go of by another tab since.
+  if (isDiscard(theirs)) return same(base, theirs) ? mine : theirs;
   if (isString(mine.id) && isString(theirs.id)) return joinCopies(isObject(base) ? base : undefined, mine, theirs);
   return { ...theirs, ...mine };
 };
@@ -194,12 +196,30 @@ const writeQueue = (here: Record<string, Record<string, unknown>>): void => {
 /** Whether the holder let go of this record for good in this browser. */
 export const isDiscarded = (id: string): boolean => isDiscard(mine<unknown>(OUTBOX)[id]);
 
-/** Take a record out of the queue for good. */
-export const discardFromOutbox = (id: string): void => {
-  const here = mine<unknown>(OUTBOX);
-  here[id] = { discarded: Date.now() } satisfies Discard;
+/** Whether storage itself still has a copy of this record waiting, so a reload would bring it back. */
+export const stillStored = (id: string): boolean => {
+  const v = waitingInStorage()?.[id];
+  return v !== undefined && !isDiscard(v);
+};
+
+/**
+ * Take a record out of the queue for good. False, and nothing is changed, when storage is full and
+ * still holds it: a mark kept only in this page's memory could later take away a record put back on
+ * purpose in another tab, and wouldn't outlive this page.
+ */
+export const discardFromOutbox = (id: string): boolean => {
+  const before = mine<unknown>(OUTBOX);
+  setMine(OUTBOX, { ...before, [id]: { discarded: Date.now() } satisfies Discard });
+  if (stillStored(id)) {
+    setMine(OUTBOX, before);
+    return false;
+  }
   seenWaiting.delete(id);
-  setMine(OUTBOX, here);
+  if (!unsaved.has(OUTBOX)) return true;
+  // Never stored, so no other tab took it from there and there is nothing to mark.
+  delete before[id];
+  setMine(OUTBOX, before);
+  return true;
 };
 
 /** The holder put these back on purpose (a backup file): kept and sent again like any other. */
@@ -252,7 +272,6 @@ export const putInOutbox = (records: readonly Record<string, unknown>[]): void =
     (r) => !neverSend(r) && !namesDeviceOnly(r) && !(isString(r.id) && isDiscarded(r.id)),
   );
   if (sendable.length === 0) return;
-  noteSettled();
   const here = outboxRecords();
   for (const r of sendable)
     if (isString(r.id)) here[r.id] = scrub(here[r.id] ? joinCopies(held.get(r.id), r, here[r.id]) : r);
@@ -260,19 +279,19 @@ export const putInOutbox = (records: readonly Record<string, unknown>[]): void =
   noteWaiting();
 };
 
-/**
- * Each record as this page last held it in step with the queue or VeilCore: what tells a choice this
- * page changed from one another tab did (kept-copy.ts, rule 2). Only ever the page's own copy.
- */
+// The queue is the one place a change not yet on VeilCore is kept. It is written before anything is
+// sent, only what is in it is sent, and it leaves when VeilCore has exactly that (records.ts
+// settle). Two copies beside it say what "a change" is:
+
+/** Each record as VeilCore has it, as far as this page knows: last read from it, or taken by it. */
+const known = new Map<string, Record<string, unknown>>();
+/** Each record as this page last had it in step with the queue, or with VeilCore when none waits. */
 const held = new Map<string, Record<string, unknown>>();
 /** Ids this page has seen waiting in storage, which it hasn't taken out itself. */
 const seenWaiting = new Set<string>();
-/**
- * Ids that waited in storage and are gone from it by another tab's doing: that tab's save landed, so
- * VeilCore's copy may hold what this page's lacks. Never sent from here until VeilCore is read again
- * (records.ts saveRecords); with it, the copy this page last held in step.
- */
-const settledElsewhere = new Map<string, Record<string, unknown> | undefined>();
+
+/** VeilCore's copy of a record as this page knows it: what a change made here is joined from. */
+export const knownCopy = (id: string): Record<string, unknown> | undefined => known.get(id);
 
 /** What waits in storage itself for this holder; undefined when storage can't be read, which says nothing. */
 const waitingInStorage = (): Record<string, unknown> | undefined => {
@@ -289,13 +308,6 @@ const waitingInStorage = (): Record<string, unknown> | undefined => {
 const noteWaiting = (): void => {
   for (const [id, v] of Object.entries(waitingInStorage() ?? {})) if (!isDiscard(v)) seenWaiting.add(id);
 };
-/** Before every write to the queue: a write can put back, from this page's memory, what another tab took out. */
-const noteSettled = (): void => {
-  const stored = waitingInStorage();
-  if (!stored) return;
-  for (const id of seenWaiting)
-    if (!(id in stored) && !settledElsewhere.has(id)) settledElsewhere.set(id, held.get(id));
-};
 
 /** The page shows these copies now, from this browser's storage. */
 export const noteHeld = (records: readonly Record<string, unknown>[]): void => {
@@ -303,50 +315,49 @@ export const noteHeld = (records: readonly Record<string, unknown>[]): void => {
   noteWaiting();
 };
 
-/** The page shows these copies now, as VeilCore just sent them. */
-export const noteLoaded = (records: readonly Record<string, unknown>[]): void => {
-  for (const r of records) if (isString(r.id)) held.set(r.id, settledElsewhere.get(r.id) ?? r);
-  settledElsewhere.clear();
-  seenWaiting.clear();
-  noteWaiting();
+/** VeilCore has these copies; `waiting`: ids the queue has something newer for, which stays what the page is in step with. */
+export const noteKnown = (
+  records: readonly Record<string, unknown>[],
+  waiting: (id: string) => boolean = () => false,
+): void => {
+  for (const r of records)
+    if (isString(r.id)) {
+      known.set(r.id, r);
+      if (!waiting(r.id)) held.set(r.id, r);
+    }
 };
-
-/** VeilCore refused this page's copy as an older one: not sent again until VeilCore is read. */
-export const noteOlder = (id: string, base: Record<string, unknown> | undefined): void => {
-  if (!settledElsewhere.has(id)) settledElsewhere.set(id, base);
-};
-
-/** The copy of this record the page last had in step with VeilCore or the queue. */
-export const heldCopy = (id: string): Record<string, unknown> | undefined => held.get(id);
-
-/** Whether another tab settled this record since VeilCore was last read here: this page's copy isn't sent. */
-export const isSettledElsewhere = (id: string): boolean => settledElsewhere.has(id);
 
 /**
- * Bring the page and the queue in step: each of these records that waits here is joined with its
- * waiting copy (kept-copy.ts), and the result is both the page's and the queue's. Every save starts
- * and ends with it (records.ts joinQueue), so what a tab adds to a waiting record is in the queue before
- * it is sent, and the next tab to write here joins it. (Two tabs writing in the very same instant can
- * still miss each other: browser storage has no lock for this.) One another tab settled is put
- * back only if this page has something of its own to add to it. `skip`: ids whose row at VeilCore
- * stands as it is. The same list when nothing changed.
+ * Bring the page and the queue in step, before every save: what this page changed since goes into
+ * the queue, joined with what waits there (kept-copy.ts), and the result is the page's copy too. So a
+ * change is in this browser's storage before it is sent, and the next tab to write here joins it.
+ * (Two tabs writing in the very same instant can still miss each other, as browser storage has no lock
+ * for this: the one overwritten is written again with that tab's next save.) `skip`: ids whose row at
+ * VeilCore stands as it is. The same list when nothing changed.
  */
 export const joinWaiting = <T extends Record<string, unknown>>(records: T[], skip: (id: string) => boolean): T[] => {
-  noteSettled();
   const here = outboxRecords();
+  const stored = waitingInStorage();
   let write = unsaved.has(OUTBOX); // refused before: tried again, there may be room now
   let changed = false;
   const next = records.map((r) => {
-    if (!isString(r.id) || skip(r.id) || isDiscarded(r.id)) return r;
+    if (!isString(r.id) || neverSend(r) || skip(r.id) || isDiscarded(r.id)) return r;
     const id = r.id;
-    const base = settledElsewhere.get(id);
-    if (base && !(id in here) && !same(base, r)) {
-      here[id] = scrub(r);
-      write = true;
-    }
+    const was = held.get(id);
     const waiting = here[id];
-    if (!waiting || waiting.recordFingerprint !== r.recordFingerprint) return r;
-    const joined = joinCopies(held.get(id), r, waiting) as T;
+    if (!waiting) {
+      // It waited, and another tab's save of it landed: VeilCore has what this page last had in step.
+      if (was && stored && seenWaiting.delete(id)) known.set(id, was);
+      if (!was || r === was) return r;
+      if (!sameContents(was, r) && !namesDeviceOnly(r)) {
+        here[id] = scrub(r);
+        write = true;
+      }
+      held.set(id, r);
+      return r;
+    }
+    if (waiting.recordFingerprint !== r.recordFingerprint) return r;
+    const joined = joinCopies(was, r, waiting) as T;
     const keep = scrub(joined);
     if (!same(keep, waiting)) {
       here[id] = keep;
@@ -362,15 +373,28 @@ export const joinWaiting = <T extends Record<string, unknown>>(records: T[], ski
   return changed ? next : records;
 };
 
-/** takeFromOutbox, only for copies still as they were `then` (when they were sent or examined). */
-export const takeUnchanged = (ids: readonly string[], then: Record<string, Record<string, unknown>>): void => {
+/** What waits for this record, as it is now that VeilCore was read: `copy`, or nothing when that is VeilCore's own. */
+export const setWaiting = (id: string, copy: Record<string, unknown>, needed: boolean): void => {
   const here = outboxRecords();
-  takeFromOutbox(ids.filter((id) => id in here && same(here[id], then[id])));
+  held.set(id, copy);
+  if (!needed) return takeFromOutbox([id]);
+  const keep = scrub(copy);
+  if (same(keep, here[id])) return;
+  here[id] = keep;
+  writeQueue(here);
+  noteWaiting();
+};
+
+/** takeFromOutbox, only for copies still as they were sent. */
+export const takeUnchanged = (sent: readonly Record<string, unknown>[]): void => {
+  const here = outboxRecords();
+  takeFromOutbox(
+    sent.flatMap((r) => (isString(r.id) && here[r.id] && sameContents(here[r.id], scrub(r)) ? [r.id] : [])),
+  );
 };
 
 /** The registry has these now (or they were let go): no longer kept here. */
 export const takeFromOutbox = (ids: readonly string[]): void => {
-  noteSettled();
   const here = outboxRecords();
   let changed = false;
   for (const id of ids) {
