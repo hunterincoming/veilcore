@@ -357,7 +357,7 @@ export const joinAgreement = (
     const b = (base?.onChain?.inviteId === a.inviteId ? base.onChain : {}) as Fields;
     for (const k of new Set([...Object.keys(a), ...Object.keys(c)]))
       if (c[k as keyof OnChainLicense] === undefined && b[k] === undefined) chain[k] = a[k as keyof OnChainLicense];
-      else pick(chain, a as unknown as Fields, c as unknown as Fields, b, [k]);
+      else pick(chain, a, c, b, [k]);
     out.onChain = chain;
   } else pick(out, m, t, was, ['onChain']);
   const rest = new Set([...Object.keys(m), ...Object.keys(t)]);
