@@ -76,7 +76,11 @@ so a check that does not trust us should use an indexer you choose:
   unset VEILCORE_BLOCKFROST_PROJECT_ID
   ```
   The id is never printed; only host names are.
-- or any indexer: `--indexer <GraphQL URL>`, and `--second-indexer <URL>` to require two
+- an indexer whose address has a key in it (anywhere, the host name included): never on the command
+  line, where the shell keeps it. Put it in the environment the same way, in
+  `VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL`, and a second one in
+  `VEILCORE_MIDNIGHT_MAINNET_SECOND_INDEXER_URL`. What could be a key shows as `[hidden]`.
+- or any indexer without a key: `--indexer <GraphQL URL>`, and `--second-indexer <URL>` to require two
   indexers to agree on what the verdict rests on: every circuit's verifier key and the
   maintenance authority. The rest of the state (the ledger data, which changes with every
   anchored batch) is not compared, so two indexers a block apart still agree. If they disagree

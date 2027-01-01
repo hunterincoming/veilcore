@@ -39,13 +39,32 @@ export const scrubText = (text: string): string => {
 };
 
 /**
- * The credential values carried in these URLs: what is before "@", and the parameters that
+ * Parts of a host name that look like a key, as written and in lower case (an address is dialled in
+ * lower case): some providers take the key there (https://<key>.provider.example). 8 or more
+ * letters and digits mixed, or 20 or more characters; never the last two parts.
+ */
+const hostKeys = (address: string): string[] => {
+  const host = /^[a-z][a-z0-9+.-]*:[\\/]*(?:[^\\/?#@]*@)?([^\\/?#:]*)/i.exec(address.trim())?.[1] ?? '';
+  return host
+    .split('.')
+    .slice(0, -2)
+    .filter((l) => l.length >= 20 || (l.length >= 8 && /^[a-z0-9_]+$/i.test(l) && /\d/.test(l) && /[a-z]/i.test(l)))
+    .flatMap((l) => [l, l.toLowerCase()]);
+};
+
+/**
+ * The credential values carried in these URLs: what is before "@", a part of the host name that
+ * looks like a key, and the parameters that
  * name a credential (project_id, project-id, api-key, x-api-key and the others in
  * record-check/src/credentials.ts, the one rule the `partner-kit check` command uses too).
  */
 export const urlSecrets = (urls: readonly (string | undefined)[]): string[] => {
   const found = new Set<string>();
-  for (const u of urls) if (u !== undefined) for (const v of addressSecrets(u)) found.add(v);
+  for (const u of urls) {
+    if (u === undefined) continue;
+    for (const v of addressSecrets(u)) found.add(v);
+    for (const v of hostKeys(u)) found.add(v);
+  }
   return [...found];
 };
 

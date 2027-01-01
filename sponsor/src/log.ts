@@ -2,6 +2,8 @@
 // address or a secret: counters and outcomes only.
 // SPDX-License-Identifier: Apache-2.0
 
+import { inspect } from 'node:util';
+
 export type Level = 'info' | 'warn' | 'error';
 
 export const log = (level: Level, msg: string, extra: Record<string, unknown> = {}): void => {
@@ -30,6 +32,18 @@ export const scrubber = (secrets: readonly string[]): ((text: string) => string)
     for (const x of list) text = text.split(x).join('[redacted]').split(encodeURIComponent(x)).join('[redacted]');
     return text;
   };
+};
+
+/**
+ * A crash (an error nobody caught) is printed by Node itself, straight to the terminal, past
+ * scrubOutput: message, stack and every property of the error, an address with its key among
+ * them. Print it here instead, scrubbed, and end the process as Node would (exit code 1).
+ */
+export const scrubCrashes = (): void => {
+  process.on('uncaughtException', (e: unknown) => {
+    process.stderr.write(`Uncaught ${inspect(e)}\n`);
+    process.exit(1);
+  });
 };
 
 // Everything scrubOutput has been given, as one list: one pass, longest first, so a whole
