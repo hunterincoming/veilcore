@@ -32,11 +32,6 @@ export type SaveRefusal = {
    * or a 200 this page can't read), so the save may have been stored all the same.
    */
   readonly maybeStored?: true;
-  /**
-   * With "older copy": the copy the registry holds is an earlier save of this page's own, whose
-   * answer was lost. Nobody else changed it, so this one is sent again on top of it.
-   */
-  readonly own?: true;
 };
 
 /**
@@ -57,6 +52,8 @@ export type SaveResult = {
   readonly held?: readonly string[];
   /** Ids the store accepted in this save. */
   readonly accepted?: readonly string[];
+  /** Ids with something newer than what is on its way for them: saved again once that is over (api-store.ts onRowsFree). */
+  readonly waiting?: readonly string[];
   /** The rev each accepted id was stored at. */
   readonly revs?: Readonly<Record<string, number>>;
   /** Ids this save had something new for (sent, held, or not sent because offline). */
@@ -66,7 +63,8 @@ export type SaveResult = {
 export interface Store {
   /** Rejects when the store cannot answer now (offline, refused): callers keep what they have. */
   load<T>(key: string, isValid: (v: unknown) => v is T): Promise<T[]>;
-  save<T>(key: string, value: T[]): Promise<SaveResult>;
+  /** `now`: ids sent whatever is on its way for them. */
+  save<T>(key: string, value: T[], now?: readonly string[]): Promise<SaveResult>;
 }
 
 /** Browser localStorage. Records only exist in the browser that created them. */
