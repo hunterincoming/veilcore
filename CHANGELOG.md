@@ -17,6 +17,9 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- The privacy page and the hosting note name both companies our fee service and relay reach Midnight
+  through while we move from one to the other: Blockfrost, which is closing, and Demeter (run by TxPipe).
+
 ## 26 Dec 2026: veilcore.org release `27c577d`
 
 - When VeilCore doesn't take a new record that dates a DNA report, the record keeps its key. The

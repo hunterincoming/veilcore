@@ -11,7 +11,7 @@ import { useI18n, type Lang } from '../../i18n';
 import type { StringKey } from '../../i18n/en';
 
 /** The day the policy last changed, as YYYY-MM-DD: change it with the words. */
-export const POLICY_UPDATED = '2026-12-26';
+export const POLICY_UPDATED = '2026-12-26'; // <-- SET ON THE DAY THIS IS PUBLISHED to that day, then merge
 
 /** The rows of each table, in order: m.pp.<section>.<row>.<cell>. */
 export const DEVICE_ROWS = [
@@ -142,8 +142,8 @@ export const POLICY_KEYS: readonly string[] = [
 ];
 
 /** The date in the reader's language ("20 November 2026", "2026年11月20日"). */
-export const policyDate = (lang: Lang): string =>
-  new Date(`${POLICY_UPDATED}T12:00:00Z`).toLocaleDateString(lang === 'en' ? 'en-GB' : lang, {
+export const policyDate = (lang: Lang, day = POLICY_UPDATED): string =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString(lang === 'en' ? 'en-GB' : lang, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

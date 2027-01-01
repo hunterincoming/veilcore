@@ -78,9 +78,7 @@ describe('the privacy policy in every language', () => {
           .filter(([k, v]) => v === EN[k])
           .map(([k]) => k);
         for (const k of same)
-          expect(k, `${lang} ${k} is still English`).toMatch(
-            /\.(vercel|railway|blockfrost|backblaze)\.n$|^m\.pp\.col\.service$/,
-          );
+          expect(k, `${lang} ${k} is still English`).toMatch(/\.(vercel|railway|backblaze)\.n$|^m\.pp\.col\.service$/);
         if (lang === 'ja')
           for (const [k, v] of Object.entries(dict))
             expect(/[぀-ヿ㐀-鿿]/.test(v) || /\.n$/.test(k), `ja ${k}`).toBe(true);
@@ -90,7 +88,7 @@ describe('the privacy policy in every language', () => {
           const facts = (s: string) =>
             [
               ...s.matchAll(
-                /\b\d+\b|hunter@veilcore\.org|mempool\.space|blockstream\.info|FreeTSA|DigiCert|Backblaze B2|Railway|Vercel|Blockfrost|OpenTimestamps|ICAR|veilcore[.-][\w<>-]+(?:\.[\w<>-]+)*/g,
+                /\b\d+\b|hunter@veilcore\.org|mempool\.space|blockstream\.info|FreeTSA|DigiCert|Backblaze B2|Railway|Vercel|Blockfrost|Demeter|TxPipe|OpenTimestamps|ICAR|veilcore[.-][\w<>-]+(?:\.[\w<>-]+)*/g,
               ),
             ].map((m) => m[0]);
           // Every one the English states is there (a language may add a digit of its own: 1日1回).
@@ -112,9 +110,9 @@ describe('the privacy policy in every language', () => {
 
   it('writes the date in the reader’s language', () => {
     expect(POLICY_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(policyDate('en')).toBe('26 December 2026');
-    expect(policyDate('ja')).toBe('2026年12月26日');
-    expect(policyDate('de')).toBe('26. Dezember 2026');
+    expect(policyDate('en', '2026-12-26')).toBe('26 December 2026');
+    expect(policyDate('ja', '2026-12-26')).toBe('2026年12月26日');
+    expect(policyDate('de', '2026-12-26')).toBe('26. Dezember 2026');
   });
 });
 
@@ -242,7 +240,7 @@ describe('what the English says', () => {
     for (const name of [
       'Vercel',
       'Railway',
-      'Blockfrost',
+      'Blockfrost or Demeter (TxPipe)',
       'Midnight',
       'OpenTimestamps',
       'FreeTSA',
@@ -255,6 +253,40 @@ describe('what the English says', () => {
       'A lab’s own website',
     ])
       expect(all, name).toContain(name);
+  });
+
+  // The move to another provider (docs/ops/own-midnight-endpoints.md, part 7): true before, during
+  // and after it, until the old one is switched off. The test site does not move: its note names one.
+  it('names both providers in every language while veilcore.org moves from one to the other', () => {
+    for (const [lang, dict] of Object.entries({ en: EN, ...TRANSLATIONS }))
+      expect(dict['m.pp.others.blockfrost.n'], lang).toMatch(/^Blockfrost.+Demeter ?[(（]TxPipe[)）]$/);
+    // The page shows only the table (the hosting note is for builds without the policy), so it says why there are two.
+    const moving = {
+      en: /We are moving from/,
+      de: /Wir wechseln vom/,
+      es: /Estamos pasando del/,
+      fr: /Nous passons du/,
+      ja: /移行中/,
+    };
+    for (const [lang, words] of Object.entries(moving))
+      expect({ en: EN, ...TRANSLATIONS }[lang as 'en']['m.pp.others.blockfrost.does'], lang).toMatch(words);
+    const both = /Blockfrost.{1,10}Demeter ?[(（]TxPipe[)）]/g;
+    const notes: Record<string, [both: number, one: number]> = {
+      'en-mainnet': [2, 0],
+      'de-mainnet': [2, 0],
+      'es-mainnet': [2, 0],
+      'fr-mainnet': [2, 0],
+      'en-testchain': [0, 1],
+      de: [0, 1],
+      es: [0, 1],
+      fr: [0, 1],
+      ja: [2, 1],
+    };
+    for (const [file, [two, one]] of Object.entries(notes)) {
+      const text = read(`../../i18n/${file}.ts`);
+      expect(text.match(both)?.length ?? 0, file).toBe(two);
+      expect(text.match(/Blockfrost/g)?.length ?? 0, file).toBe(two + one);
+    }
   });
 
   it('lists the hosts the security policy lets a page reach, and no others', () => {

@@ -8,7 +8,8 @@
 > code is right and both texts change. Nothing here has been checked against the law of any
 > country: the questions for the lawyer are at the end.
 >
-> Last updated 26 December 2026 (sample numbers: where one waits for its record,
+> Last updated on the day `POLICY_UPDATED` in `PrivacyPolicy.tsx` says (Blockfrost or Demeter, while we
+> move). Before that, 26 December 2026 (sample numbers: where one waits for its record,
 > `veilcore.outbox-sample-numbers.v1`, and that it goes inside the record's locked copy; the storage table
 > lists `veilcore.link-not-made.v1` and ten names the page already had and the table didn't). Before that, 18 December 2026 (a line on what a restore of our backups does again: what you deleted
 > or stopped sharing after the backup was made; the IDs of deleted things are kept 30 days). Before that, 11 December 2026 (deleting: a document's page now has "Delete this record" too; a
@@ -255,7 +256,7 @@ sponsor. Royalties in NIGHT are not on veilcore.org and not on the page.
 |---|---|---|
 | Vercel | Hosts the site | IP address, pages and files loaded (a check page's address carries the record ID and proof code); request logs |
 | Railway | Runs the registry, fee sponsor and indexer relay (on mainnet every chain read of the app goes through the relay) | IP address and requests (a check names the record ID, in the request body since the site sends lookups to `POST /call`, so the request log's path shows only `/call`: `bboard-ui/src/veilcore/registry-via-body.ts`); the registry's data at rest; request logs |
-| Blockfrost | Indexer and node for the fee sponsor and relay | Transactions the sponsor sends, the relay's queries; from our service, never the visitor's address (`sponsor/src/indexer-relay.ts` forwards no client headers) |
+| Blockfrost or Demeter (TxPipe) | Indexer and node for the fee sponsor and relay, while they move from the first to the second | Transactions the sponsor sends, the relay's queries; from our service, never the visitor's address (`sponsor/src/indexer-relay.ts` forwards no client headers) |
 | Midnight | The public network | Public transactions |
 | OpenTimestamps calendars | `a.pool.opentimestamps.org`, `b.pool.opentimestamps.org`, `a.pool.eternitywall.com`, `ots.btc.catallaxy.com` | Batch roots, from the registry |
 | Timestamp authorities | FreeTSA, DigiCert (and any set in `VEILCORE_TSA_URL`) | A SHA-256 of each proof code and batch root, and when, from the registry |
@@ -451,7 +452,7 @@ Not on the published page yet; for the lawyer to confirm before it goes there.
    must we say it?
 7. **Where the servers are.** **Answered for Railway and Backblaze, 9 December 2026:** Railway
    runs the registry, sponsor and relay in US West (California), and the Backblaze B2 bucket's
-   endpoint is `s3.us-east-005.backblazeb2.com`; both read off the live dashboards. Still open: Which regions do Vercel and Blockfrost use for us? Are transfers out of the EU, UK, Japan or Switzerland covered (standard
+   endpoint is `s3.us-east-005.backblazeb2.com`; both read off the live dashboards. Still open: Which regions do Vercel, Blockfrost and Demeter use for us? Are transfers out of the EU, UK, Japan or Switzerland covered (standard
    contractual clauses or similar)? Do we have each provider's data processing terms?
 8. **Provider logs.** Vercel and Railway log addresses and requests. Railway keeps them 90 days
    and can't turn them off or delete them early; Vercel's period depends on its plan. Must we

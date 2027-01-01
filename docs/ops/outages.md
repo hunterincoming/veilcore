@@ -161,7 +161,8 @@ Signs: the relay's `/alerts` says `upstream-unreachable` or `upstream-stale`, an
 - **If it lasts more than a day:** after a move, and only while the old provider still answers and its
   id is still set, go back to it: delete the variables added in `own-midnight-endpoints.md`, part 7, step
   6 (sponsor) and step 4 (relay), and Deploy. The sponsor carries on from its place on the old
-  provider. The privacy page then names the wrong company: undo that wording too (step 7). With no old
+  provider. The privacy page is right as long as it names both companies; if
+  it names only the new one (step 9), undo that wording too. With no old
   provider left, the way out is a third one, by the same part 7.
 
 ## Relay and Blockfrost

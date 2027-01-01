@@ -61,7 +61,7 @@ with no network in between:
 
 | Plan | Measured | On 1 January (4.24 million) | By 31 January (5.6 to 5.95 million) |
 |---|---|---|---|
-| Free | not run; worked out from a run at 1,200 a minute with events counted (about 550 applied a minute) | about 4 weeks, because the chain grows meanwhile. $0 | not in time |
+| Free | 1,411 events in 8 minutes at 300 a minute: about 140 a minute, cut off and resumed five times | about 4 weeks, because the chain grows meanwhile. $0 | not in time |
 | Flexible | 135 to 163 events a second in our runs (the longest: 30,000 events), never cut off | **7 to 9 hours**, about $13 | **9.5 to 12 hours**, about $17 to $18 |
 | Pro I, Pro II | not run: the wallet, not the plan, sets the pace | no faster; about $11 or $10, within the month's $50 or $150 | the same, about $15 or $14 |
 
@@ -89,8 +89,7 @@ do not say that going down to Free is allowed, whether the key stays the same, o
 What is worse on Free: catching up after a day's outage takes about nine hours instead of minutes,
 there are five connections at most, and the project must be enrolled within 30 days of being made. So:
 **stay on Flexible for the first week**, look at the real bill, then decide. Before
-changing the plan, set the variables of step 4 and step 6 to their Free numbers (on the sponsor only
-`RELAY_UPSTREAM_EVENTS` changes, to `counted`).
+changing the plan, set the variables of step 4 and step 6 to their Free numbers.
 
 **What was built for the move** (one pull request; none of it is deployed). With no setting changed
 everything works as before, but for the first two, which are on for every sponsor on purpose:
@@ -449,7 +448,7 @@ bridge; and the day of the switch, once the new source passes the check in part 
 | 1 | This plan | `docs/ops/` | This file |
 | 2 | `veilcore-run`: take the four addresses instead of always asking for a Blockfrost id | `veilcore-run/` | In review: #375 |
 | 3 | Evidence bundle: the check script and notes take any indexer address | `bboard-ui/` | In review: #375 |
-| 4 | Privacy wording for the switch, five languages | `bboard-ui/src/i18n/` | Two draft pull requests; only one is ever merged. **#439** names the provider in the update at the top: the one for the switch below. #376 is for a machine of our own (the bridge): not for this switch. **Neither may be merged or released before its switch**: the site must not say it until it is true. |
+| 4 | Privacy wording for the switch, five languages | `bboard-ui/src/i18n/` | Three draft pull requests. **#442** names both companies and says we are moving from the first to the second: published before step 4, and not before the maintainer has decided to move. **#439** names only the new one: step 9, a week after the move. #376 is for a machine of our own (the bridge): not for this switch. The site must not say any of it until it is true. |
 | 5 | The handover runbook: the four-address way beside the Blockfrost id | [runbooks/two-of-three.md](../runbooks/two-of-three.md) | Done with this file |
 | 6 | A note that Blockfrost takes no new accounts | [SELF-HOSTING.md](../SELF-HOSTING.md) | Done with this file. The witness guide in `veilcore-api` still needs the same note. |
 | 7 | Only if the bridge is chosen: a machine kit with the set-up files for the Cardano node, db-sync, the Midnight archive node, the indexer, the TLS proxy and the monitors, versions pinned | New folder | Not started. Waits for the maintainer's merge. |
@@ -471,6 +470,132 @@ indexer anywhere that works without a key.
 - Do the two-of-three handover while the current provider still serves Midnight, after its
   notice period (part 6).
 
+### The move on the Free plan, in one list
+
+**Where it stands (1 January 2027).** The check in step 3 was run against the provider's mainnet on the
+Free plan and said `RESULT: PASS` and `SAVED PROGRESS: PASS`. So the sponsor's progress can be carried
+over: the pause is minutes, and the cost is $0. Nothing has moved yet. This list is the whole move; the
+steps further down say more about each.
+
+1. **Merge #441** (sponsor; press **Ready for review** first), https://github.com/hunterincoming/veilcore/pull/441
+2. **Merge #442** (wording), https://github.com/hunterincoming/veilcore/pull/442. First change its date line to
+   today ("Before step 4", point 1). Then wait for the checks on `main` to go green (about half an hour):
+   https://github.com/hunterincoming/veilcore/commits/main
+3. **Deploy the site, once.** In Terminal:
+
+   ```
+   cd ~/Desktop/veilcore && git checkout main && git pull && npm ci
+   ```
+
+   ```
+   VITE_INDEXER_RELAY_URL=https://veilcore-indexer-relay-production.up.railway.app/indexer VEILCORE_MAINNET_SPONSOR=https://veilcore-sponsor-mainnet-production.up.railway.app npm run deploy:mainnet && git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push
+   ```
+
+   It must say `veilcore.org is live`. The site goes first because the privacy page promises to post a change
+   before it applies.
+4. **Make the third key** at https://console.demeter.run: one more **Midnight GraphQL** port on
+   `midnight-mainnet`, plan **Free**, saved in Apple Passwords as "Demeter relay indexer".
+5. **Enrol the project in the free program** (below). Do it the same day.
+6. **The relay's new code:**
+
+   ```
+   cd ~/Desktop/veilcore && npm run stage -w sponsor
+   ```
+
+   ```
+   railway up ../veilcore-sponsor-deploy --path-as-root --service veilcore-indexer-relay
+   ```
+
+   When Railway shows it **Active**, https://veilcore-indexer-relay-production.up.railway.app/alerts must say
+   `{"ok":true,"problems":[]}`.
+7. **The relay's addresses.** Railway, `veilcore-indexer-relay`, **Variables**: the five of step 4, with
+   the relay's key for `KEY`, and `300`, `5`, `counted`. **Deploy**. When it is Active, the same page says
+   ok again, and a check page on veilcore.org says "Checked on Midnight".
+8. **The sponsor's volume.** Railway, `veilcore-sponsor-mainnet`, **Settings**, **Volumes**: there is one at
+   `/data`. If not, stop and read step 5.
+9. **The sponsor's new code, still on Blockfrost:**
+
+   ```
+   cd ~/Desktop/veilcore && railway up ../veilcore-sponsor-deploy --path-as-root --service veilcore-sponsor-mainnet
+   ```
+
+   When Railway shows it **Active**, wait until
+   https://veilcore-sponsor-mainnet-production.up.railway.app/sponsor/status says `"synced":true`. **Then wait 10
+   minutes more.**
+10. **The move.** Railway, `veilcore-sponsor-mainnet`, **Variables**: all eight of step 6, with `20`, `1`,
+    `counted`, and `SPONSOR_CARRY_PROGRESS` = `1`. **Deploy**.
+11. **Look.** When it is Active, the log says `wallet: starting this indexer from the progress made before`. The
+    status says `"endpoints":"settings"`, `applied` under `dust` starts **above 4 million**, and within minutes
+    `"synced":true`. **If `applied` starts near 0, undo at once** (delete the eight variables, Deploy): on Free
+    a sync from the start takes weeks. Done when the log says `anchoring: anchored B-…`.
+12. **A week later:** step 9.
+
+**Undo** up to there: delete the variables added in 7 or 10 and press Deploy.
+
+#### Is Free enough?
+
+**For normal running, yes. For getting back on its feet after trouble, no.** Each Free port has its own 300
+requests a minute and 5 connections, and every event counts as a request. (432,000 a day is the same
+300 a minute all day long, so the day's number is never reached first.)
+
+| On the sponsor's indexer key | A minute |
+|---|---|
+| Events, the usual minute (five days to 1 January, our sample) | about 34 |
+| Events, the busiest ten minutes of those five days | about 58 |
+| Events, the busiest single minute we found | about 77 |
+| Everything else the sponsor asks (estimate) | up to about 45 |
+| **Busiest minute, all together, of 300** | **about 120** |
+
+Its wallet holds 3 connections open and dating a batch opens a fourth, so 4 of 5. That is why the relay needs a
+**key of its own**: sharing fits only with the relay held to 100 requests and one connection, and
+then one busy visitor makes check pages wait, and a sponsor catching up stops them.
+
+**What happens at the limit**
+
+- **The relay** stops itself at 285 a minute, and gives one visitor at most 71. A check page then says it
+  can't reach Midnight just now; the registry's report still shows. It works again within a minute.
+- **The sponsor** is cut off, waits up to two minutes and carries on from its place. Nothing is lost. But while it
+  is behind it pays for nothing and dates nothing.
+
+**The risk, in numbers.** Behind, it catches up at about 140 events a minute while 34 new ones arrive:
+
+| The sponsor was away for | Free | Flexible |
+|---|---|---|
+| 1 hour | about 20 minutes | under a minute |
+| 1 day | about 8 hours | about 6 minutes |
+| It must start from the beginning | **more than 4 weeks** | 7 to 12 hours, $13 to $18 |
+
+Also: Free has "no availability commitment", its ports can be suspended if the enrolment is refused, and
+one page of the provider's states its limit as "5 requests a second". If it is counted by the second, a block with many
+events would cut the sponsor off even on a quiet day. We could not tell beforehand; it shows in the first hour
+(next list).
+
+**Go to Flexible** (about $5 to $10 a month) when any of these happens:
+
+- the sponsor was away for more than about three hours, or `applied` starts again from 0: at once;
+- the sponsor's log shows its indexer connection closed with code `1008` more than twice in a day;
+- the provider refuses or ends the enrolment, or writes that it will suspend the ports;
+- people will be relying on dates that day, for example a demonstration;
+- check pages often can't reach Midnight.
+
+How: in the console, each port's **Pricing** tab, **Flexible** (their addresses stay the same). Check whether the keys are still the
+same. Then in Railway set the relay to `1200`, `10`, `separate` and the sponsor to `60`, `2`, `separate`, and
+Deploy each.
+
+#### Enrolling the project in the free program
+
+Needed within 30 days of making the project, or it gets a notice and its ports are suspended 14 days
+later. Anyone may do it earlier: do it now. (The provider's free-tier page, 1 January 2027.)
+
+1. Open https://demeter.run/contact?type=free-tier
+2. Project name: the name the console shows. Repository: `https://github.com/hunterincoming/veilcore` (they check that the
+   work is public). Network: Midnight mainnet.
+3. Expected requests a month: `about 4 million`. (About 1.6 million events, the rest estimated.)
+4. Description: `Open-source app that dates records of plants, animals, microbes and documents on Midnight
+   without the data leaving the holder's device.`
+5. Send it. A person reviews it, weekly; the ports work meanwhile. It lasts six months and is then reviewed again:
+   put a reminder in the calendar for five months from now.
+
 ### The switch, step by step
 
 For the provider in the update at the top. (For a machine of our own the order is the same; only
@@ -491,7 +616,7 @@ copied, no second sponsor is made, and the wallet's seed is never touched or sho
   provider on a computer, never on Railway.
 
 **Never:** use Railway's **Duplicate** on a sponsor; delete a volume; remove
-`BLOCKFROST_PROJECT_ID` before step 9; paste a key after `export NAME=` or into a chat.
+`BLOCKFROST_PROJECT_ID` before step 9; merge #439 before step 9; paste a key after `export NAME=` or into a chat.
 
 **How to paste:** one grey box at a time, then Enter. Where a line ends with a question and waits,
 paste the key it names and press Enter: nothing shows, that is right.
@@ -508,6 +633,13 @@ cd ~/Desktop/veilcore && git checkout main && git pull && npm ci
 **Undo:** nothing to undo.
 
 #### Step 2. Make three keys (10 minutes)
+
+**To try it before choosing a plan:** make only the first two ports below (the sponsor's indexer and the
+sponsor's node), on the plan **Free**, which costs nothing and asks for no card ("No credit card.", the
+provider's home page, 1 January 2027). Then do step 3, which only reads, and stop there. On Free that check can take longer:
+when the minute's limit is used up it says so, waits and goes on. Nothing of ours has moved. Free ports
+may be suspended after 30 days unless the project is enrolled. To go on, change both ports to
+Flexible (their addresses stay the same; if the key changes, save the new one) and make the third.
 
 1. Open https://console.demeter.run and sign up or sign in. It makes a first project by itself.
 2. Make three *ports* (their word for one address with one key), all on **`midnight-mainnet`**, all
@@ -526,6 +658,9 @@ may not, use the sponsor's indexer key for the relay too, with the numbers marke
 port costs nothing.
 
 #### Step 3. Check the new provider from the Mac (10 minutes; reads only)
+
+It needs two keys, the sponsor's indexer and the sponsor's node, and works on Free or Flexible. If you
+tried it on Free some days ago, run it again now: the answer about the saved progress can change.
 
 ```
 printf 'Demeter sponsor indexer key? '; read -rs GQL; echo
@@ -569,6 +704,31 @@ things differently. The check reads the newest part five times to make that unli
 wrong all the same, the sponsor notices within about 40 minutes and reads from the start by itself.
 **Undo:** nothing to undo.
 
+#### Before step 4. Say it on the site first (1 to 2 hours, mostly waiting)
+
+Only once you have decided to move. From here on the privacy page names "Blockfrost or Demeter (TxPipe)"
+and says "We are moving from the first to the second", which is true before, during and after the steps
+below.
+
+1. Open pull request **#442**, https://github.com/hunterincoming/veilcore/pull/442, **Files changed**, the
+   file `PrivacyPolicy.tsx`, the three dots, **Edit file**. Change the one line marked `SET ON THE DAY THIS
+   IS PUBLISHED` to today's date, and commit to the same branch.
+2. Wait for its checks, press **Ready for review**, and merge.
+3. **Wait again, for the checks on `main`** (about half an hour; the green tick beside the newest commit at
+   https://github.com/hunterincoming/veilcore/commits/main). Until they finish, the deploy below
+   refuses with "CI (install-and-test) is still running". Nothing is wrong: wait, and run it again.
+
+```
+cd ~/Desktop/veilcore && git checkout main && git pull && npm ci
+```
+
+```
+VITE_INDEXER_RELAY_URL=https://veilcore-indexer-relay-production.up.railway.app/indexer VEILCORE_MAINNET_SPONSOR=https://veilcore-sponsor-mainnet-production.up.railway.app npm run deploy:mainnet && git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push
+```
+
+**It worked when** it says `veilcore.org is live`, and https://veilcore.org/privacy names both.
+**Undo:** if you decide not to move after all, revert #442 and deploy the site again.
+
 #### Step 4. The relay (15 minutes)
 
 The relay is what check pages read Midnight through. New code first, then the addresses.
@@ -605,6 +765,7 @@ Now in Railway: the service `veilcore-indexer-relay`, **Variables**, add these f
 | **Flexible** | `1200` | `10` | `separate` |
 | Flexible, shared with the sponsor | `600` | `4` | `separate` |
 | Free | `300` | `5` | `counted` |
+| Free, shared with the sponsor (only if a third port is refused) | `100` | `1` | `counted` |
 | Pro I | `3000` | `25` | `separate` |
 | Pro II | `6000` | `50` | `separate` |
 
@@ -663,8 +824,8 @@ them all, then **Deploy** once:
 | `INDEXER_WS_URL` | `wss://KEY.midnight-mainnet.midnight-graphql-m1.dmtr.host/api/v4/graphql/ws` |
 | `NODE_WS_URL` | `wss://KEY.midnight-mainnet.midnight-rpc-m1.dmtr.host/` |
 | `MAINNET_ENDPOINT_HOSTS` | `*.midnight-mainnet.midnight-graphql-m1.dmtr.host,*.midnight-mainnet.midnight-rpc-m1.dmtr.host` (exactly this, no key) |
-| `RELAY_UPSTREAM_PER_MINUTE` | `60` |
-| `RELAY_UPSTREAM_SOCKETS` | `2` |
+| `RELAY_UPSTREAM_PER_MINUTE` | `60` (on Free: `20`) |
+| `RELAY_UPSTREAM_SOCKETS` | `2` (on Free: `1`) |
 | `RELAY_UPSTREAM_EVENTS` | `separate` (on Free: `counted`) |
 | `SPONSOR_CARRY_PROGRESS` | `1`, **only if** step 3 said `SAVED PROGRESS: PASS`. Otherwise leave it out |
 
@@ -699,38 +860,18 @@ the provider is back (tested here).
 **Undo:** delete those variables and press Deploy. It is back on Blockfrost, from where it left off
 there (tested here). The new provider's progress is kept too, so a second try continues.
 
-#### Step 7. The site (1 to 2 hours, mostly waiting)
+#### Step 7. Look at the site (5 minutes)
 
-First the privacy wording that names this provider: pull request **#439, not #376** (that one is for a
-machine of our own). It is true only from now on.
-
-1. Open https://github.com/hunterincoming/veilcore/pull/439, **Files changed**, the file
-   `PrivacyPolicy.tsx`, the three dots, **Edit file**. Change the one line marked `SET ON THE DAY OF THE
-   SWITCH` to today's date, and commit to the same branch.
-2. Wait for its checks, press **Ready for review**, and merge.
-3. **Wait again, for the checks on `main`** (about half an hour; the green tick beside the newest commit at
-   https://github.com/hunterincoming/veilcore/commits/main). Until they finish, the deploy below
-   refuses with "CI (install-and-test) is still running". Nothing is wrong: wait, and run it again.
+Nothing to deploy: the wording published before step 4 names both companies, so it is still true, and
+stays true if you go back. Open a check page on veilcore.org: it says "Checked on Midnight". The next
+batch gets its Midnight date by itself (the sponsor's log: `anchoring: anchored`).
 
 **The test site is not part of this.** Its sponsor, on the test network, is already known not to work, so
-it is not moved first and holds nothing up. #439 leaves the test site's own hosting note as it is.
+it is not moved first and holds nothing up. Its own hosting note stays as it is.
 What that means: this switch has **not been practised** on Railway or on the test network. Tested: the
 real code with the real wallet, against a stand-in provider on a computer. Not tested before the day:
 the provider itself (step 3 is the first time), Railway's part, and a payment through the new provider
 (the first `anchoring: anchored` line in step 6 is that).
-
-Then:
-
-```
-cd ~/Desktop/veilcore && git checkout main && git pull && npm ci
-```
-
-```
-VITE_INDEXER_RELAY_URL=https://veilcore-indexer-relay-production.up.railway.app/indexer VEILCORE_MAINNET_SPONSOR=https://veilcore-sponsor-mainnet-production.up.railway.app npm run deploy:mainnet && git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push
-```
-
-**It worked when** it says `veilcore.org is live`. **Undo:** if the sponsor or the relay goes back to
-Blockfrost, revert the wording and deploy the site again, or the page names the wrong company.
 
 #### Step 8. The command-line tools (when next needed)
 
@@ -752,8 +893,15 @@ If nothing went wrong for seven days:
 3. Delete it from the sponsor, and `SPONSOR_CARRY_PROGRESS` if it is there, and Deploy. Wait for the
    deployment to be Active, then for `"synced":true`.
 
+4. Now only the new provider is used, so the site says so: pull request **#439, not #376** (that one is for a
+   machine of our own), https://github.com/hunterincoming/veilcore/pull/439. It was written beside #442, so
+   have `main` merged into it first (an agent can do that). Then as before step 4: the one line marked
+   `SET ON THE DAY` in `PrivacyPolicy.tsx`, its checks, merge, the checks on `main`, and the two boxes
+   that deploy the site.
+
 Delete no volume and no service.
-**Undo:** put the id back (keep it until Blockfrost is gone).
+**Undo:** put the id back (keep it until Blockfrost is gone). If the sponsor or the relay uses it again after
+#439 is live, revert #439 and deploy the site, or the page names the wrong company.
 
 #### Why not a second sponsor
 
