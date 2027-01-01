@@ -73,7 +73,7 @@ key:
 | **C. Sealed by one founder** | One founder creates it and seals it. | Yes | **No.** It's no better than today on this point. |
 | **D. A spare in two parts** | Each founder creates one part on his own computer and keeps its paper. The spare's public key is worked out from the two parts' public cards; nobody holds the spare whole when it is made. | Yes | Yes in normal running: neither founder has the other's part. Not in a recovery: the founder who lost his key puts the spare together, so replacing a lost key rests on the other founder believing it is lost. |
 
-**The proposal (14 December 2026, pending both founders' written approval): D.** A stays the aim
+**The choice (proposed 14 December 2026, approved by both founders 1 January 2027): D.** A stays the aim
 once there is a suitable person; the spare is then replaced by that person's key. B needs both
 founders in one room and a box both must attend, and they live in different countries. C is
 rejected: that founder could act alone.
