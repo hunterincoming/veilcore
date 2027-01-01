@@ -26,7 +26,8 @@ this change: read it again on the day. None of it is tested.
 | Least a month, for each key | $0 | $0 | $50 | $150 |
 | For 100,000 units | $0 | $0.30 | $0.26 | $0.23 |
 
-In its own words (each a short piece of a sentence on the page):
+In its own words (each a short piece of a sentence on the page, as a page-reading tool gave it to us;
+we could not open the page itself from where this was written):
 
 - The key: "Each port has its own API key, valid only on its own endpoint for that port's network".
   It goes in a `dmtr-api-key` header or as the first part of the host name. The wallet can't send a
@@ -74,7 +75,7 @@ receives about 430,000 messages a month, about $1.30. The page names no spending
 console's usage page after the first day and the first week.
 
 **What was built for the move** (one pull request; none of it is deployed). With no setting changed
-everything works as before, but for the first three, which are on for every sponsor on purpose:
+everything works as before, but for the first two, which are on for every sponsor on purpose:
 
 - the sponsor keeps its saved progress in one file for each indexer, so going back to the old
   provider is real, and no longer throws good progress away when a provider goes quiet for 30
@@ -84,15 +85,15 @@ everything works as before, but for the first three, which are on for every spon
 - `SPONSOR_SYNC_ONLY`, a second sponsor that only syncs. Built, and not needed for the plan below
   (part 7, "Why not a second sponsor");
 - the relay stays inside a small allowance, no visitor can use it all up, and "try again later"
-  reaches the page as that (same file, "The read-only indexer relay");
+  reaches the page as that ([sponsor/README.md](../../sponsor/README.md), "The read-only indexer
+  relay");
 - the saved-progress check above;
 - a key in a host name is hidden in everything the sponsor, the relay and the command-line tools
   print, crash reports included, and `MAINNET_ENDPOINT_HOSTS` takes `*` in its place, so the key is
   never typed on a command line.
 
 **What the maintainer decides:** whether to use this provider, on which plan, or to wait for the
-successor Midnight may name. Flexible has no
-monthly minimum, but it is a new bill. Part 7 has the steps.
+successor Midnight may name. Flexible has no monthly minimum, but it is a new bill. Part 7 has the steps.
 
 ## The plan of 13 December 2026
 
