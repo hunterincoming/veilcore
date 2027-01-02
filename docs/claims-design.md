@@ -3,6 +3,9 @@
 Status: DESIGN, 3 October 2026; layout revised 4 October after measuring proofs (see Size). Second contract, deployed alongside `veilcore.compact`,
 which stays frozen. Closes the "Per-field commitments" entry in SPEC section 12.
 
+A successor that brings every claim down to phone size (design, not built, 1 December 2026) is
+in [design/claims-v3.md](design/claims-v3.md).
+
 ## What it lets a holder prove
 
 Four claims, each about a sealed record, each provable only by someone who holds the
