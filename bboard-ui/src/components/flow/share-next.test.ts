@@ -7,6 +7,7 @@ import {
   readyIsNext,
   sampleIsNext,
   labNeedsYou,
+  ownWaitingIsNext,
   shareLeads,
   type ShareFacts,
 } from './share-next';
@@ -210,5 +211,45 @@ describe('the check page before a record’s date', () => {
     for (const [lang, d] of Object.entries({ en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa }))
       for (const k of ['app.verify.verdict.notYet', 'app.verify.verdict.notYetStamped'] as const)
         expect(d[k], `${lang} ${k}`).not.toMatch(/hour|minute|stunde|hora|heure|時間|分/i);
+  });
+});
+
+describe('waiting for a sample sent to a lab’s own form (sample-number.ts)', () => {
+  const sha = 'a1'.repeat(32);
+  const out = { sampleNumbers: { 'OWN-MJ0A1B2C-0A1B2C3D': '48271-95306' } };
+  const none: SavedReport = { kind: 'none' };
+  const o = { backupIsNext: false, labOnly: false, saved: none, waiting: 0, shareIsNext: false };
+  it('before a report: it is the step, which saves one, so the DNA step’s rows stay hidden', () => {
+    const r = { id: 'VEIL-W', ...out } as unknown as StrainRecord;
+    expect(ownWaitingIsNext(r, o, [])).toBe(true);
+    expect(dnaIsNext(r, o)).toBe(true);
+    expect(ownWaitingIsNext({ ...r, sampleNumbers: {} }, o, [])).toBe(false);
+    // Answered: an entry added for it, and nothing waits.
+    const answered = {
+      ...r,
+      sampleNumbers: { ...out.sampleNumbers, 'OWN-MJ0A1B2C-0A1B2C3D-DMJ0A1B2D': '48271-95306' },
+    };
+    expect(ownWaitingIsNext(answered, o, [])).toBe(false);
+    for (const not of [{ backupIsNext: true }, { labOnly: true }, { waiting: 1 }, { shareIsNext: true }])
+      expect(ownWaitingIsNext(r, { ...o, ...not }, []), JSON.stringify(not)).toBe(false);
+  });
+  it('after a report: once it is dated, before sending or licensing', () => {
+    const r = { id: 'VEIL-T', dnaFingerprint: 'ef'.repeat(32), ...out } as unknown as StrainRecord;
+    const saved: SavedReport = { kind: 'self', sha };
+    const withReport = { ...o, saved };
+    const dated = [
+      {
+        id: 'VEIL-U',
+        strainName: 'x',
+        breedingMethod: LAB_REPORT_METHOD,
+        notes: labReportNotes({ sha }),
+        parents: [{ name: 'x', recordId: 'VEIL-T' }],
+      } as StrainRecord,
+    ];
+    expect(ownWaitingIsNext(r, withReport, [])).toBe(false);
+    expect(dateIsNext(r, withReport, [])).toBe(true);
+    expect(ownWaitingIsNext(r, withReport, dated)).toBe(true);
+    expect(sampleIsNext(r, { ...withReport, receipt: { kind: 'none' } }, dated)).toBe(false);
+    expect(readyIsNext(r, { ...withReport, receipt: { kind: 'signed' } }, dated)).toBe(false);
   });
 });

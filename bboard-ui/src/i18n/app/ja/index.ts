@@ -58,6 +58,7 @@ import { recovery } from './recovery';
 import { watch } from './watch';
 import { errors } from './errors';
 import { discard } from './discard';
+import { ownSample } from './own-sample';
 
 export const appJa: AppTranslation = {
   ...common,
@@ -104,4 +105,5 @@ export const appJa: AppTranslation = {
   ...watch,
   ...errors,
   ...discard,
+  ...ownSample,
 };

@@ -12,6 +12,7 @@ import { proofFor } from '../../veilcore/proofs';
 import { effectiveState, useLicenses } from '../../veilcore/licenses';
 import { sentByMe, type SentTransfer } from '../../veilcore/transfers';
 import { recordTitle } from '../../veilcore/animal-profile';
+import { openOwnFormSamples } from '../../veilcore/sample-number';
 import { arrivedIds } from '../../veilcore/arrived';
 import { REAL_CHAIN } from '../../veilcore/chain/config';
 import { retryStampNow, stampInProgress } from '../../veilcore/chain/key-stamp';
@@ -121,6 +122,11 @@ export const PickUp: React.FC<{
     resultsWaiting: Object.fromEntries(Object.entries(waiting).map(([id, list]) => [id, list.length])),
     labUnsigned,
     agreementsWaiting: licenses.filter((l) => effectiveState(l) === 'sent').length,
+    // Every own record, one restored from a backup too: the numbers are kept to survive just that.
+    ownSamples: records
+      .filter((r) => !r.receivedFrom && !(r.copy === true && !!r.labSignature))
+      .flatMap((r) => openOwnFormSamples(r).map((x) => ({ ...x, recordId: r.id, name: recordTitle(r) })))
+      .sort((a, b) => b.madeAt - a.madeAt),
   });
   if (items.length === 0) return null;
 
@@ -145,7 +151,8 @@ export const PickUp: React.FC<{
   );
 };
 
-const itemKey = (i: PickUpItem): string => ('recordId' in i && i.recordId ? `${i.kind}:${i.recordId}` : i.kind);
+const itemKey = (i: PickUpItem): string =>
+  i.kind === 'own-sample' ? `${i.kind}:${i.key}` : 'recordId' in i && i.recordId ? `${i.kind}:${i.recordId}` : i.kind;
 
 const ItemRow: React.FC<{ item: PickUpItem; tr: Translator; cadence?: number; go: (to: string) => void }> = ({
   item,
@@ -222,5 +229,13 @@ const ItemRow: React.FC<{ item: PickUpItem; tr: Translator; cadence?: number; go
       return line(tp('app.pickup.results', item.count), t('app.pickup.open'), open(item.recordId));
     case 'agreements':
       return line(tp('app.pickup.agreements', item.count), t('app.pickup.openAgreements'), () => go('/licenses'));
+    case 'own-sample':
+      return line(
+        item.lab
+          ? t('app.ownlab.pickup.lineLab', { name: item.name, number: item.number, lab: item.lab })
+          : t('app.ownlab.pickup.line', { name: item.name, number: item.number }),
+        t('app.ownlab.pickup.action'),
+        () => go(`/record/${item.recordId}?pair=1`),
+      );
   }
 };

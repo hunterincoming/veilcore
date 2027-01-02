@@ -10,7 +10,20 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Alert, Box, Button, Chip, CircularProgress, Stack, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  FormControl,
+  FormControlLabel,
+  FormLabel,
+  Radio,
+  RadioGroup,
+  Stack,
+  Typography,
+} from '@mui/material';
 import ScienceIcon from '@mui/icons-material/ScienceOutlined';
 import LinkIcon from '@mui/icons-material/LinkOutlined';
 import { motion } from 'framer-motion';
@@ -18,12 +31,12 @@ import { fingerprintFile, shortFingerprint } from '../../veilcore/commitment';
 import { reportFingerprint } from '../../veilcore/lab-results';
 import { attestationsFor, countsAsSigned, signerLabel, type ResolvedAttestation } from '../../veilcore/attesters';
 import { labSaltsOf, signsReport } from '../../veilcore/lab-doc';
-import { getRecord, pairDna, conflictsFor, type StrainRecord } from '../../veilcore/records';
+import { getRecord, pairDna, conflictsFor, markOwnFormAnswered, type StrainRecord } from '../../veilcore/records';
 import { FingerprintReveal } from './FingerprintReveal';
 import { Dropzone } from './Dropzone';
 import { rich, useRecordT } from '../../i18n/app';
 import { recordTitle } from '../../veilcore/animal-profile';
-import { breederWords } from '../../veilcore/sample-number';
+import { breederWords, openOwnFormSamples } from '../../veilcore/sample-number';
 import { utcDate } from '../../veilcore/time';
 import { REAL_CHAIN, chainNotReady } from '../../veilcore/chain/config';
 import { useRecordKeys } from '../../veilcore/record-keys';
@@ -84,6 +97,12 @@ export const Step2PairDna: React.FC<{
   const [existing] = useState(() =>
     record?.dnaFingerprint ? { name: record.dnaFileName ?? t('app.pair.aFile'), at: record.dnaPairedAt } : undefined,
   );
+  // Samples sent with a number from here (OwnFormSample.tsx) and waiting for their report, as the
+  // screen opened. One is this report's; with more, the holder says which (or none). Not when the file
+  // came from a lab through VeilCore: that report is a delivery's, not one of these.
+  const [ownWaiting] = useState(() => (record && !(from && initialFile) ? openOwnFormSamples(record) : []));
+  const [forSample, setForSample] = useState<string>(() => (ownWaiting.length === 1 ? ownWaiting[0].key : ''));
+  const whichId = useId();
 
   // Pairing changes the whole screen: start it at the top, focus on its heading.
   useEffect(() => {
@@ -105,6 +124,8 @@ export const Step2PairDna: React.FC<{
         ...(from && from.sha === sha ? { resultId: from.resultId } : {}),
       });
       if (!updated) throw new Error(t('app.pair.noPlant'));
+      // That sample's report is saved: Home and the next step stop waiting for it.
+      if (forSample) markOwnFormAnswered(recordId, forSample);
       setConflicts(found);
       setFileSha(sha);
       setPaired(updated);
@@ -226,6 +247,32 @@ export const Step2PairDna: React.FC<{
       </Box>
 
       {intro}
+
+      {ownWaiting.length === 1 && (
+        <Typography variant="body2" data-own-for={ownWaiting[0].number}>
+          {rich(t('app.ownlab.pair.for'), { b }, { number: ownWaiting[0].number })}
+        </Typography>
+      )}
+      {ownWaiting.length > 1 && (
+        <FormControl data-own-which="">
+          <FormLabel id={whichId}>{t('app.ownlab.pair.which')}</FormLabel>
+          <RadioGroup aria-labelledby={whichId} value={forSample} onChange={(e) => setForSample(e.target.value)}>
+            {ownWaiting.map((o) => (
+              <FormControlLabel
+                key={o.key}
+                value={o.key}
+                control={<Radio />}
+                label={
+                  o.lab
+                    ? t('app.ownlab.pair.optionLab', { number: o.number, lab: o.lab, date: utcDate(o.madeAt) })
+                    : t('app.ownlab.pair.option', { number: o.number, date: utcDate(o.madeAt) })
+                }
+              />
+            ))}
+            <FormControlLabel value="" control={<Radio />} label={t('app.ownlab.pair.none')} />
+          </RadioGroup>
+        </FormControl>
+      )}
 
       {existing && (
         <Alert severity="warning" variant="outlined" data-replaces="">

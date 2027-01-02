@@ -102,3 +102,87 @@ export const sampleNumbersOf = (r: { readonly sampleNumbers?: unknown }): [trans
   r.sampleNumbers && typeof r.sampleNumbers === 'object' && !Array.isArray(r.sampleNumbers)
     ? Object.entries(r.sampleNumbers).filter((e): e is [string, string] => isSampleNumber(e[1]))
     : [];
+
+// ---- A number for a lab's own form (docs/own-form-sample.md) ----
+//
+// Most labs don't use VeilCore: the holder fills in the lab's own submission form. For those, the
+// app makes a number like any other here and the holder writes it on the form in place of the name.
+// Nothing is sent to the lab or to VeilCore: the number is kept with the record, locked, in the same
+// two fields as a delivery's number (sampleNumbers, and sentTo for the lab's name if one is typed),
+// under a key of its own. So it comes back with a backup, is found by search and is never given
+// twice, as a delivery's is. The key is never a transfer id: nothing sends it to the registry.
+//
+// A report saved for the sample adds a second entry, the same number under the key with "-D" and
+// the time: added, never renamed, so a merge with an older copy (records.ts, the outbox) can't
+// make an answered sample open again.
+
+const OWN_KEY = /^OWN-([0-9A-Z]{1,11})-([0-9A-F]{8})$/;
+const OWN_DONE = /^(OWN-[0-9A-Z]{1,11}-[0-9A-F]{8})-D([0-9A-Z]{1,11})$/;
+
+const base36 = (ms: number): string => Math.max(0, Math.floor(ms)).toString(36).toUpperCase();
+const hex8 = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase();
+
+/** The key a new own-form number is kept under: when it was made, and a random part. */
+export const ownFormKey = (at: number = Date.now()): string => `OWN-${base36(at)}-${hex8()}`;
+
+/** The key that says a report was saved for that sample, at `at`. */
+export const ownFormDoneKey = (key: string, at: number = Date.now()): string => `${key}-D${base36(at)}`;
+
+/** Whether a sampleNumbers or sentTo key is an own-form number's (or its answer), not a delivery's. */
+export const isOwnFormKey = (k: string): boolean => OWN_KEY.test(k) || OWN_DONE.test(k);
+
+export type OwnFormSample = {
+  readonly key: string;
+  readonly number: string;
+  readonly madeAt: number;
+  /** The lab's name, as the holder typed it (only they see it). */
+  readonly lab?: string;
+  /** When a report was saved for it. */
+  readonly reportSavedAt?: number;
+};
+
+/** A record's own-form numbers, oldest first; anything else in the fields is left out. */
+export const ownFormSamplesOf = (r: {
+  readonly sampleNumbers?: unknown;
+  readonly sentTo?: Readonly<Record<string, string>>;
+}): OwnFormSample[] => {
+  const entries = sampleNumbersOf(r);
+  const done = new Map<string, number>();
+  for (const [k] of entries) {
+    const m = OWN_DONE.exec(k);
+    if (!m) continue;
+    const at = parseInt(m[2], 36);
+    const was = done.get(m[1]);
+    if (was === undefined || at < was) done.set(m[1], at);
+  }
+  const out: OwnFormSample[] = [];
+  for (const [k, number] of entries) {
+    const m = OWN_KEY.exec(k);
+    if (!m) continue;
+    const raw: unknown = r.sentTo?.[k];
+    const lab = typeof raw === 'string' ? raw.trim() : '';
+    const savedAt = done.get(k);
+    out.push({
+      key: k,
+      number,
+      madeAt: parseInt(m[1], 36),
+      ...(lab ? { lab } : {}),
+      ...(savedAt !== undefined ? { reportSavedAt: savedAt } : {}),
+    });
+  }
+  return out.sort((a, b) => a.madeAt - b.madeAt);
+};
+
+/** The own-form numbers no report has been saved for yet, oldest first. */
+export const openOwnFormSamples = (r: Parameters<typeof ownFormSamplesOf>[0]): OwnFormSample[] =>
+  ownFormSamplesOf(r).filter((s) => s.reportSavedAt === undefined);
+
+/** A delivery's numbers only (the ones a lab using VeilCore got), by transfer id. */
+export const deliveryNumbersOf = (r: { readonly sampleNumbers?: unknown }): [transferId: string, number: string][] =>
+  sampleNumbersOf(r).filter(([k]) => !isOwnFormKey(k));
+
+/** A number without its dash, for a form that takes digits only. */
+export const digitsOnly = (number: string): string => number.replace(/\D/g, '');

@@ -261,9 +261,6 @@ export const plant = {
   'app.plant.next.dna.why':
     'A dated record shows a description existed. A DNA report (a lab’s DNA fingerprint of the plant) is what ties your record to the actual plant.',
   'app.plant.next.dna.labTitle': 'Send a sample to a lab',
-  'app.plant.next.dna.labText': 'The lab’s DNA report comes back here, locked so only you can open it.',
-  'app.plant.next.dna.labSoon':
-    'Getting the lab’s DNA report back here, locked so only you can open it, is coming to this site soon. For now, ask your lab for the report and save it here.',
   'app.plant.next.dna.haveTitle': 'Already have a DNA report?',
   'app.plant.next.dna.haveText': 'It’s read on your device; the file is never uploaded.',
   'app.plant.next.dna.haveAction': 'Save a DNA report',

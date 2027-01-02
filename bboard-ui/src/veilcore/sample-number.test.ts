@@ -15,7 +15,14 @@ import { originNotes } from './origin-notes';
 import { hasPermitOrAgreement } from './origin-travels';
 import {
   asSentNumber,
+  deliveryNumbersOf,
+  digitsOnly,
   isNumberOnly,
+  isOwnFormKey,
+  openOwnFormSamples,
+  ownFormDoneKey,
+  ownFormKey,
+  ownFormSamplesOf,
   isSampleNumber,
   newSampleNumber,
   NOT_GIVEN,
@@ -428,5 +435,104 @@ describe('sent, received, kept', () => {
     const r = { id: 'VEIL-S', recordFingerprint: 'ab'.repeat(32), ...fieldsOf('animal') } as never;
     const plain = offerPlaintext(r, { sampleNumber: '12345-67890' });
     expect(offerFieldsOf(plain)).toEqual(plain);
+  });
+});
+
+describe('a number for a lab’s own form', () => {
+  it('its keys say when it was made, are never a transfer id, and an answer is an entry added', () => {
+    const key = ownFormKey(Date.UTC(2026, 11, 27));
+    expect(key).toMatch(/^OWN-[0-9A-Z]+-[0-9A-F]{8}$/);
+    expect(isOwnFormKey(key)).toBe(true);
+    expect(isOwnFormKey('TR-0A1B2C3D')).toBe(false);
+    expect(isOwnFormKey('OWN-x')).toBe(false);
+    const r = {
+      sampleNumbers: { [key]: '48271-95306', 'TR-0A1B2C3D': '60916-61196', 'OWN-1-BAD': '11111-11111' },
+      sentTo: { [key]: ' Leaf Lab ' },
+    };
+    expect(ownFormSamplesOf(r)).toEqual([
+      { key, number: '48271-95306', madeAt: Date.UTC(2026, 11, 27), lab: 'Leaf Lab' },
+    ]);
+    expect(deliveryNumbersOf(r)).toEqual([
+      ['TR-0A1B2C3D', '60916-61196'],
+      ['OWN-1-BAD', '11111-11111'],
+    ]);
+    const answered = {
+      ...r,
+      sampleNumbers: { ...r.sampleNumbers, [ownFormDoneKey(key, Date.UTC(2027, 0, 9))]: '48271-95306' },
+    };
+    expect(ownFormSamplesOf(answered)[0].reportSavedAt).toBe(Date.UTC(2027, 0, 9));
+    expect(openOwnFormSamples(answered)).toEqual([]);
+    expect(openOwnFormSamples(r)).toHaveLength(1);
+    expect(digitsOnly('48271-95306')).toBe('4827195306');
+  });
+
+  it('is kept locked with the record, sends nothing, comes back with a restore, and is answered by a report', async () => {
+    const { A, id } = await logged('own-A', 'plant');
+    const before = reg.transfers.size;
+    const made = await A.run(() => A.m.records.makeOwnFormSample(id, 'Leaf Lab'));
+    if ('error' in made) throw new Error(made.error);
+    expect(isSampleNumber(made.number)).toBe(true);
+    expect(reg.transfers.size).toBe(before);
+    // Neither the number nor the lab's name is anywhere the registry can read.
+    expect(JSON.stringify(reg)).not.toContain(made.number);
+    expect(JSON.stringify(reg)).not.toContain('Leaf Lab');
+    const mine = await A.run(() => A.m.records.getRecord(id)!);
+    expect(mine.sampleNumbers).toEqual({ [made.key]: made.number });
+    expect(mine.sentTo).toEqual({ [made.key]: 'Leaf Lab' });
+    expect(shareableRecord(mine)).not.toHaveProperty('sampleNumbers');
+    expect(shareableRecord(mine)).not.toHaveProperty('sentTo');
+    expect(matchesQuery(mine, made.number)).toBe(true);
+    // Never given twice: a delivery's next number is another one.
+    expect(await A.run(() => A.m.records.sampleNumbersUsed())).toContain(made.number);
+
+    const [holder, vault] = await A.run(() => [A.m.holder.holderKey(), A.m.vault.vaultKeyIfAny()!]);
+    const B = await browser('own-B');
+    await B.run(async () => {
+      B.m.holder.setHolderKey(holder);
+      await B.m.backup.restoreAny({
+        text: () =>
+          Promise.resolve(
+            JSON.stringify({ format: 'veilcore-backup', version: 3, holderKey: holder, vaultKey: vault, records: [] }),
+          ),
+      } as never);
+      await B.m.records.hydrate();
+      const back = B.m.records.getRecord(id)!;
+      expect(openOwnFormSamples(back).map((s) => [s.number, s.lab])).toEqual([[made.number, 'Leaf Lab']]);
+      // The report saved for it: answered, here and after a reload.
+      B.m.records.markOwnFormAnswered(id, made.key);
+      expect(openOwnFormSamples(B.m.records.getRecord(id)!)).toEqual([]);
+      await new Promise((r) => setTimeout(r, 200));
+      await B.m.records.hydrate();
+      expect(openOwnFormSamples(B.m.records.getRecord(id)!)).toEqual([]);
+      expect(ownFormSamplesOf(B.m.records.getRecord(id)!)[0].reportSavedAt).toBeGreaterThan(0);
+    });
+  });
+
+  it('one never sent is removed with its lab’s name; the others stay', async () => {
+    const { A, id } = await logged('own-rm-A', 'plant');
+    const one = await A.run(() => A.m.records.makeOwnFormSample(id, 'Leaf Lab'));
+    const two = await A.run(() => A.m.records.makeOwnFormSample(id));
+    if ('error' in one || 'error' in two) throw new Error('not made');
+    expect(one.number).not.toBe(two.number);
+    await A.run(async () => {
+      A.m.records.removeOwnFormSample(id, one.key);
+      await new Promise((r) => setTimeout(r, 200));
+      const r = A.m.records.getRecord(id)!;
+      expect(r.sampleNumbers).toEqual({ [two.key]: two.number });
+      expect(r.sentTo ?? {}).toEqual({});
+    });
+  });
+
+  it('with no signal it waits in this browser to go, as any change does, and goes when it can', async () => {
+    const { A, id } = await logged('own-off-A', 'plant');
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
+    const res = await A.run(() => A.m.records.makeOwnFormSample(id, 'Leaf Lab'));
+    vi.stubGlobal('fetch', reg.fetch);
+    if ('error' in res) {
+      // Where this browser couldn't keep it to send again, nothing shows it.
+      expect(await A.run(() => A.m.records.getRecord(id)!.sampleNumbers)).toBeUndefined();
+      return;
+    }
+    expect(await A.run(() => A.m.outbox.outboxRecords()[id]?.sampleNumbers)).toEqual({ [res.key]: res.number });
   });
 });

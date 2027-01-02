@@ -36,7 +36,17 @@ export const SealConsentLine: React.FC<{ text: string; id?: string; mt?: number 
  * What the button next to the line does: sealing, or another step that sends the person's data to
  * VeilCore's US hosts (reviews of #415). Each says its own verb, the same way.
  */
-export type ConsentAction = 'seal' | 'import' | 'receive' | 'accept' | 'terms' | 'prove' | 'send' | 'copy' | 'copyHere';
+export type ConsentAction =
+  | 'seal'
+  | 'import'
+  | 'receive'
+  | 'accept'
+  | 'terms'
+  | 'prove'
+  | 'send'
+  | 'copy'
+  | 'copyHere'
+  | 'keep';
 
 export const CONSENT_KEYS = {
   seal: 'app.log.sealConsent',
@@ -50,6 +60,8 @@ export const CONSENT_KEYS = {
   // The keep-your-records-safe sheet: shorter, and naming the policy without a link, so the sheet
   // keeps its budget of three things to tap (complexity-budget.json keepSafe; review of #415).
   copyHere: 'app.consent.copyHere',
+  // A sample number kept in a record's locked copy (OwnFormSample.tsx): nothing is sent to the lab.
+  keep: 'app.consent.keep',
 } as const satisfies Record<ConsentAction, string>;
 
 /** Next to a button that sends, in the visitor's language. */

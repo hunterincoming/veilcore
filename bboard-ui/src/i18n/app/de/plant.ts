@@ -266,10 +266,6 @@ export const plant = {
   'app.plant.next.dna.why':
     'Ein datierter Datensatz zeigt, dass eine Beschreibung existierte. Ein DNA-Bericht (der DNA-Fingerabdruck der Pflanze von einem Labor) verknüpft Ihren Datensatz mit der tatsächlichen Pflanze.',
   'app.plant.next.dna.labTitle': 'Eine Probe an ein Labor senden',
-  'app.plant.next.dna.labText':
-    'Der DNA-Bericht des Labors kommt hierher zurück, verschlossen, sodass nur Sie ihn öffnen können.',
-  'app.plant.next.dna.labSoon':
-    'Den DNA-Bericht des Labors hier zu bekommen, verschlossen, sodass nur Sie ihn öffnen können, kommt bald auf diese Website. Bitten Sie bis dahin Ihr Labor um den Bericht und speichern Sie ihn hier.',
   'app.plant.next.dna.haveTitle': 'Haben Sie schon einen DNA-Bericht?',
   'app.plant.next.dna.haveText': 'Er wird auf Ihrem Gerät gelesen; die Datei wird nie hochgeladen.',
   'app.plant.next.dna.haveAction': 'Einen DNA-Bericht speichern',

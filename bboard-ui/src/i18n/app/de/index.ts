@@ -50,6 +50,7 @@ import { recovery } from './recovery';
 import { watch } from './watch';
 import { errors } from './errors';
 import { discard } from './discard';
+import { ownSample } from './own-sample';
 
 export const appDe: AppTranslation = {
   ...common,
@@ -96,4 +97,5 @@ export const appDe: AppTranslation = {
   ...watch,
   ...errors,
   ...discard,
+  ...ownSample,
 };

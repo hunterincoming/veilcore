@@ -123,7 +123,14 @@ import { enT, type Translator } from '../i18n/translate';
 import type { AppKey } from '../i18n/app/en';
 import { originNotes, type Origin } from './origin-notes';
 import { hasOriginStep, originFromOffer, receivedOrigin } from './origin-travels';
-import { sampleNumbersOf } from './sample-number';
+import {
+  isOwnFormKey,
+  newSampleNumber,
+  ownFormDoneKey,
+  ownFormKey,
+  ownFormSamplesOf,
+  sampleNumbersOf,
+} from './sample-number';
 
 /**
  * A second party confirming they received this material.
@@ -1343,6 +1350,154 @@ export const offerKeyInRecords = (transferId: string): string | undefined => {
 
 /** Every sample number this holder's records went out under, so none is given twice. */
 export const sampleNumbersUsed = (): string[] => records.flatMap((r) => sampleNumbersOf(r).map(([, n]) => n));
+
+// ---- A number for a lab's own form (sample-number.ts, docs/own-form-sample.md) ----
+
+/** The record with these sampleNumbers and sentTo entries added (an empty name adds none). */
+const withEntries = (
+  r: StrainRecord,
+  numbers: Record<string, string>,
+  names: Record<string, string>,
+): StrainRecord => ({
+  ...r,
+  sampleNumbers: { ...(r.sampleNumbers ?? {}), ...numbers },
+  ...(Object.keys(names).length ? { sentTo: { ...(r.sentTo ?? {}), ...names } } : {}),
+});
+
+/** The record without the entries of these keys. */
+const withoutEntries = (r: StrainRecord, keys: ReadonlySet<string>): StrainRecord => {
+  const keep = (m: Readonly<Record<string, string>> | undefined) =>
+    m ? Object.fromEntries(Object.entries(m).filter(([k]) => !keys.has(k))) : undefined;
+  const numbers = keep(r.sampleNumbers);
+  const names = keep(r.sentTo);
+  const { sampleNumbers: _n, sentTo: _s, ...rest } = r;
+  return {
+    ...rest,
+    ...(numbers && Object.keys(numbers).length ? { sampleNumbers: numbers } : {}),
+    ...(names && Object.keys(names).length ? { sentTo: names } : {}),
+  };
+};
+
+/**
+ * Add own-form entries to a record and save it. A record saved before locking keeps them in this
+ * browser beside it, as a delivery's are (noteSentTo), until it is locked.
+ */
+const addOwnFormEntries = (recordId: string, numbers: Record<string, string>, names: Record<string, string>): void => {
+  records = records.map((r) => (r.id === recordId ? withEntries(r, numbers, names) : r));
+  if (rowStateOf(RECORDS_KEY, recordId) === 'legacy') {
+    for (const [k, n] of Object.entries(numbers)) keepSampleNumber(recordId, k, n);
+    for (const [k, n] of Object.entries(names)) keepName(recordId, k, n);
+  }
+};
+
+/**
+ * A new number for a lab's own form, kept with the record. It resolves only once the number can't be
+ * lost: VeilCore holds the record's locked copy with it, or it waits for the backup or (a record saved
+ * before locking) in this browser beside the record. Otherwise it is taken back and an error said, so
+ * a number is never shown and then lost after it is on a lab's form.
+ */
+export const makeOwnFormSample = async (
+  recordId: string,
+  labName = '',
+): Promise<{ key: string; number: string } | { error: string }> => {
+  if (!getRecord(recordId)) return { error: 'that record isn’t in this browser' };
+  const key = ownFormKey();
+  const number = newSampleNumber(sampleNumbersUsed());
+  const name = labName.normalize('NFC').trim();
+  addOwnFormEntries(recordId, { [key]: number }, name ? { [key]: name } : {});
+  if (rowStateOf(RECORDS_KEY, recordId) === 'legacy') {
+    notify();
+    return { key, number };
+  }
+  // No notify before the answer: nothing shows the number until it is kept.
+  const result = await saveAll();
+  const now = getRecord(recordId);
+  const kept = now?.sampleNumbers?.[key] === number;
+  // Kept means VeilCore has it, or it waits in this browser to go, as any change does with no
+  // signal or before the backup is checked (held).
+  const waits = result.offline === true && !!result.pending?.includes(recordId) && recordId in outboxRecords();
+  if (
+    kept &&
+    now &&
+    (result.accepted?.includes(recordId) ||
+      result.held?.includes(recordId) ||
+      waits ||
+      (await isStoredAsIs(RECORDS_KEY, now)))
+  ) {
+    notify();
+    return { key, number };
+  }
+  // Not saved: taken back here, and in the copy this browser keeps to send again, so nothing shows it.
+  if (kept) {
+    records = records.map((r) => (r.id === recordId ? withoutEntries(r, new Set([key])) : r));
+    const back = getRecord(recordId);
+    if (back && recordId in outboxRecords()) putInOutbox([back]);
+  }
+  notify();
+  const refusedHere = result.refused.filter((x) => x.id === '*' || x.id === recordId);
+  return {
+    error: result.offline
+      ? 'could not reach the registry'
+      : refusedHere.length
+        ? describeRefusals(refusedHere)
+        : 'VeilCore hasn’t saved it yet',
+  };
+};
+
+/** The lab's name for an own-form number, as the holder typed it (only they see it). Empty leaves it. */
+export const nameOwnFormSample = (recordId: string, key: string, labName: string): void => {
+  const name = labName.normalize('NFC').trim();
+  const r = getRecord(recordId);
+  if (!r || !isOwnFormKey(key) || (r.sentTo?.[key] ?? '') === name) return;
+  if (!name) {
+    // Cleared: the name taken off, the number kept.
+    if (rowStateOf(RECORDS_KEY, recordId) === 'legacy') return;
+    const { [key]: _gone, ...rest } = r.sentTo ?? {};
+    records = records.map((x) => {
+      if (x.id !== recordId) return x;
+      const { sentTo: _was, ...without } = x;
+      return Object.keys(rest).length ? { ...without, sentTo: rest } : without;
+    });
+  } else addOwnFormEntries(recordId, {}, { [key]: name });
+  persist();
+};
+
+/** A report was saved for this own-form number: it is answered (an entry added, never one renamed). */
+export const markOwnFormAnswered = (recordId: string, key: string): void => {
+  const r = getRecord(recordId);
+  const number = r?.sampleNumbers?.[key];
+  if (!r || !number || !isOwnFormKey(key)) return;
+  // A record saved before locking can't take the report itself until it is locked (a change to it
+  // waits for the backup), so its sample isn't marked answered by a report that may not be kept.
+  if (rowStateOf(RECORDS_KEY, recordId) === 'legacy') return;
+  if (ownFormSamplesOf(r).find((s) => s.key === key)?.reportSavedAt !== undefined) return;
+  addOwnFormEntries(recordId, { [ownFormDoneKey(key)]: number }, {});
+  persist();
+};
+
+/** An own-form number that was never used: taken off the record, with its lab's name and its answer. */
+export const removeOwnFormSample = (recordId: string, key: string): void => {
+  const r = getRecord(recordId);
+  if (!r || !isOwnFormKey(key)) return;
+  const gone = new Set(Object.keys(r.sampleNumbers ?? {}).filter((k) => k === key || k.startsWith(`${key}-D`)));
+  gone.add(key);
+  records = records.map((x) => (x.id === recordId ? withoutEntries(x, gone) : x));
+  if (rowStateOf(RECORDS_KEY, recordId) === 'legacy') {
+    // What waits beside the record would put them back when it is locked: kept again without them.
+    const numbers = outboxSampleNumbers()[recordId] ?? {};
+    const names = outboxNames()[recordId] ?? {};
+    dropSampleNumbers(recordId);
+    dropNames(recordId);
+    for (const [k, n] of Object.entries(numbers)) if (!gone.has(k)) keepSampleNumber(recordId, k, n);
+    for (const [k, n] of Object.entries(names)) if (!gone.has(k)) keepName(recordId, k, n);
+    notify();
+    return;
+  }
+  // The copy this browser keeps to send again would put it back.
+  const back = getRecord(recordId);
+  if (back && recordId in outboxRecords()) putInOutbox([back]);
+  persist();
+};
 
 /** The name the holder gave a delivery's recipient, if this browser's records have it. */
 export const sentToName = (sourceRecordId: string | undefined, transferId: string): string | undefined =>

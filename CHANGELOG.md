@@ -17,6 +17,11 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- A sample number for any lab: when you send a sample to a lab that has its own form, VeilCore gives
+  you a fresh number to write on it in place of your plant's name. The number is kept locked with the
+  record and never sent to the lab. The plant's next step and Home then wait for that sample's DNA
+  report, and one tap opens saving it, saying which sample it is for.
+
 ## 26 Dec 2026: veilcore.org release `27c577d`
 
 - When VeilCore doesn't take a new record that dates a DNA report, the record keeps its key. The

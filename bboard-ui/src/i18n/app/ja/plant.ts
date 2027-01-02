@@ -255,9 +255,6 @@ export const plant = {
   'app.plant.next.dna.why':
     '日付の付いた記録は、説明が存在したことを示します。記録を実際の植物に結び付けるのは、DNA報告書（ラボが作る植物のDNAフィンガープリント）です。',
   'app.plant.next.dna.labTitle': 'サンプルをラボに送る',
-  'app.plant.next.dna.labText': 'ラボのDNA報告書は、あなただけが開けるように鍵がかかった状態でここに届きます。',
-  'app.plant.next.dna.labSoon':
-    'ラボのDNA報告書を、あなただけが開けるように鍵をかけてここで受け取る機能は、このサイトに近日追加されます。今のところは、ラボから報告書を受け取ってここに保存してください。',
   'app.plant.next.dna.haveTitle': 'DNA報告書がすでにありますか？',
   'app.plant.next.dna.haveText': 'お使いの端末で読み込み、ファイルはアップロードされません。',
   'app.plant.next.dna.haveAction': 'DNA報告書を保存する',

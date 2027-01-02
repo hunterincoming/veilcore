@@ -12,6 +12,7 @@ import type { BreederReceipt } from '../../veilcore/custody';
 import type { SavedReport } from '../../veilcore/saved-report';
 import { labReportFacts } from '../stage/lab-report-date';
 import { datingRecordFor, isLabReportRecord } from '../stage/lab-report-notes';
+import { openOwnFormSamples } from '../../veilcore/sample-number';
 
 export type ShareFacts = {
   /** The holder's own plant, not one that arrived through a delivery, nor a dated lab report. */
@@ -94,9 +95,20 @@ export const dateIsNext = (record: StrainRecord, o: StepFacts, all: readonly Str
   return !!facts && !datingRecordFor(record.id, facts.sha, all);
 };
 
+/**
+ * Whether the step is waiting for the report on a sample sent to a lab's own form under a number from
+ * here (sample-number.ts), with the button that saves it. Before a report is saved, it takes the place
+ * of getting one (dnaIsNext stays true: the step saves a report). After one, it comes once the saved
+ * one is dated, before sending or licensing.
+ */
+export const ownWaitingIsNext = (record: StrainRecord, o: StepFacts, all: readonly StrainRecord[]): boolean =>
+  reportStep(record, o) &&
+  openOwnFormSamples(record).length > 0 &&
+  (!record.dnaFingerprint || !dateIsNext(record, o, all));
+
 /** A report is saved and there is nothing to date: what is left is a lab's receipt for a sample. */
 const sampleStep = (record: StrainRecord, o: StepFacts, all: readonly StrainRecord[]): boolean =>
-  !!record.dnaFingerprint && reportStep(record, o) && !dateIsNext(record, o, all);
+  !!record.dnaFingerprint && reportStep(record, o) && !dateIsNext(record, o, all) && !ownWaitingIsNext(record, o, all);
 
 /**
  * Whether the step is sending a sample to a lab: a report is saved, there is nothing to date, and no

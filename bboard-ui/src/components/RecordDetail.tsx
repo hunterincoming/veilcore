@@ -77,7 +77,8 @@ import { RecordHistory } from './RecordHistory';
 import { SendToLab } from './SendToLab';
 import { OriginLines } from './flow/OriginStep';
 import { hasOriginStep, sentOriginOf } from '../veilcore/origin-travels';
-import { breederWords, sampleNumbersOf } from '../veilcore/sample-number';
+import { breederWords, deliveryNumbersOf, openOwnFormSamples, ownFormSamplesOf } from '../veilcore/sample-number';
+import { OwnFormSample } from './OwnFormSample';
 import { CorrectRecord } from './CorrectRecord';
 import { LicenseStateChip } from './licensing/LicenseStateChip';
 import { AgreementTypeChip } from './licensing/AgreementTypeChip';
@@ -106,7 +107,7 @@ import {
 import { SignReceiptPanel } from './ClaimTransfer';
 import { WaitingDeliveries } from './SendToLab';
 import { useRole, isBreeder, isLab } from '../veilcore/role';
-import { utcStamp as fmt } from '../veilcore/time';
+import { utcDate, utcStamp as fmt } from '../veilcore/time';
 import { LAB_RESULTS_ENABLED } from '../config/network';
 import { CODE_TEXT } from '../config/theme';
 import { ProofCodeQr } from './lab/ProofCodeQr';
@@ -233,7 +234,8 @@ export const RecordDetail: React.FC = () => {
   // The paste box sends a proof request here as ?prove=<challenge>.
   const [params] = useSearchParams();
   const pastedChallenge = params.get('prove') ?? undefined;
-  const [mode, setMode] = useState<Mode>(pastedChallenge ? 'prove' : 'overview');
+  // Home's "Save its report" (a sample sent with a number from here) opens saving a report: ?pair=1.
+  const [mode, setMode] = useState<Mode>(pastedChallenge ? 'prove' : params.get('pair') === '1' ? 'pair' : 'overview');
   const [exportError, setExportError] = useState<string | null>(null);
   const [details, setDetails] = useState(false);
   const record = getRecord(id);
@@ -270,6 +272,8 @@ export const RecordDetail: React.FC = () => {
   useGrantDifference(id);
   // Opens the send form, which stays mounted in the list whatever the next step is.
   const openSend = useRef<(() => void) | undefined>(undefined);
+  // The sample number for a lab's own form (OwnFormSample.tsx).
+  const [ownFormOpen, setOwnFormOpen] = useState(false);
   // An animal record's page says "animal" where a plant's says "plant" (i18n forKind).
   const tr = useRecordT(record);
   const { t, tp } = tr;
@@ -336,7 +340,9 @@ export const RecordDetail: React.FC = () => {
   // The backup is asked for once (22 Nov: it was the notice, the next step and a row, all on one
   // screen): while it is the next step, the notice's button and "Save a fresh backup" wait.
   const datesReportHere = isLabReportRecord(record);
-  const sampleNumbers = sampleNumbersOf(record);
+  // A lab using VeilCore got these with a delivery; a lab's own form, these (sample-number.ts).
+  const sampleNumbers = deliveryNumbersOf(record);
+  const ownForm = ownFormSamplesOf(record);
   const backupIsNext = REAL_CHAIN && !!keys && !covered && !datesReportHere;
   // "Show someone" is the next step until a link is made (flow/share-next.ts); its row in the list
   // below waits meanwhile, so it is said once.
@@ -349,9 +355,11 @@ export const RecordDetail: React.FC = () => {
   const dateNext = dateIsNext(record, stepFacts, heldRecords);
   const receiptFacts = { ...stepFacts, receipt: received ? null : breederReceipt };
   const readyNext = readyIsNext(record, receiptFacts, heldRecords);
-  const stepSends =
-    (dnaNext && LAB_RESULTS_ENABLED && breederReceipt?.kind !== 'signed') ||
-    sampleIsNext(record, receiptFacts, heldRecords);
+  // Before a report, the step's button is the number for a lab's own form, whose screen also sends
+  // (a breeder, or a lab that uses VeilCore): the list's "Send to a lab" row waits meanwhile, so the
+  // page is no busier than before (record-page-busy.spec.ts). After one, the step's button sends.
+  const stepOffersNumber = dnaNext && openOwnFormSamples(record).length === 0 && breederReceipt?.kind !== 'signed';
+  const stepSends = stepOffersNumber || sampleIsNext(record, receiptFacts, heldRecords);
   // The key date stamp sealing starts by itself, when it didn't land: a row in that list.
   const stampOffered = REAL_CHAIN && !backupIsNext && !datesReportHere && !record.receivedFrom && !keys?.anchor;
 
@@ -548,6 +556,7 @@ export const RecordDetail: React.FC = () => {
             onShare={() => setMode('share')}
             onPairDna={() => setMode('pair')}
             onSendToLab={() => openSend.current?.()}
+            onGetNumber={() => setOwnFormOpen(true)}
             onAgreement={() => navigate(`/record/${record.id}/license?type=license`)}
             waiting={waiting}
             onOpenResult={openResult}
@@ -622,12 +631,21 @@ export const RecordDetail: React.FC = () => {
                 <SendToLab
                   key={record.id}
                   record={record}
+                  {...(!received ? { onOwnForm: () => setOwnFormOpen(true) } : {})}
                   trigger={(open) => {
                     openSend.current = open;
                     return stepSends ? null : (
                       <ActionRow section="send" label={t('app.plant.action.sendToLab')} onClick={open} />
                     );
                   }}
+                />
+              )}
+              {!labOnly && !received && !datesReport && (
+                <OwnFormSample
+                  record={record}
+                  open={ownFormOpen}
+                  onClose={() => setOwnFormOpen(false)}
+                  onUseVeilCore={() => openSend.current?.()}
                 />
               )}
               {!labOnly && !readyNext && (
@@ -748,6 +766,29 @@ export const RecordDetail: React.FC = () => {
                     <Field label={t('app.plant.f.sealedClock')}>{fmt(record.loggedAt)}</Field>
                     {record.refId && plant && <Field label={t('app.plant.f.ref')}>{record.refId}</Field>}
                     {/* Which number was this record (sample-number.ts): a report that names only the number. */}
+                    {ownForm.length > 0 && (
+                      <Field label={t('app.ownlab.details.label')}>
+                        {ownForm.map((s) => (
+                          <Box key={s.key} component="span" sx={{ display: 'block' }} data-own-sample-number="">
+                            <Box component="span" sx={CODE_TEXT}>
+                              {s.number}
+                            </Box>
+                            {[
+                              ...(s.lab ? [s.lab] : []),
+                              t('app.ownlab.details.made', { date: utcDate(s.madeAt) }),
+                              ...(s.reportSavedAt !== undefined
+                                ? [t('app.ownlab.details.saved', { date: utcDate(s.reportSavedAt) })]
+                                : []),
+                            ]
+                              .map((x) => ` · ${x}`)
+                              .join('')}
+                          </Box>
+                        ))}
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                          {t('app.ownlab.details.help')}
+                        </Typography>
+                      </Field>
+                    )}
                     {sampleNumbers.length > 0 && (
                       <Field label={t('app.lab.send.numbersSent')}>
                         {sampleNumbers.map(([transferId, number]) => (
